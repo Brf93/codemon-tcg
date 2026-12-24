@@ -769,3 +769,23 @@
     font-size: 12px;
   }
 }
+
+@media (max-width: 430px) {
+  .topbar-right {
+    gap: 8px;
+  }
+
+  .topbar-play-sep,
+  .coin-counter-sep,
+  .coin-add-btn,
+  .topbar:has(.active-game-wrap) .topbar-logo {
+    display: none;
+  }
+}
+
+@media (max-width: 380px) {
+  .topbar-logo,
+  .topbar:has(.active-game-wrap) .coin-icon {
+    display: none;
+  }
+}
