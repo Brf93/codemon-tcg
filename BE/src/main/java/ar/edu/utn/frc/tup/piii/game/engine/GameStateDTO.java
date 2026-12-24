@@ -1,5 +1,7 @@
 package ar.edu.utn.frc.tup.piii.game.engine;
 
+import ar.edu.utn.frc.tup.piii.game.engine.model.PendingBenchDamage;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PendingSwitchRequest;
 import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PendingDeckSearch;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PendingEnergyMove;
@@ -42,6 +44,15 @@ public class GameStateDTO {
      */
     private boolean awaitingSwitchSelection;
     private Long awaitingSwitchPlayerId;
+    /** Head of the switch queue: gives the restored overlay its reason and attack name. */
+    private PendingSwitchRequest pendingSwitch;
+    /**
+     * True while a bench-spread attack waits for the attacker to pick its targets.
+     * Included in STATE_SYNC so a reconnect can rebuild the target-selection modal.
+     */
+    private boolean awaitingBenchSelection;
+    private Long awaitingBenchSelectionPlayerId;
+    private PendingBenchDamage pendingBenchDamage;
     private boolean awaitingEnergyMoveSelection;
     private Long awaitingEnergyMovePlayerId;
     private PendingEnergyMove pendingEnergyMove;
@@ -206,6 +217,10 @@ public class GameStateDTO {
             .awaitingPrizePlayerId(ctx.getAwaitingPrizePlayerId())
             .awaitingSwitchSelection(ctx.isAwaitingSwitchSelection())
             .awaitingSwitchPlayerId(ctx.getAwaitingSwitchPlayerId())
+            .pendingSwitch(ctx.getPendingSwitches() == null ? null : ctx.getPendingSwitches().peek())
+            .awaitingBenchSelection(ctx.isAwaitingBenchSelection())
+            .awaitingBenchSelectionPlayerId(ctx.getAwaitingBenchSelectionPlayerId())
+            .pendingBenchDamage(ctx.getPendingBenchDamage())
             .awaitingEnergyMoveSelection(ctx.isAwaitingEnergyMoveSelection())
             .awaitingEnergyMovePlayerId(ctx.getAwaitingEnergyMovePlayerId())
             .pendingEnergyMove(ctx.getPendingEnergyMove())

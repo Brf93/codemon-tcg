@@ -94,6 +94,7 @@ import {
   buildAttachTargetsAction,
   discardEnergyAttachPromptFromState,
 } from './discard-energy-attach.utils';
+import { benchSelectionPromptFromState, switchSelectionPromptFromState } from './pending-selection.utils';
 
 const ACTIVE_DROP_ID = 'active-drop';
 
@@ -602,6 +603,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
 
   /** Grace-window handle for the finished→lobby fallback navigation. */
   private _finishedNavTimer: ReturnType<typeof setTimeout> | null = null;
+  private _pendingSelectionTimer: ReturnType<typeof setTimeout> | null = null;
   readonly matchResult = signal<MatchResultPayload | null>(null);
   private victorySoundPlayed = false;
   readonly matchStarted = signal(false);
@@ -1365,6 +1367,22 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       this.deckSearchPrompt.set(restored);
       this.openDeckSearchBrowser(eligibleCardIds);
     });
+    // Fallback for the bench-target and switch prompts. Live matches open them from their own
+    // events, after the attack animation; those events are gone after a page reload, so the
+    // prompt is rebuilt from the state. Without it the match stays locked waiting for a pick.
+    effect(() => {
+      const state = this.gameState();
+      const uid = this.myUserId();
+      if (this._pendingSelectionTimer !== null) clearTimeout(this._pendingSelectionTimer);
+      this._pendingSelectionTimer = null;
+      const mine = (state?.awaitingSwitchSelection && state.awaitingSwitchPlayerId === uid)
+        || (state?.awaitingBenchSelection && state.awaitingBenchSelectionPlayerId === uid);
+      if (!mine) return;
+      this._pendingSelectionTimer = setTimeout(() => {
+        this._pendingSelectionTimer = null;
+        this.restorePendingSelection();
+      }, 1000);
+    });
     // Game-over handling. The winner modal is the ONLY way out of a finished
     // game — we never auto-navigate to the lobby, so the player can never be
     // ejected mid-finish. The live GAME_OVER event drives the modal with full
@@ -2126,6 +2144,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
         /* defensive */
       }
     });
+    if (this._pendingSelectionTimer !== null) clearTimeout(this._pendingSelectionTimer);
     if (this._timerHandle !== null) clearInterval(this._timerHandle);
     if (this._combatBannerTimer !== null) {
       clearTimeout(this._combatBannerTimer);
@@ -2769,6 +2788,19 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       return this.translate.instant('GAME.BOARD.ATTACH_FROM_DISCARD_NO_BENCH', { heads });
     }
     return '';
+  }
+
+  private restorePendingSelection(): void {
+    if (this.pendingAction.isLocked()) return;
+    const state = this.gameState();
+    const uid = this.myUserId();
+    const receivedLive = (type: string) => this.wsService.events().some((e) => e.eventType === type);
+    if (!this.switchSelectionPrompt() && !receivedLive('SWITCH_REQUESTED')) {
+      this.switchSelectionPrompt.set(switchSelectionPromptFromState(state, uid, this.myBoard()?.bench));
+    }
+    if (!this.benchSelectionPrompt() && !receivedLive('BENCH_TARGETS_REQUESTED')) {
+      this.benchSelectionPrompt.set(benchSelectionPromptFromState(state, uid, this.opponentBoard()?.bench));
+    }
   }
 
   /** Single-select pick for the Rapid-Spin-style switch prompt. */

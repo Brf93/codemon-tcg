@@ -3,12 +3,15 @@ package ar.edu.utn.frc.tup.piii.game.engine;
 import ar.edu.utn.frc.tup.piii.cards.entity.Card;
 import ar.edu.utn.frc.tup.piii.game.engine.model.GameBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PendingBenchDamage;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PendingSwitchRequest;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyKind;
 import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyProfile;
 import ar.edu.utn.frc.tup.piii.game.engine.state.PendingMulliganReveal;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -41,6 +44,42 @@ class GameStateDTOTest {
         assertThat(dto.getTurnNumber()).isEqualTo(3);
         assertThat(dto.isFinished()).isFalse();
         assertThat(dto.getMatchType()).isEqualTo("QUEUE");
+    }
+
+    @Test
+    void fromContext_exposesPendingSwitch_soAReloadedClientCanChoose() {
+        PendingSwitchRequest first = PendingSwitchRequest.builder()
+                .playerId(P1).reason("ATTACK").sourceAttackName("Rapid Spin").build();
+        PendingSwitchRequest second = PendingSwitchRequest.builder()
+                .playerId(P2).reason("FORCED_BY_OPPONENT").sourceAttackName("Rapid Spin").build();
+        GameContext ctx = GameContext.builder()
+                .gameId(GAME_ID)
+                .awaitingSwitchSelection(true)
+                .awaitingSwitchPlayerId(P1)
+                .pendingSwitches(new ArrayDeque<>(List.of(first, second)))
+                .build();
+
+        GameStateDTO dto = GameStateDTO.fromContext(ctx);
+
+        assertThat(dto.getPendingSwitch()).isEqualTo(first);
+        assertThat(ctx.getPendingSwitches()).hasSize(2);
+    }
+
+    @Test
+    void fromContext_exposesPendingBenchDamage_soAReloadedClientCanChoose() {
+        PendingBenchDamage pending = PendingBenchDamage.builder().attackName("Water Shuriken").amount(30).count(1).build();
+        GameContext ctx = GameContext.builder()
+                .gameId(GAME_ID)
+                .awaitingBenchSelection(true)
+                .awaitingBenchSelectionPlayerId(P2)
+                .pendingBenchDamage(pending)
+                .build();
+
+        GameStateDTO dto = GameStateDTO.fromContext(ctx);
+
+        assertThat(dto.isAwaitingBenchSelection()).isTrue();
+        assertThat(dto.getAwaitingBenchSelectionPlayerId()).isEqualTo(P2);
+        assertThat(dto.getPendingBenchDamage()).isEqualTo(pending);
     }
 
     @Test

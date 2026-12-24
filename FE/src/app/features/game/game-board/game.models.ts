@@ -138,6 +138,13 @@ export interface PendingMulliganRevealDTO {
   deadlineEpochMs: number;
 }
 
+export interface PendingSwitchDTO {
+  playerId: number;
+  reason: string;
+  sourceCardId: string | null;
+  sourceAttackName: string | null;
+}
+
 export interface PendingEnergyMoveDTO {
   attackerInstanceId: string;
   attackerCardId: string;
@@ -186,6 +193,7 @@ export interface GameStateDTO {
    *  that must be resolved before END_TURN can fire. */
   awaitingSwitchSelection?: boolean;
   awaitingSwitchPlayerId?: number | null;
+  pendingSwitch?: PendingSwitchDTO | null;
   awaitingEnergyMoveSelection?: boolean;
   awaitingEnergyMovePlayerId?: number | null;
   pendingEnergyMove?: PendingEnergyMoveDTO | null;
