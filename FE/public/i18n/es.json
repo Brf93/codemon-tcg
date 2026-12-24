@@ -624,6 +624,7 @@
       "RETREAT_VALUE": "Valor de Retirada",
       "CARD_DETAILS": "detalles de carta",
       "PROVIDES_ENERGY": "Proporciona Energía {{type}} al ser unida a un Pokémon.",
+      "ABILITY": "HABILIDAD",
       "MATCH": {
         "CURRENT_HP": "PV Actual",
         "HP": "PV",
@@ -1304,6 +1305,11 @@
       "SELECT_OR_CHOOSE_TARGET": "Seleccionar o elegir como objetivo",
       "OPEN_BENCH_SLOT": "Espacio de Banca disponible",
       "OPPONENT_BENCH_EMPTY": "La Banca del oponente está vacía",
+      "ACTIVE_SLOT": "Activo",
+      "ACTIVE_SLOT_EMPTY": "Lugar de Pokemon Activo vacío",
+      "YOU_LABEL": "Vos",
+      "OPPONENT_LABEL": "Rival",
+      "OPPONENT_NAME_LABEL": "Rival: {{name}}",
       "MULLIGAN_OWN": "Tu mano no tenía Pokemon Básicos y fue mezclada de nuevo",
       "MULLIGAN_OPPONENT_DRAWS": "Tu oponente roba {{count}} carta(s) extra",
       "MULLIGAN_OPPONENT": "El oponente mezcló su mano de nuevo",
@@ -1334,6 +1340,12 @@
       "INSPECT_DISCARD_SUBTITLE": "{{count}} carta(s) · la más reciente primero",
       "PLAYER_DEFAULT": "Jugador",
       "VIEW_STADIUM_DETAILS": "Ver detalles del Estadio de"
+    },
+    "DUEL": {
+      "TITLE": "¡DUELO!",
+      "TURN": "Turno {{turn}}",
+      "YOU_FIRST": "Empezás vos",
+      "OPPONENT_FIRST": "Empieza el rival"
     },
     "COIN_FLIP": {
       "HEADS": "CARA",
@@ -1403,6 +1415,8 @@
       "PLAY_ITEM_TOOLTIP": "Jugar Objeto",
       "PLAY_SUPPORTER_TOOLTIP": "Jugar Partidario",
       "PLAY_STADIUM_TOOLTIP": "Jugar Estadio",
+      "STADIUM_ALREADY_ACTIVE": "Ese Estadio ya está en juego",
+      "STADIUM_WILL_REPLACE": "Jugar Estadio · Reemplaza al Estadio activo",
       "PLAY_TOOL_TOOLTIP": "Asignar Herramienta a un Pokemon",
       "VIEW_DETAILS_TOOLTIP": "Ver detalles",
       "NO_EFFECT_TOOLTIP": "No se puede jugar — no tendría efecto"
@@ -1494,7 +1508,7 @@
       "YOU_LOSE": "Perdiste",
       "BACK_TO_LOBBY": "Volver al Lobby",
       "REASON_PRIZES": "Todas las cartas de premio tomadas",
-      "REASON_DECK": "El mazo se quedó sin cartas",
+      "REASON_DECK_EMPTY": "El mazo se quedó sin cartas",
       "REASON_NO_POKEMON": "No quedan Pokemon en juego",
       "REASON_CONCEDED": "El oponente se rindió",
       "REASON_CONCEDED_YOU": "Te rendiste",

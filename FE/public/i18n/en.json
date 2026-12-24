@@ -1305,6 +1305,11 @@
       "SELECT_OR_CHOOSE_TARGET": "Select or choose as target",
       "OPEN_BENCH_SLOT": "Available Bench slot",
       "OPPONENT_BENCH_EMPTY": "Opponent's Bench is empty",
+      "ACTIVE_SLOT": "Active",
+      "ACTIVE_SLOT_EMPTY": "Empty Active spot",
+      "YOU_LABEL": "You",
+      "OPPONENT_LABEL": "Opponent",
+      "OPPONENT_NAME_LABEL": "Opponent: {{name}}",
       "MULLIGAN_OWN": "Your hand had no Basic Pokemon and was reshuffled",
       "MULLIGAN_OPPONENT_DRAWS": "Your opponent draws {{count}} extra card(s)",
       "MULLIGAN_OPPONENT": "Opponent reshuffled their hand",
@@ -1335,6 +1340,12 @@
       "INSPECT_DISCARD_SUBTITLE": "{{count}} card(s) · most recent first",
       "PLAYER_DEFAULT": "Player",
       "VIEW_STADIUM_DETAILS": "View details of Stadium"
+    },
+    "DUEL": {
+      "TITLE": "DUEL!",
+      "TURN": "Turn {{turn}}",
+      "YOU_FIRST": "You go first",
+      "OPPONENT_FIRST": "Opponent goes first"
     },
     "COIN_FLIP": {
       "HEADS": "HEADS",
@@ -1497,7 +1508,7 @@
       "YOU_LOSE": "You Lose",
       "BACK_TO_LOBBY": "Back to Lobby",
       "REASON_PRIZES": "All prize cards taken",
-      "REASON_DECK": "Deck ran out of cards",
+      "REASON_DECK_EMPTY": "Deck ran out of cards",
       "REASON_NO_POKEMON": "No Pokemon left in play",
       "REASON_CONCEDED": "Opponent conceded",
       "REASON_CONCEDED_YOU": "You conceded",

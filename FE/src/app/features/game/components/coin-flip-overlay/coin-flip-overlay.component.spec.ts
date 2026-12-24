@@ -63,6 +63,14 @@ describe('CoinFlipOverlayComponent', () => {
     expect(component.resultTitle()).toBe('TAILS');
   });
 
+  it('shows the translated face, not the raw server value', () => {
+    ref.setInput('result', 'TAILS' as any);
+    component.showResult.set(true);
+    fixture.detectChanges();
+    const title = (fixture.nativeElement as HTMLElement).querySelector('.cf-result__title');
+    expect(title?.textContent?.trim()).toBe('GAME.COIN_FLIP.TAILS');
+  });
+
   it('resultTitle defaults to HEADS when result is null', () => {
     ref.setInput('result', null);
     fixture.detectChanges();

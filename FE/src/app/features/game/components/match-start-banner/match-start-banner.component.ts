@@ -8,6 +8,7 @@ import {
   input,
   output,
 } from '@angular/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { gsap } from 'gsap';
 
 const PARTICLE_COUNT = 28;
@@ -21,15 +22,16 @@ const PARTICLE_COLORS = ['#f5c84a', '#ff6b6b', '#5eead4', '#a78bfa', '#fbbf24', 
 @Component({
   selector: 'app-match-start-banner',
   standalone: true,
+  imports: [TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div #backdrop class="msb-backdrop">
       <div #particles class="msb-particles"></div>
       <div #box class="msb-box">
-        <div class="msb-eyebrow">Turn {{ turnNumber() }}</div>
-        <div #title class="msb-title">DUEL!</div>
+        <div class="msb-eyebrow">{{ 'GAME.DUEL.TURN' | translate: { turn: turnNumber() } }}</div>
+        <div #title class="msb-title">{{ 'GAME.DUEL.TITLE' | translate }}</div>
         <div #sub class="msb-sub" [class.msb-sub--me]="firstSide() === 'me'">
-          {{ firstSide() === 'me' ? 'You go first' : 'Opponent goes first' }}
+          {{ (firstSide() === 'me' ? 'GAME.DUEL.YOU_FIRST' : 'GAME.DUEL.OPPONENT_FIRST') | translate }}
         </div>
       </div>
     </div>

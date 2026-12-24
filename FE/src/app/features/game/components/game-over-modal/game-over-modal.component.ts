@@ -120,7 +120,7 @@ export class GameOverModalComponent {
 
   readonly reasonLabel = computed(() => {
     const r = this.reason();
-    if (r === 'CONCEDE') {
+    if (r === 'CONCEDED') {
       return this.isWinner()
         ? this.translate.instant('GAME.OVER.REASON_CONCEDED')
         : this.translate.instant('GAME.OVER.REASON_CONCEDED_YOU');

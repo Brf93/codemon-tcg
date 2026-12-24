@@ -68,7 +68,7 @@ import type { CoinFace, CoinFlipVariant } from '../../services/coin-flip-overlay
 
       @if (showResult()) {
         <div class="cf-result" [class.cf-result--small]="variant() === 'small'">
-          <p class="cf-result__title">{{ resultTitle() }}</p>
+          <p class="cf-result__title">{{ isMulti() ? resultTitle() : (faceKey(effectiveSingleResult()) | translate) }}</p>
           @if (subtitleText(); as st) {
             <p class="cf-result__copy">{{ st }}</p>
           } @else if (subtitleKey(); as sk) {
@@ -327,7 +327,7 @@ export class CoinFlipOverlayComponent implements OnInit, OnDestroy {
   }
 
   /** Resolved face used to compute legacy "you won the flip" copy on large. */
-  private readonly effectiveSingleResult = computed<CoinFace>(() => {
+  readonly effectiveSingleResult = computed<CoinFace>(() => {
     const arr = this.results();
     if (arr && arr.length === 1) return arr[0];
     return (this.result() ?? 'HEADS');

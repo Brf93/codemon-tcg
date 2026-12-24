@@ -25,6 +25,14 @@ describe('MatchStartBannerComponent', () => {
   it('should be created', () => { expect(component).toBeTruthy(); });
   it('firstSide() returns input', () => { expect(component.firstSide()).toBe('me'); });
   it('turnNumber defaults to 1', () => { expect(component.turnNumber()).toBe(1); });
+  it('takes every text from the translations', () => {
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('GAME.DUEL.TITLE');
+    expect(text).toContain('GAME.DUEL.YOU_FIRST');
+    ref.setInput('firstSide', 'opponent');
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('GAME.DUEL.OPPONENT_FIRST');
+  });
   it('done output emits', () => {
     let emitted = 0;
     component.done.subscribe(() => emitted++);

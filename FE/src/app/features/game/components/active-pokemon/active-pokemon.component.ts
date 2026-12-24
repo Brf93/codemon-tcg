@@ -11,7 +11,7 @@ import {
   signal,
 } from '@angular/core';
 import { CdkDrag, CdkDragDrop, CdkDropList } from '@angular/cdk/drag-drop';
-import { TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { gsap } from 'gsap';
 import { AttachedEnergySummary, InPlayPokemonDTO, StatusCondition } from '../../game-board/game.models';
 import { AttackDeclaredVM, DamageEventVM, HealEventVM, KoEventVM, StatusAppliedVM, StatusTickVM } from '../../game-board/websocket.service';
@@ -55,7 +55,7 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
 @Component({
   selector: 'app-active-pokemon',
   standalone: true,
-  imports: [CdkDropList, AttachedEnergyPipComponent],
+  imports: [CdkDropList, AttachedEnergyPipComponent, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (displayPokemon(); as p) {
@@ -285,9 +285,9 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
         [class.side-opponent]="side() === 'opponent'"
         [class.drop-enabled]="dropEnabled()"
         [class.active-empty--landing]="landing()"
-        aria-label="Empty active spot"
+        [attr.aria-label]="'GAME.BOARD.ACTIVE_SLOT_EMPTY' | translate"
       >
-        <span class="active-empty__label">Active</span>
+        <span class="active-empty__label">{{ 'GAME.BOARD.ACTIVE_SLOT' | translate }}</span>
       </div>
     }
   `,
