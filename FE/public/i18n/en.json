@@ -322,6 +322,11 @@
     "TITLE": "Play vs AI",
     "SUBTITLE": "Choose your difficulty and deck",
     "DIFFICULTY": "Difficulty",
+    "LEVEL": {
+      "EASY": "Easy",
+      "MEDIUM": "Medium",
+      "HARD": "Hard"
+    },
     "SELECT_DECK": "Select Deck",
     "NO_DECKS": "No valid decks (60 cards required).",
     "BUILD_ONE": "Build one →",

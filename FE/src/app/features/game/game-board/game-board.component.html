@@ -472,7 +472,7 @@
     <div class="match-start-facts">
       <span>{{ 'GAME.BOARD.MODE_LABEL' | translate: { mode: introModeLabel() } }}</span>
       @if (matchIntroInfo().botDifficulty; as difficulty) {
-        <span>{{ 'GAME.BOARD.DIFFICULTY_LABEL' | translate: { difficulty } }}</span>
+        <span>{{ 'GAME.BOARD.DIFFICULTY_LABEL' | translate: { difficulty: ('PVE.LEVEL.' + difficulty | translate) } }}</span>
       }
       <span>{{ 'GAME.BOARD.DECK_LABEL' | translate: { name: matchIntroInfo().deckName } }}</span>
       @if (matchIntroInfo().opponentName; as opponentName) {

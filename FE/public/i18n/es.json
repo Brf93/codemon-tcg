@@ -322,6 +322,11 @@
     "TITLE": "Jugar vs IA",
     "SUBTITLE": "Elegí tu dificultad y mazo",
     "DIFFICULTY": "Dificultad",
+    "LEVEL": {
+      "EASY": "Fácil",
+      "MEDIUM": "Media",
+      "HARD": "Difícil"
+    },
     "SELECT_DECK": "Seleccionar Mazo",
     "NO_DECKS": "No hay mazos válidos (60 cartas requeridas).",
     "BUILD_ONE": "Armá uno →",

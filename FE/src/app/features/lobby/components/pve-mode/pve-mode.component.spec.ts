@@ -147,6 +147,12 @@ describe('PvEModeComponent', () => {
     expect(component.difficulties).toEqual(['EASY', 'MEDIUM', 'HARD']);
   });
 
+  it('should show each difficulty through its translation key', () => {
+    const labels = Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('.difficulty-row button'))
+      .map((button) => button.textContent?.trim());
+    expect(labels).toEqual(['PVE.LEVEL.EASY', 'PVE.LEVEL.MEDIUM', 'PVE.LEVEL.HARD']);
+  });
+
   it('onPlay should not call startPve when no deck is selected', () => {
     matchmakingServiceMock.startPve.calls.reset();
     component.onPlay();

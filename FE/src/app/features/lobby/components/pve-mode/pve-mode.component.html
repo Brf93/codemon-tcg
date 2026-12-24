@@ -15,7 +15,7 @@
             [class.active]="difficulty() === d"
             (click)="difficulty.set(d)"
           >
-            {{ d }}
+            {{ ('PVE.LEVEL.' + d) | translate }}
           </button>
         }
       </div>
