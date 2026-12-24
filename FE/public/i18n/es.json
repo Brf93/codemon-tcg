@@ -601,6 +601,8 @@
       "SPECIAL": "Especial"
     },
     "DETAIL": {
+      "COLLECTION": "Colección",
+      "VIEW_FULL": "Ver todos los detalles",
       "LOADING": "Cargando detalles de la carta",
       "ERROR_HINT": "Cerrá este panel y probá con otra carta.",
       "CAPTION": "Mové el cursor para inclinar · Esc para cerrar",
@@ -1345,6 +1347,15 @@
       "INSPECT_DISCARD_SUBTITLE": "{{count}} carta(s) · la más reciente primero",
       "PLAYER_DEFAULT": "Jugador",
       "VIEW_STADIUM_DETAILS": "Ver detalles del Estadio de"
+    },
+    "BANNER": {
+      "EVOLVED": "¡EVOLUCIONÓ!",
+      "EVOLVED_BADGE": "EVOLUCIONÓ",
+      "EVOLUTION_BLOCKED": "¡BLOQUEADA!",
+      "USED": "USÓ",
+      "MULLIGAN_YOUR_HAND": "Tu mano",
+      "MULLIGAN_OPPONENT_HAND": "Mano del rival",
+      "MULLIGAN_NO_BASIC": "Sin Pokémon Básicos: se mezcla la mano de nuevo"
     },
     "DUEL": {
       "TITLE": "¡DUELO!",

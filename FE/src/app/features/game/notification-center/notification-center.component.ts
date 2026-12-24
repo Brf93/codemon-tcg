@@ -31,13 +31,7 @@ interface QueuedToast {
   playTurnSound?: boolean;
 }
 
-const CONDITION_LABELS: Record<string, string> = {
-  POISONED: 'Poisoned',
-  BURNED: 'Burned',
-  PARALYZED: 'Paralyzed',
-  ASLEEP: 'Asleep',
-  CONFUSED: 'Confused',
-};
+const CONDITIONS = new Set(['POISONED', 'BURNED', 'PARALYZED', 'ASLEEP', 'CONFUSED']);
 
 // ATTACK_DECLARED and DAMAGE_DEALT are intentionally NOT in this set:
 // the `combatBanner` already presents the attack name + damage tags inline,
@@ -287,6 +281,12 @@ export class NotificationCenterComponent implements OnDestroy {
   readonly turnToasts = computed(() => this._toasts().filter((toast) => toast.lane === 'turn'));
   readonly dismissLabel = computed(() => this.translate.instant('GAME.NOTIFICATION.DISMISS'));
 
+  private conditionLabel(condition: unknown): string {
+    const name = String(condition ?? '');
+    return CONDITIONS.has(name) ? this.translate.instant(`GAME.BOARD.${name}`) : name;
+  }
+
+
   private readonly timers: ReturnType<typeof setTimeout>[] = [];
   private queueTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly toastQueue: QueuedToast[] = [];
@@ -480,7 +480,7 @@ export class NotificationCenterComponent implements OnDestroy {
         return this.translate.instant('GAME.NOTIFICATION.EFFECT_DISCARD_ENERGY', { name: pokemonName, count });
       }
       case 'STATUS_APPLIED': {
-        const condition = CONDITION_LABELS[p['condition'] as string] ?? (p['condition'] as string);
+        const condition = this.conditionLabel(p['condition']);
         const name = p['pokemonName'] as string | undefined;
         return name
           ? this.translate.instant('GAME.NOTIFICATION.EFFECT_CONDITION', { name, condition })
@@ -488,17 +488,17 @@ export class NotificationCenterComponent implements OnDestroy {
       }
       case 'STATUS_BLOCKED': {
         const name = (p['targetPokemonName'] as string | undefined) ?? 'Pokemon';
-        const condition = CONDITION_LABELS[p['attemptedStatus'] as string] ?? (p['attemptedStatus'] as string);
+        const condition = this.conditionLabel(p['attemptedStatus']);
         return this.translate.instant('GAME.NOTIFICATION.EFFECT_BLOCKED', { condition, name });
       }
       case 'STATUS_REMOVED': {
         const name = (p['pokemonName'] as string | undefined) ?? 'Pokemon';
-        const condition = CONDITION_LABELS[p['condition'] as string] ?? (p['condition'] as string);
+        const condition = this.conditionLabel(p['condition']);
         return this.translate.instant('GAME.NOTIFICATION.EFFECT_RECOVERED', { name, condition });
       }
       case 'BETWEEN_TURNS_DAMAGE': {
         const name = (p['pokemonName'] as string | undefined) ?? this.pokemonName(String(p['targetInstanceId'] ?? ''));
-        const source = CONDITION_LABELS[p['source'] as string] ?? (p['source'] as string);
+        const source = this.conditionLabel(p['source']);
         return this.translate.instant('GAME.NOTIFICATION.EFFECT_BETWEEN_TURNS', { name, amount: p['amount'] ?? 0, source });
       }
       case 'MULLIGAN':

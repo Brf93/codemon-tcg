@@ -34,4 +34,10 @@ describe('MulliganBannerComponent', () => {
     component.done.emit();
     expect(emitted).toBe(1);
   });
+
+  it('shows the banner texts through translation keys', () => {
+    const text = fixture.nativeElement.textContent;
+    expect(text).toContain('GAME.BANNER.MULLIGAN_NO_BASIC');
+    expect(text).not.toContain('hand reshuffled');
+  });
 });

@@ -62,7 +62,7 @@ import { CardService } from '../../../../shared/services/card.service';
           }
         </div>
         <div #label class="tpb-label">
-          <span class="tpb-used">USED</span>
+          <span class="tpb-used">{{ usedLabel }}</span>
           @if (card(); as c) {
             <span class="tpb-name">{{ c.name }}</span>
           }
@@ -222,6 +222,7 @@ export class TrainerPlayBannerComponent implements OnInit, OnDestroy {
 
   private readonly cardService = inject(CardService);
   private readonly translate = inject(TranslateService);
+  readonly usedLabel = this.translate.instant('GAME.BANNER.USED');
 
   readonly card = signal<Card | null>(null);
   private imgError = false;

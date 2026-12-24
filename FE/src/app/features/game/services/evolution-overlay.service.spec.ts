@@ -1,3 +1,4 @@
+import { provideTranslateService } from '@ngx-translate/core';
 import { TestBed } from '@angular/core/testing';
 import { EvolutionOverlayService } from './evolution-overlay.service';
 
@@ -5,7 +6,7 @@ describe('EvolutionOverlayService', () => {
   let service: EvolutionOverlayService;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({});
+    TestBed.configureTestingModule({ providers: [provideTranslateService()] });
     service = TestBed.inject(EvolutionOverlayService);
   });
 
@@ -151,7 +152,7 @@ describe('EvolutionOverlayService', () => {
   it('buildLabel crea EVOLVED badge y nameSpan cuando hay nombre', () => {
     const el = (service as any).buildLabel('Charizard') as HTMLDivElement;
     expect(el.children.length).toBe(2);
-    expect(el.children[0].textContent).toBe('EVOLVED');
+    expect(el.children[0].textContent).toBe('GAME.BANNER.EVOLVED_BADGE');
     expect(el.children[1].textContent).toBe('Charizard');
   });
 

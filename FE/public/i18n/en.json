@@ -601,6 +601,8 @@
       "SPECIAL": "Special"
     },
     "DETAIL": {
+      "COLLECTION": "Collection",
+      "VIEW_FULL": "View full details",
       "LOADING": "Loading card details",
       "ERROR_HINT": "Close this panel and try another card.",
       "CAPTION": "Move cursor to tilt · Esc to close",
@@ -1345,6 +1347,15 @@
       "INSPECT_DISCARD_SUBTITLE": "{{count}} card(s) · most recent first",
       "PLAYER_DEFAULT": "Player",
       "VIEW_STADIUM_DETAILS": "View details of Stadium"
+    },
+    "BANNER": {
+      "EVOLVED": "EVOLVED!",
+      "EVOLVED_BADGE": "EVOLVED",
+      "EVOLUTION_BLOCKED": "BLOCKED!",
+      "USED": "USED",
+      "MULLIGAN_YOUR_HAND": "Your hand",
+      "MULLIGAN_OPPONENT_HAND": "Opponent's hand",
+      "MULLIGAN_NO_BASIC": "No Basic Pokémon — hand reshuffled"
     },
     "DUEL": {
       "TITLE": "DUEL!",

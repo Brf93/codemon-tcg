@@ -253,7 +253,7 @@ const RARITY_GLOWS: Record<string, string> = {
                 <h2>{{ cardValue.name }}</h2>
                 <div class="detail-meta-grid">
                   <div class="detail-meta-item"><span>HP</span><strong>{{ cardValue.hp }}</strong></div>
-                  <div class="detail-meta-item"><span>Type</span><strong>{{ formatList(cardValue.types) }}</strong></div>
+                  <div class="detail-meta-item"><span>{{ 'POKEDEX.DETAIL.TYPES' | translate }}</span><strong>{{ formatList(cardValue.types) }}</strong></div>
                 </div>
               </aside>
             </div>
@@ -372,7 +372,7 @@ const RARITY_GLOWS: Record<string, string> = {
                     }
 
                     <button class="back-details-btn" (click)="scrollToData()">
-                      View full details
+                      {{ 'POKEDEX.DETAIL.VIEW_FULL' | translate }}
                     </button>
                   </div>
 
@@ -425,7 +425,7 @@ const RARITY_GLOWS: Record<string, string> = {
 
               @if (cardValue.artist || cardValue.flavorText || showRulesInPanel(cardValue)) {
                 <section class="data-section collection-section">
-                  <h3>Collection</h3>
+                  <h3>{{ 'POKEDEX.DETAIL.COLLECTION' | translate }}</h3>
                   @if (cardValue.artist) {
                     <div class="artist-row">{{ cardValue.artist }}</div>
                   }
@@ -548,7 +548,7 @@ const RARITY_GLOWS: Record<string, string> = {
                       </div>
                     }
                     <button class="back-details-btn" (click)="scrollToFullscreenData()">
-                      View full details
+                      {{ 'POKEDEX.DETAIL.VIEW_FULL' | translate }}
                     </button>
                   </div>
                 </div>
@@ -577,7 +577,7 @@ const RARITY_GLOWS: Record<string, string> = {
               }
               @if (cardValue.retreatCost?.length) {
                 <div class="fs-stat">
-                  <span class="fs-stat-label">Retreat</span>
+                  <span class="fs-stat-label">{{ 'POKEDEX.DETAIL.RETREAT' | translate }}</span>
                   <span>{{ formatList(cardValue.retreatCost) }}</span>
                 </div>
               }
@@ -625,7 +625,7 @@ const RARITY_GLOWS: Record<string, string> = {
               }
               @if (cardValue.artist || cardValue.flavorText || showRulesInPanel(cardValue)) {
                 <section class="data-section collection-section">
-                  <h3>Collection</h3>
+                  <h3>{{ 'POKEDEX.DETAIL.COLLECTION' | translate }}</h3>
                   @if (cardValue.artist) {
                     <div class="artist-row">{{ cardValue.artist }}</div>
                   }

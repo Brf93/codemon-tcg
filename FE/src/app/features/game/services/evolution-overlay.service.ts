@@ -1,4 +1,5 @@
-import { Injectable, OnDestroy } from '@angular/core';
+import { Injectable, OnDestroy, inject } from '@angular/core';
+import { TranslateService } from '@ngx-translate/core';
 import { gsap } from 'gsap';
 
 export interface EvolutionController {
@@ -23,6 +24,7 @@ const LAYER_ID = 'card-flight-layer';
  */
 @Injectable({ providedIn: 'root' })
 export class EvolutionOverlayService implements OnDestroy {
+  private readonly translate = inject(TranslateService);
   private readonly ctx = gsap.context(() => {});
   private reducedMotion = false;
 
@@ -205,7 +207,7 @@ export class EvolutionOverlayService implements OnDestroy {
             .to(evoCard, { rotation: 2, duration: 0.07, ease: 'sine.inOut', yoyo: true, repeat: 3 })
             // Swap eyebrow text to "EVOLVED!".
             .add(() => {
-              eyebrow.textContent = 'EVOLVED!';
+              eyebrow.textContent = this.translate.instant('GAME.BANNER.EVOLVED');
             })
             // Hold.
             .to({}, { duration: 1.3 })
@@ -234,7 +236,7 @@ export class EvolutionOverlayService implements OnDestroy {
           disposed = true;
           pulseTl?.kill();
 
-          eyebrow.textContent = 'BLOCKED!';
+          eyebrow.textContent = this.translate.instant('GAME.BANNER.EVOLUTION_BLOCKED');
           (eyebrow as HTMLElement).style.color = 'rgba(255,80,80,0.9)';
 
           gsap.timeline({
@@ -373,7 +375,7 @@ export class EvolutionOverlayService implements OnDestroy {
     ].join(';');
     if (name) {
       const evolvedBadge = document.createElement('span');
-      evolvedBadge.textContent = 'EVOLVED';
+      evolvedBadge.textContent = this.translate.instant('GAME.BANNER.EVOLVED_BADGE');
       evolvedBadge.style.cssText = [
         "font-family:var(--font-family-base)",
         'font-weight: 700',

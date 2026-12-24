@@ -46,4 +46,8 @@ describe('TrainerPlayBannerComponent', () => {
     component.done.emit();
     expect(emitted).toBe(1);
   });
+
+  it('shows the "used" label through its translation key', () => {
+    expect(component.usedLabel).toBe('GAME.BANNER.USED');
+  });
 });

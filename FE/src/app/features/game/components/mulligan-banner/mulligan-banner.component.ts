@@ -8,6 +8,7 @@ import {
   input,
   output,
 } from '@angular/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { gsap } from 'gsap';
 
 /**
@@ -20,22 +21,21 @@ import { gsap } from 'gsap';
   selector: 'app-mulligan-banner',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [TranslatePipe],
   template: `
     <div #backdrop class="mb-backdrop" [class.mb-backdrop--opp]="side() === 'opponent'">
       <div #box class="mb-box" [class.mb-box--opp]="side() === 'opponent'">
-        <div class="mb-eyebrow">{{ side() === 'player' ? 'Your hand' : "Opponent's hand" }}</div>
+        <div class="mb-eyebrow">{{ (side() === 'player' ? 'GAME.BANNER.MULLIGAN_YOUR_HAND' : 'GAME.BANNER.MULLIGAN_OPPONENT_HAND') | translate }}</div>
         <div class="mb-title-row">
           <div #title class="mb-title">MULLIGAN</div>
           @if (count() > 1) {
             <div #countEl class="mb-count">&times;{{ count() }}</div>
           }
         </div>
-        <div class="mb-sub">No Basic Pok&eacute;mon &mdash; hand reshuffled</div>
+        <div class="mb-sub">{{ 'GAME.BANNER.MULLIGAN_NO_BASIC' | translate }}</div>
         @if (extra() > 0) {
           <div class="mb-extra">
-            {{ side() === 'player' ? 'Opponent draws' : 'You draw' }}
-            <strong>{{ extra() }}</strong>
-            extra card{{ extra() === 1 ? '' : 's' }}
+            {{ (side() === 'player' ? 'GAME.BOARD.MULLIGAN_OPPONENT_DRAWS' : 'GAME.BOARD.MULLIGAN_YOU_DRAW') | translate: { count: extra() } }}
           </div>
         }
       </div>
