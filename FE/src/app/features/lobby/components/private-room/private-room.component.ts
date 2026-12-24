@@ -219,7 +219,7 @@ export class PrivateRoomComponent implements OnInit {
       matchType: 'ROOM',
       botDifficulty: null,
       deckName,
-      opponentName: opponent ? `Player ${opponent.userId}` : 'Opponent',
+      opponentName: opponent?.username ?? null,
     }));
   }
 

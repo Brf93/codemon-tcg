@@ -1,5 +1,7 @@
 package ar.edu.utn.frc.tup.piii.lobby.service;
 
+import ar.edu.utn.frc.tup.piii.auth.entity.User;
+import ar.edu.utn.frc.tup.piii.auth.repository.UserRepository;
 import ar.edu.utn.frc.tup.piii.decks.service.CompetitiveDeckService;
 import ar.edu.utn.frc.tup.piii.game.dto.CreateGameRequest;
 import ar.edu.utn.frc.tup.piii.game.dto.CreateGameResponse;
@@ -42,6 +44,7 @@ public class RoomService {
 
     private final GameRoomRepository roomRepository;
     private final GameRoomPlayerRepository roomPlayerRepository;
+    private final UserRepository userRepository;
     private final GameCreationService gameCreationService;
     private final CompetitiveDeckService competitiveDeckService;
     private final LockRegistry lockRegistry;
@@ -239,9 +242,13 @@ public class RoomService {
         }
     }
 
+    private String usernameOf(Long userId) {
+        return userRepository.findById(userId).map(User::getUsername).orElse(null);
+    }
+
     private RoomResponse toResponse(GameRoom room) {
         List<RoomMemberResponse> members = roomPlayerRepository.findByRoomId(room.getId()).stream()
-            .map(player -> new RoomMemberResponse(player.getUserId(), player.isReady()))
+            .map(player -> new RoomMemberResponse(player.getUserId(), usernameOf(player.getUserId()), player.isReady()))
             .toList();
         return new RoomResponse(
             room.getId(),

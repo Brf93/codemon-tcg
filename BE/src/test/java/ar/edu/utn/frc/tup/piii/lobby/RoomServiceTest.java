@@ -1,5 +1,6 @@
 package ar.edu.utn.frc.tup.piii.lobby;
 
+import ar.edu.utn.frc.tup.piii.auth.repository.UserRepository;
 import ar.edu.utn.frc.tup.piii.decks.service.CompetitiveDeckService;
 import ar.edu.utn.frc.tup.piii.game.dto.CreateGameResponse;
 import ar.edu.utn.frc.tup.piii.game.service.GameCreationService;
@@ -47,6 +48,7 @@ class RoomServiceTest {
 
     @Mock private GameRoomRepository roomRepository;
     @Mock private GameRoomPlayerRepository roomPlayerRepository;
+    @Mock private UserRepository userRepository;
     @Mock private GameCreationService gameCreationService;
     @Mock private CompetitiveDeckService competitiveDeckService;
     @Mock private LockRegistry lockRegistry;

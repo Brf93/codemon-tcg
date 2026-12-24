@@ -1,8 +1,11 @@
 package ar.edu.utn.frc.tup.piii.lobby.service;
 
+import ar.edu.utn.frc.tup.piii.auth.entity.User;
+import ar.edu.utn.frc.tup.piii.auth.repository.UserRepository;
 import ar.edu.utn.frc.tup.piii.decks.service.CompetitiveDeckService;
 import ar.edu.utn.frc.tup.piii.game.dto.CreateGameResponse;
 import ar.edu.utn.frc.tup.piii.game.service.GameCreationService;
+import ar.edu.utn.frc.tup.piii.lobby.dto.RoomMemberResponse;
 import ar.edu.utn.frc.tup.piii.lobby.dto.RoomResponse;
 import ar.edu.utn.frc.tup.piii.lobby.entity.GameRoom;
 import ar.edu.utn.frc.tup.piii.lobby.entity.GameRoomPlayer;
@@ -46,6 +49,7 @@ class RoomServiceAdditionalTest {
 
     @Mock private GameRoomRepository roomRepository;
     @Mock private GameRoomPlayerRepository roomPlayerRepository;
+    @Mock private UserRepository userRepository;
     @Mock private GameCreationService gameCreationService;
     @Mock private CompetitiveDeckService competitiveDeckService;
     @Mock private LockRegistry lockRegistry;
@@ -63,6 +67,23 @@ class RoomServiceAdditionalTest {
             invocation.<Runnable>getArgument(0).run();
             return null;
         }).when(afterCommitExecutor).execute(any(Runnable.class));
+    }
+
+    @Test
+    void getRoomByCode_includesMemberUsernames() {
+        GameRoom room = waitingRoom("NAMES1", 1L);
+        GameRoomPlayer member = new GameRoomPlayer();
+        member.setUserId(2L);
+        User user = new User();
+        user.setUsername("Rival");
+        when(roomRepository.findByRoomCode("NAMES1")).thenReturn(Optional.of(room));
+        when(roomPlayerRepository.findByRoomId(1L)).thenReturn(List.of(member));
+        when(roomPlayerRepository.existsByRoomIdAndUserId(1L, 2L)).thenReturn(true);
+        when(userRepository.findById(2L)).thenReturn(Optional.of(user));
+
+        assertThat(roomService.getRoomByCode(2L, "NAMES1").members())
+            .extracting(RoomMemberResponse::username)
+            .containsExactly("Rival");
     }
 
     // -------------------------------------------------------------------------

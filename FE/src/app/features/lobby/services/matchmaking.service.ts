@@ -267,6 +267,7 @@ export class MatchmakingService {
       gameId: null,
       members: Array.from({ length: members }, (_, index) => ({
         userId: index + 1,
+        username: `Player ${index + 1}`,
         ready: false,
       })),
     };

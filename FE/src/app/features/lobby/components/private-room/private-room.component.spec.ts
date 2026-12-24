@@ -50,6 +50,7 @@ describe('PrivateRoomComponent', () => {
       gameId: null,
       members: Array.from({ length: memberCount }, (_, index) => ({
         userId: index + 1,
+        username: `Entrenador${index + 1}`,
         ready: false,
       })),
     };
@@ -168,6 +169,19 @@ describe('PrivateRoomComponent', () => {
     } as any);
     fixture.detectChanges();
     expect(router.navigate).toHaveBeenCalledWith(['/game', 77]);
+  });
+
+  it('guarda el nombre del rival para la presentación de la partida', () => {
+    spyOn(TestBed.inject(Router), 'navigate');
+    component.roomCode.set('ABC123');
+    eventsSignal.set({
+      eventType: 'ROOM_READY',
+      payload: { ...roomResponse('ABC123', 2), gameId: 78, status: 'ACTIVE' },
+    } as any);
+    fixture.detectChanges();
+    const intro = JSON.parse(sessionStorage.getItem('codemon_game_intro_78') ?? '{}');
+    sessionStorage.removeItem('codemon_game_intro_78');
+    expect(intro.opponentName).toMatch(/^Entrenador\d$/);
   });
 
   // ── ramas adicionales ──────────────────────────────────────────────────────

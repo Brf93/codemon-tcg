@@ -44,6 +44,7 @@ export interface QueueStatusResponse {
 
 export interface RoomMember {
   userId: number;
+  username: string | null;
   ready: boolean;
 }
 
