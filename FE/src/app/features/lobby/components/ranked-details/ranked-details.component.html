@@ -42,17 +42,17 @@
                 (click)="onRankClick(rank)"
                 role="button"
                 tabindex="0"
-                [attr.aria-label]="('RANKED_GUIDE.ZOOM_ARIA' | translate) + ' ' + rank.name"
+                [attr.aria-label]="('RANKED_GUIDE.ZOOM_ARIA' | translate) + ' ' + (leagueKey(rank) | translate)"
               >
                 <div class="rd-rank-shine" aria-hidden="true"></div>
                 <div class="rd-rank-emblem-wrap">
                   <div class="rd-rank-halo" aria-hidden="true"></div>
                   @if (rank.imagePath) {
-                    <img [ngSrc]="rank.imagePath" width="640" height="440" [alt]="rank.name" class="rd-rank-img" />
+                    <img [ngSrc]="rank.imagePath" width="640" height="440" [alt]="leagueKey(rank) | translate" class="rd-rank-img" />
                   }
                 </div>
                 <div class="rd-rank-info">
-                  <span class="rd-rank-name">{{ rank.name }}</span>
+                  <span class="rd-rank-name">{{ leagueKey(rank) | translate }}</span>
                   @if (rank.minElo === 0) {
                     <span class="rd-rank-elo">{{ 'RANKED_GUIDE.STARTING_RANK' | translate }}</span>
                     <span class="rd-rank-gap">{{ 'RANKED_GUIDE.STARTING_ELO_BASE' | translate }}</span>
@@ -248,7 +248,7 @@
     (click)="onZoomClose()"
     role="dialog"
     aria-modal="true"
-    [attr.aria-label]="zoomedRank()!.name"
+    [attr.aria-label]="leagueKey(zoomedRank()!) | translate"
   >
     <div
       class="rd-zoom-card"
@@ -265,11 +265,11 @@
           [ngSrc]="zoomedRank()!.imagePath!"
           width="640"
           height="440"
-          [alt]="zoomedRank()!.name"
+          [alt]="leagueKey(zoomedRank()!) | translate"
           class="rd-zoom-img"
         />
       </div>
-      <div class="rd-zoom-name">{{ zoomedRank()!.name }}</div>
+      <div class="rd-zoom-name">{{ leagueKey(zoomedRank()!) | translate }}</div>
     </div>
     <p class="rd-zoom-hint">{{ 'RANKED_GUIDE.ZOOM_HINT' | translate }}</p>
   </div>

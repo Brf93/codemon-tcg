@@ -19,12 +19,12 @@
             [ngSrc]="currentRankImage()!"
             width="640"
             height="440"
-            [alt]="currentRank()"
+            [alt]="leagueKey(currentRank()) | translate"
           />
         } @else {
           <div class="rank-emblem-placeholder">—</div>
         }
-        <span class="stats-rank-name">{{ currentRank() }}</span>
+        <span class="stats-rank-name">{{ leagueKey(currentRank()) | translate }}</span>
       </div>
 
       <div class="stats-divider" aria-hidden="true"></div>
@@ -98,9 +98,9 @@
               <span class="bi-player-label">{{ 'RANKED.PLAYER_NAME' | translate }}</span>
               <span class="bi-name">{{ currentUsername() }}</span>
               @if (currentRankImage()) {
-                <img class="bi-rank-img" [ngSrc]="currentRankImage()!" width="120" height="80" [alt]="currentRank()"/>
+                <img class="bi-rank-img" [ngSrc]="currentRankImage()!" width="120" height="80" [alt]="leagueKey(currentRank()) | translate"/>
               }
-              <span class="bi-rank-name">{{ currentRank() }}</span>
+              <span class="bi-rank-name">{{ leagueKey(currentRank()) | translate }}</span>
             </div>
 
           </div>
@@ -112,9 +112,9 @@
                 <span class="bi-player-label">{{ 'RANKED.PLAYER_NAME' | translate }}</span>
                 <span class="bi-name">{{ opponentName() ?? '—' }}</span>
                 @if (opponentRankImage()) {
-                  <img class="bi-rank-img" [ngSrc]="opponentRankImage()!" width="120" height="80" [alt]="opponentRankName() ?? ''"/>
+                  <img class="bi-rank-img" [ngSrc]="opponentRankImage()!" width="120" height="80" [alt]="leagueKey(opponentRankName()) | translate"/>
                 }
-                <span class="bi-rank-name">{{ opponentRankName() ?? '—' }}</span>
+                <span class="bi-rank-name">{{ leagueKey(opponentRankName()) | translate }}</span>
               </div>
             } @else {
               <div class="bi-info bi-info--empty"></div>
@@ -182,7 +182,7 @@
                   <img class="bi-ignite-player-rank" [src]="currentRankImage()!" alt=""/>
                 }
                 <span class="bi-ignite-player-name">{{ currentUsername() }}</span>
-                <span class="bi-ignite-player-tier">{{ currentRank() }}</span>
+                <span class="bi-ignite-player-tier">{{ leagueKey(currentRank()) | translate }}</span>
               </div>
               <div class="bi-ignite-vs">
                 <div class="bi-ignite-vs-spark"></div>
@@ -193,7 +193,7 @@
                   <img class="bi-ignite-player-rank" [src]="opponentRankImage()!" alt=""/>
                 }
                 <span class="bi-ignite-player-name">{{ opponentName() ?? '—' }}</span>
-                <span class="bi-ignite-player-tier">{{ opponentRankName() ?? '—' }}</span>
+                <span class="bi-ignite-player-tier">{{ leagueKey(opponentRankName()) | translate }}</span>
               </div>
             </div>
           </div>

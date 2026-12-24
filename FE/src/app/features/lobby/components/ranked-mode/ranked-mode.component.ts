@@ -258,6 +258,11 @@ export class RankedModeComponent implements OnInit, OnDestroy {
     return normalized.charAt(0).toUpperCase() + normalized.slice(1);
   }
 
+  /** Translation key for a league name; "—" stays as is when the league is unknown. */
+  leagueKey(name: string | null): string {
+    return !name || name === '—' ? '—' : `PROFILE.INFO.LEAGUE.${name.toUpperCase()}`;
+  }
+
   private leagueImage(league?: string): string | null {
     return league ? `/ranks/${league.toLowerCase()}-rank.png` : null;
   }

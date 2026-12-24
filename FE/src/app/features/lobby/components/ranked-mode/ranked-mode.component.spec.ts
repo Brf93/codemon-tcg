@@ -594,6 +594,12 @@ describe('RankedModeComponent', () => {
     expect((component as any).formatLeague('GOLD')).toBe('Gold');
   });
 
+  it('leagueKey maps league names to translation keys and keeps the unknown mark', () => {
+    expect(component.leagueKey('Diamond')).toBe('PROFILE.INFO.LEAGUE.DIAMOND');
+    expect(component.leagueKey('—')).toBe('—');
+    expect(component.leagueKey(null)).toBe('—');
+  });
+
   it('leagueImage returns null when no league', () => {
     expect((component as any).leagueImage(undefined)).toBeNull();
   });

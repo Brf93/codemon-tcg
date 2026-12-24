@@ -388,10 +388,10 @@
     "RULE_PROMOTION": "Los ascensos se aplican <strong>en tiempo real</strong> — sin reinicios de temporada.",
     "RANK_GAP_BRONZE": "—",
     "RANK_GAP_SILVER": "+100 desde el inicio",
-    "RANK_GAP_GOLD": "+150 desde Silver",
-    "RANK_GAP_DIAMOND": "+200 desde Gold",
-    "RANK_GAP_CRIMSON": "+250 desde Diamond",
-    "RANK_GAP_IRIDESCENT": "+300 desde Crimson"
+    "RANK_GAP_GOLD": "+150 desde Plata",
+    "RANK_GAP_DIAMOND": "+200 desde Oro",
+    "RANK_GAP_CRIMSON": "+250 desde Diamante",
+    "RANK_GAP_IRIDESCENT": "+300 desde Carmesí"
   },
   "RANKED": {
     "TITLE": "PVP Clasificado",

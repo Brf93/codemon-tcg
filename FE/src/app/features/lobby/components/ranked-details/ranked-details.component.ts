@@ -67,6 +67,10 @@ export class RankedDetailsComponent {
     }
   }
 
+  leagueKey(rank: RankTier): string {
+    return `PROFILE.INFO.LEAGUE.${rank.name.toUpperCase()}`;
+  }
+
   onRankClick(rank: RankTier): void {
     if (!rank.imagePath) return;
     this.zoomedRank.set(rank);
