@@ -48,7 +48,7 @@ import { A11yModule } from '@angular/cdk/a11y';
               </div>
               <div>
                 <span>{{ 'GAME.OVER.LEAGUE_LABEL' | translate }}</span>
-                <strong>{{ result.leagueAfter }}</strong>
+                <strong>{{ ('PROFILE.INFO.LEAGUE.' + result.leagueAfter) | translate }}</strong>
               </div>
             }
             <div>

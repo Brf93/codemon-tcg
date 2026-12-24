@@ -70,5 +70,15 @@ describe('GameOverModalComponent', () => {
       });
     }
   }
+  it('shows the league through its translation key in ranked matches', () => {
+    ref.setInput('matchType', 'QUEUE');
+    ref.setInput('matchResult', {
+      ratingAfter: 1541, ratingDelta: -16, leagueAfter: 'DIAMOND', awardedXp: 40,
+    });
+    fixture.detectChanges();
+    const text = fixture.nativeElement.querySelector('.go-rewards').textContent;
+    expect(text).toContain('PROFILE.INFO.LEAGUE.DIAMOND');
+  });
+
   it('matchResult defaults to null', () => { expect(component.matchResult()).toBeNull(); });
 });
