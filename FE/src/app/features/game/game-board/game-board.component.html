@@ -537,7 +537,7 @@
             @if (p.statusConditions.length > 0) {
               <div class="game-selection-card__statuses">
                 @for (s of p.statusConditions; track s) {
-                  <span class="game-selection-card__status-chip" [attr.data-status]="s">{{ statusLabel(s) }}</span>
+                  <span class="game-selection-card__status-chip" [attr.data-status]="s">{{ 'GAME.STATUS_TAG.' + statusLabel(s) | translate }}</span>
                 }
               </div>
             }
@@ -608,7 +608,7 @@
             @if (p.statusConditions.length > 0) {
               <div class="game-selection-card__statuses">
                 @for (s of p.statusConditions; track s) {
-                  <span class="game-selection-card__status-chip" [attr.data-status]="s">{{ statusLabel(s) }}</span>
+                  <span class="game-selection-card__status-chip" [attr.data-status]="s">{{ 'GAME.STATUS_TAG.' + statusLabel(s) | translate }}</span>
                 }
               </div>
             }
@@ -718,7 +718,7 @@
             @if (p.statusConditions.length > 0) {
               <div class="game-selection-card__statuses">
                 @for (s of p.statusConditions; track s) {
-                  <span class="game-selection-card__status-chip" [attr.data-status]="s">{{ statusLabel(s) }}</span>
+                  <span class="game-selection-card__status-chip" [attr.data-status]="s">{{ 'GAME.STATUS_TAG.' + statusLabel(s) | translate }}</span>
                 }
               </div>
             }
@@ -786,7 +786,7 @@
             @if (p.statusConditions.length > 0) {
               <div class="game-selection-card__statuses">
                 @for (s of p.statusConditions; track s) {
-                  <span class="game-selection-card__status-chip" [attr.data-status]="s">{{ statusLabel(s) }}</span>
+                  <span class="game-selection-card__status-chip" [attr.data-status]="s">{{ 'GAME.STATUS_TAG.' + statusLabel(s) | translate }}</span>
                 }
               </div>
             }

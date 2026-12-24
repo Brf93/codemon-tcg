@@ -1351,11 +1351,25 @@
       "PLAYER_DEFAULT": "Player",
       "VIEW_STADIUM_DETAILS": "View details of Stadium"
     },
+    "STATUS_TAG": {
+      "PSN": "PSN",
+      "BRN": "BRN",
+      "PAR": "PAR",
+      "SLP": "SLP",
+      "CNF": "CNF",
+      "RECOIL": "RECOIL",
+      "SELF": "SELF"
+    },
     "BANNER": {
       "EVOLVED": "EVOLVED!",
       "YOU_PLAYED": "You played",
       "OPPONENT_PLAYED": "Opponent played",
       "NO_FIRST_TURN_ATTACK": "Cannot attack on the first turn",
+      "STATUS_POISONED": "POISONED!",
+      "STATUS_BURNED": "BURNED!",
+      "STATUS_PARALYZED": "PARALYZED!",
+      "STATUS_ASLEEP": "ASLEEP!",
+      "STATUS_CONFUSED": "CONFUSED!",
       "EVOLVED_BADGE": "EVOLVED",
       "EVOLUTION_BLOCKED": "BLOCKED!",
       "USED": "USED",

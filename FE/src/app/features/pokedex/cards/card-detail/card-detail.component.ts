@@ -177,7 +177,7 @@ const RARITY_GLOWS: Record<string, string> = {
                       <div class="match-status-list">
                         @for (s of inPlayPokemon()!.statusConditions; track s) {
                           <span [style.background-color]="statusColor(s)">
-                            {{ statusLabel(s) }}
+                            {{ 'GAME.STATUS_TAG.' + statusLabel(s) | translate }}
                           </span>
                         }
                       </div>

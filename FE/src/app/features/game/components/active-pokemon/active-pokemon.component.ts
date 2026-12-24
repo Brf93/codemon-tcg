@@ -158,7 +158,7 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
           @if (p.statusConditions.length > 0) {
             <div class="statuses">
               @for (s of p.statusConditions; track s) {
-                <span class="status-chip" [style.background-color]="statusColor(s)">{{ statusLabel(s) }}</span>
+                <span class="status-chip" [style.background-color]="statusColor(s)">{{ 'GAME.STATUS_TAG.' + statusLabel(s) | translate }}</span>
               }
             </div>
           }
@@ -229,7 +229,7 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
               -{{ h.finalDamage }}
               @if (h.weaknessApplied) { <span class="dmg-tag">×2</span> }
               @if (h.resistanceApplied) { <span class="dmg-tag">−20</span> }
-              @if (h.selfDamage) { <span class="dmg-tag dmg-tag--self">{{ selfDamageTag(h.selfDamageCause) }}</span> }
+              @if (h.selfDamage) { <span class="dmg-tag dmg-tag--self">{{ 'GAME.STATUS_TAG.' + selfDamageTag(h.selfDamageCause) | translate }}</span> }
             </div>
           }
 
@@ -237,7 +237,7 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
           @if (statusTickVisible(); as s) {
             <div class="status-tick-tint" [attr.data-source]="s.source"></div>
             <div class="status-floater" [attr.data-source]="s.source">
-              <span class="status-floater__src">{{ s.source === 'POISONED' ? 'PSN' : 'BRN' }}</span>
+              <span class="status-floater__src">{{ 'GAME.STATUS_TAG.' + (s.source === 'POISONED' ? 'PSN' : 'BRN') | translate }}</span>
               -{{ s.amount }}
             </div>
           }
@@ -255,8 +255,8 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
           @if (statusAppliedVisible(); as sa) {
             <div class="status-applied-tint" [attr.data-cond]="sa.condition"></div>
             <div class="status-applied-banner" [attr.data-cond]="sa.condition">
-              <span class="status-applied-banner__tag">{{ statusTag(sa.condition) }}</span>
-              <span class="status-applied-banner__txt">{{ sa.condition }}!</span>
+              <span class="status-applied-banner__tag">{{ 'GAME.STATUS_TAG.' + statusTag(sa.condition) | translate }}</span>
+              <span class="status-applied-banner__txt">{{ 'GAME.BANNER.STATUS_' + sa.condition | translate }}</span>
             </div>
           }
         </div>

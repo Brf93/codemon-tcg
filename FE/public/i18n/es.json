@@ -1351,11 +1351,25 @@
       "PLAYER_DEFAULT": "Jugador",
       "VIEW_STADIUM_DETAILS": "Ver detalles del Estadio de"
     },
+    "STATUS_TAG": {
+      "PSN": "ENV",
+      "BRN": "QMD",
+      "PAR": "PAR",
+      "SLP": "DOR",
+      "CNF": "CNF",
+      "RECOIL": "RETROCESO",
+      "SELF": "PROPIO"
+    },
     "BANNER": {
       "EVOLVED": "¡EVOLUCIONÓ!",
       "YOU_PLAYED": "Jugaste",
       "OPPONENT_PLAYED": "El rival jugó",
       "NO_FIRST_TURN_ATTACK": "No se puede atacar en el primer turno",
+      "STATUS_POISONED": "¡ENVENENADO!",
+      "STATUS_BURNED": "¡QUEMADO!",
+      "STATUS_PARALYZED": "¡PARALIZADO!",
+      "STATUS_ASLEEP": "¡DORMIDO!",
+      "STATUS_CONFUSED": "¡CONFUSO!",
       "EVOLVED_BADGE": "EVOLUCIONÓ",
       "EVOLUTION_BLOCKED": "¡BLOQUEADA!",
       "USED": "USÓ",

@@ -151,7 +151,7 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
             @if (slot.statusConditions.length > 0) {
               <div class="bench-statuses">
                 @for (s of slot.statusConditions; track s) {
-                  <span class="bench-status" [style.background-color]="statusColor(s)">{{ statusLabel(s) }}</span>
+                  <span class="bench-status" [style.background-color]="statusColor(s)">{{ 'GAME.STATUS_TAG.' + statusLabel(s) | translate }}</span>
                 }
               </div>
             }
@@ -166,7 +166,7 @@ const STATUS_COLOR: Record<StatusCondition, string> = {
             @if (slotStatusApplied($index); as sa) {
               <div class="bench-status-applied-tint" [attr.data-cond]="sa.condition"></div>
               <div class="bench-status-applied-banner" [attr.data-cond]="sa.condition">
-                <span class="bench-status-applied-banner__tag">{{ statusTag(sa.condition) }}</span>
+                <span class="bench-status-applied-banner__tag">{{ 'GAME.STATUS_TAG.' + statusTag(sa.condition) | translate }}</span>
               </div>
             }
 
