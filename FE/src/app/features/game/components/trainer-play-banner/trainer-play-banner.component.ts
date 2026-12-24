@@ -31,7 +31,7 @@ import { CardService } from '../../../../shared/services/card.service';
   template: `
     <div #backdrop class="tpb-backdrop">
       <div #box class="tpb-box">
-        <div class="tpb-eyebrow">{{ side() === 'me' ? 'You played' : 'Opponent played' }}</div>
+        <div class="tpb-eyebrow">{{ side() === 'me' ? youPlayedLabel : opponentPlayedLabel }}</div>
         <div class="tpb-content">
           <div #imgWrap class="tpb-img-wrap">
             @if (card(); as c) {
@@ -223,6 +223,8 @@ export class TrainerPlayBannerComponent implements OnInit, OnDestroy {
   private readonly cardService = inject(CardService);
   private readonly translate = inject(TranslateService);
   readonly usedLabel = this.translate.instant('GAME.BANNER.USED');
+  readonly youPlayedLabel = this.translate.instant('GAME.BANNER.YOU_PLAYED');
+  readonly opponentPlayedLabel = this.translate.instant('GAME.BANNER.OPPONENT_PLAYED');
 
   readonly card = signal<Card | null>(null);
   private imgError = false;

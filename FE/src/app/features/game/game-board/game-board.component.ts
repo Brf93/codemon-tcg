@@ -435,8 +435,11 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly stateLabel = computed(() => {
     const stateMap: Record<string, string> = {
       'SETUP': 'GAME.BOARD.STATE_SETUP',
+      'DRAW_PHASE': 'GAME.BOARD.STATE_DRAW_PHASE',
       'MAIN_PHASE': 'GAME.BOARD.STATE_MAIN_PHASE',
       'ATTACK_PHASE': 'GAME.BOARD.STATE_ATTACK_PHASE',
+      'AWAIT_PRIZE': 'GAME.BOARD.STATE_AWAIT_PRIZE',
+      'END_PHASE': 'GAME.BOARD.STATE_END_PHASE',
       'AWAIT_FIRST_PLAYER_CHOICE': 'GAME.BOARD.STATE_AWAIT_FIRST_PLAYER_CHOICE',
     };
     const key = stateMap[this.currentState()] ?? 'GAME.BOARD.STATE_UNKNOWN';
