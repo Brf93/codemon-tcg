@@ -114,15 +114,44 @@ Opcionalmente, en tooltip o log secundario: "Ability: [`blockingAbilityName`] fr
 
 ## Referencia rápida — Razones de fin de partida (`GAME_OVER.reason`)
 
-| Valor | Condición que lo causó |
-|---|---|
-| `PRIZES` | Un jugador tomó todas sus cartas de Premio (R-WIN-01) |
-| `DECK_EMPTY` | Un jugador no pudo robar al inicio de su turno (R-WIN-02) |
-| `NO_POKEMON` | Un jugador no tiene Pokémon en juego (R-WIN-03) |
-| `SUDDEN_DEATH` | Resolución de Muerte Súbita |
-| `CONCEDED` | Un jugador concedió la partida (ver R-CONCEDE-01 en `07-edge-cases.md`) |
-| `TIMEOUT` | Auto-concede tras 3 timeouts consecutivos (ver R-TIMEOUT-03 en `07-edge-cases.md`) |
-| `DISCONNECTED` | Auto-concede tras superar la ventana de reconexión (ver R-RECONNECT-03 en `07-edge-cases.md`) |
+| Valor | Condición que lo causó | Texto en pantalla (`GAME.OVER.*`) |
+|---|---|---|
+| `PRIZES` | Un jugador tomó todas sus cartas de Premio (R-WIN-01) | `REASON_PRIZES` |
+| `DECK_EMPTY` | Un jugador no pudo robar al inicio de su turno (R-WIN-02) | `REASON_DECK_EMPTY` |
+| `NO_POKEMON` | Un jugador no tiene Pokémon en juego (R-WIN-03) | `REASON_NO_POKEMON` |
+| `SUDDEN_DEATH` | Resolución de Muerte Súbita | Sin texto propio |
+| `CONCEDED` | Un jugador concedió la partida (ver R-CONCEDE-01 en `07-edge-cases.md`) | `REASON_CONCEDED` (quien gana) / `REASON_CONCEDED_YOU` (quien se rinde) |
+| `TIMEOUT` | Auto-concede tras 3 timeouts consecutivos (ver R-TIMEOUT-03 en `07-edge-cases.md`) | Sin texto propio |
+| `DISCONNECTED` | Auto-concede tras superar la ventana de reconexión (ver R-RECONNECT-03 en `07-edge-cases.md`) | Sin texto propio |
+
+**Cómo elige el texto el frontend:** `game-over-modal.component.ts` arma la clave `GAME.OVER.REASON_<valor>` con el valor
+exacto que manda el servidor. Si la clave no existe en `FE/public/i18n/{es,en}.json`, se ve el código crudo. Al agregar un motivo
+en el motor hay que sumar su texto en los dos idiomas y su caso en `game-over-modal.component.spec.ts`.
+
+`CONCEDED` es el único con dos textos, según quién mira la pantalla. No confundirlo con `CONCEDE`, que es la **acción** que envía
+el cliente al rendirse.
+
+> Hoy el motor cierra con `CONCEDED` también las partidas terminadas por timeouts o por desconexión; `TIMEOUT` y `DISCONNECTED`
+> están definidos acá pero el motor todavía no los envía.
+
+---
+
+## Referencia rápida — Elecciones pendientes al recargar la partida
+
+Algunos ataques dejan la partida en pausa hasta que un jugador elige. El evento que abre la ventana se emite una sola vez, así que
+si esa persona recarga la página, el frontend la reconstruye desde el estado (`GameStateDTO`).
+
+| Elección | Quién elige | Campo con los datos | Evento original |
+|---|---|---|---|
+| Nuevo Pokémon Activo | `awaitingSwitchPlayerId` | `pendingSwitch` (primero de la cola) | `SWITCH_REQUESTED` |
+| Objetivos en la Banca rival | `awaitingBenchSelectionPlayerId` | `pendingBenchDamage` | `BENCH_TARGETS_REQUESTED` |
+| Mover energía | `awaitingEnergyMovePlayerId` | `pendingEnergyMove` | — |
+| Unir energía del descarte o del mazo | `awaitingAttachSelectionPlayerId` | `pendingDiscardEnergyAttach` | `ATTACH_ENERGY_TARGETS_REQUESTED` |
+| Buscar en el mazo | `awaitingDeckSearchPlayerId` | `pendingDeckSearch` | — |
+
+Las dos primeras esperan 1 segundo antes de reconstruirse, y solo si el evento no llegó en esa sesión: así, en una partida en vivo, la
+ventana sigue apareciendo después de la animación del ataque. La lógica está en `pending-selection.utils.ts`.
+Todo ataque nuevo que pause la partida necesita su campo en `GameStateDTO` y su reconstrucción en el frontend.
 
 ---
 
