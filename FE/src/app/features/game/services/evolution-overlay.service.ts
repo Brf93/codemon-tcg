@@ -80,7 +80,9 @@ export class EvolutionOverlayService implements OnDestroy {
     // Build overlay elements.
     const backdrop = this.buildBackdrop();
     const isMega = evoSubtypes.some(subtype => subtype.toLowerCase() === 'mega');
-    const eyebrow = this.buildEyebrow(isMega ? 'MEGA EVOLVING...' : 'EVOLVING...');
+    const eyebrow = this.buildEyebrow(
+      this.translate.instant(isMega ? 'GAME.BANNER.MEGA_EVOLVING' : 'GAME.BANNER.EVOLVING'),
+    );
     const baseCard = this.buildCardEl(baseCardUrl, cardW, cardH, cardLeft, cardTop);
     const evoCard = this.buildCardEl(evoCardUrl, cardW, cardH, cardLeft, cardTop);
     const label = this.buildLabel(pokemonName ?? '');

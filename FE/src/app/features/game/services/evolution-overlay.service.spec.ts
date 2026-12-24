@@ -196,4 +196,24 @@ describe('EvolutionOverlayService', () => {
     await expectAsync(ctrl.reject()).toBeResolved();
     document.body.removeChild(layer);
   });
+
+  for (const [subtypes, key] of [
+    [['Stage 1'], 'GAME.BANNER.EVOLVING'],
+    [['MEGA'], 'GAME.BANNER.MEGA_EVOLVING'],
+  ] as [string[], string][]) {
+    it(`uses the translated text ${key} while evolving`, () => {
+      const el = document.createElement('div');
+      Object.defineProperty(el, 'getBoundingClientRect', {
+        value: () => ({ left: 100, top: 100, width: 80, height: 120 } as DOMRect),
+      });
+      const layer = document.createElement('div');
+      layer.id = 'card-flight-layer';
+      document.body.appendChild(layer);
+      const ctrl = service.start(el, '/base.png', '/evo.png', 'Zoroark', subtypes);
+      const texts = Array.from(document.body.querySelectorAll('div')).map((d) => d.textContent);
+      ctrl.dispose();
+      document.body.removeChild(layer);
+      expect(texts).toContain(key);
+    });
+  }
 });

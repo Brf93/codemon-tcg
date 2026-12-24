@@ -1361,6 +1361,8 @@
       "SELF": "PROPIO"
     },
     "BANNER": {
+      "EVOLVING": "EVOLUCIONANDO...",
+      "MEGA_EVOLVING": "MEGAEVOLUCIONANDO...",
       "EVOLVED": "¡EVOLUCIONÓ!",
       "YOU_PLAYED": "Jugaste",
       "OPPONENT_PLAYED": "El rival jugó",

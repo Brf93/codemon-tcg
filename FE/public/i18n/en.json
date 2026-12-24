@@ -1361,6 +1361,8 @@
       "SELF": "SELF"
     },
     "BANNER": {
+      "EVOLVING": "EVOLVING...",
+      "MEGA_EVOLVING": "MEGA EVOLVING...",
       "EVOLVED": "EVOLVED!",
       "YOU_PLAYED": "You played",
       "OPPONENT_PLAYED": "Opponent played",
