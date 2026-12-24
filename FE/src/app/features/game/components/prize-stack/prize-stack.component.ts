@@ -156,11 +156,10 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
       bottom: calc(100% + 4px);
     }
 
-    /* Notebook boards place prize zones flush against the left edge. Keep the
-       controls inside that zone instead of centering their full width outside
-       the viewport. */
-    @media (min-width: 821px) and (max-width: 1500px),
-           (min-width: 821px) and (max-height: 820px) {
+    /* Desktop boards place prize zones near the left edge. Keep the controls
+       inside that zone instead of centering their full width outside the
+       viewport. */
+    @media (min-width: 821px) {
       .prize-controls {
         left: 0;
         transform: none;
