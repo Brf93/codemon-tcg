@@ -33,6 +33,9 @@ import { ConfirmModalComponent } from '../../../shared/components/confirm-modal/
 import { CardDetailComponent } from '../../pokedex/cards/card-detail/card-detail.component';
 import { LoadingSpinnerComponent } from '../../../shared/components/loading-spinner/loading-spinner.component';
 
+/** Basic energies in an auto-filled deck: same share as the 60-card starter decks. */
+const AUTOFILL_BASIC_ENERGIES = 20;
+
 @Component({
   selector: 'app-deck-builder',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -862,38 +865,72 @@ export class DeckBuilderComponent implements OnInit, AfterViewInit, OnDestroy {
       countByName.set(dc.card.name, (countByName.get(dc.card.name) ?? 0) + dc.quantity);
     }
 
-    for (const card of this.availableCards()) {
-      if (total >= 60) break;
+    const fill = (cards: Card[], limit: number) => {
+      for (const card of cards) {
+        if (total >= limit) break;
 
-      const owned = this.ownedQtyMap().get(card.id) ?? 0;
-      const alreadyInDeck = inDeckMap.get(card.id)?.quantity ?? 0;
+        const owned = this.ownedQtyMap().get(card.id) ?? 0;
+        const alreadyInDeck = inDeckMap.get(card.id)?.quantity ?? 0;
 
-      let maxAdd: number;
-      if (this.isBasicEnergy(card)) {
-        maxAdd = owned - alreadyInDeck;
-      } else if (this.isAceSpec(card)) {
-        maxAdd = (aceSpecCount < 1 ? 1 : 0) - alreadyInDeck;
-      } else {
-        const usedByName = countByName.get(card.name) ?? 0;
-        const remainingByName = Math.max(0, 4 - usedByName);
-        maxAdd = Math.min(remainingByName, owned - alreadyInDeck);
+        let maxAdd: number;
+        if (this.isBasicEnergy(card)) {
+          maxAdd = owned - alreadyInDeck;
+        } else if (this.isAceSpec(card)) {
+          maxAdd = (aceSpecCount < 1 ? 1 : 0) - alreadyInDeck;
+        } else {
+          const usedByName = countByName.get(card.name) ?? 0;
+          const remainingByName = Math.max(0, 4 - usedByName);
+          maxAdd = Math.min(remainingByName, owned - alreadyInDeck);
+        }
+
+        const toAdd = Math.min(maxAdd, limit - total);
+        if (toAdd <= 0) continue;
+
+        if (inDeckMap.has(card.id)) {
+          inDeckMap.get(card.id)!.quantity += toAdd;
+        } else {
+          inDeckMap.set(card.id, { card, quantity: toAdd });
+        }
+
+        if (this.isAceSpec(card)) aceSpecCount += toAdd;
+        if (!this.isBasicEnergy(card)) {
+          countByName.set(card.name, (countByName.get(card.name) ?? 0) + toAdd);
+        }
+        total += toAdd;
       }
+    };
 
-      const toAdd = Math.min(maxAdd, 60 - total);
-      if (toAdd <= 0) continue;
+    // Leave room for basic energies, or the deck could not attack. Then match them to the
+    // Pokémon types in the deck, and top up with anything left if the collection falls short.
+    const pool = this.availableCards();
+    const energies = pool.filter(card => this.isBasicEnergy(card));
+    const spare = (card: Card) =>
+      (this.ownedQtyMap().get(card.id) ?? 0) - (inDeckMap.get(card.id)?.quantity ?? 0);
+    const energiesInDeck = current
+      .filter(dc => this.isBasicEnergy(dc.card))
+      .reduce((sum, dc) => sum + dc.quantity, 0);
+    const reserved = Math.min(
+      Math.max(0, AUTOFILL_BASIC_ENERGIES - energiesInDeck),
+      energies.reduce((sum, card) => sum + Math.max(0, spare(card)), 0),
+    );
+    fill(pool.filter(card => !this.isBasicEnergy(card)), 60 - reserved);
 
-      if (inDeckMap.has(card.id)) {
-        inDeckMap.get(card.id)!.quantity += toAdd;
-      } else {
-        inDeckMap.set(card.id, { card, quantity: toAdd });
-      }
-
-      if (this.isAceSpec(card)) aceSpecCount += toAdd;
-      if (!this.isBasicEnergy(card)) {
-        countByName.set(card.name, (countByName.get(card.name) ?? 0) + toAdd);
-      }
-      total += toAdd;
+    const pokemonByType = new Map<string, number>();
+    for (const { card, quantity } of inDeckMap.values()) {
+      if (!isPokemonSupertype(card.supertype)) continue;
+      for (const type of card.types ?? []) pokemonByType.set(type, (pokemonByType.get(type) ?? 0) + quantity);
     }
+    const usable = energies
+      .map(card => ({ card, weight: pokemonByType.get(card.types?.[0] ?? card.name.replace(' Energy', '')) ?? 0 }))
+      .filter(({ card, weight }) => weight > 0 && spare(card) > 0)
+      .sort((a, b) => b.weight - a.weight);
+    const totalWeight = usable.reduce((sum, { weight }) => sum + weight, 0);
+    const room = 60 - total;
+    for (const { card, weight } of usable) {
+      fill([card], Math.min(60, total + Math.floor((room * weight) / totalWeight)));
+    }
+    fill(usable.map(({ card }) => card), 60);
+    fill(pool, 60);
 
     const result = [...inDeckMap.values()];
     result.sort((a, b) =>

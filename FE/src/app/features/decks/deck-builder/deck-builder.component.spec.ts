@@ -541,6 +541,43 @@ describe('DeckBuilderComponent', () => {
     expect(component.getCardQtyInDeck('p1')).toBe(4);
   });
 
+  describe('onAutoFill() con energías', () => {
+    const pokemon = (id: string, type: string): Card => ({
+      id, name: `Pokemon ${id}`, supertype: 'Pokémon', subtypes: ['Basic'], types: [type], rarity: 'Common', imageSmallUrl: '', imageLargeUrl: '',
+    });
+    const energy = (type: string): Card => ({
+      id: `energy-${type}`, name: `${type} Energy`, supertype: 'Energy', subtypes: ['Basic'], types: [type], rarity: 'Common', imageSmallUrl: '', imageLargeUrl: '',
+    });
+    const autoFill = (cards: Card[], owned = 40) => {
+      component.ownedQtyMap.set(new Map(cards.map(card => [card.id, owned])));
+      component.availableCards.set(cards);
+      component.onAutoFill();
+    };
+
+    it('reserva 20 energías del tipo de los Pokémon', () => {
+      autoFill([...Array.from({ length: 20 }, (_, i) => pokemon(`f${i}`, 'Fire')), energy('Water'), energy('Fire')]);
+      expect(component.totalCards()).toBe(60);
+      expect(component.getCardQtyInDeck('energy-Fire')).toBe(20);
+      expect(component.getCardQtyInDeck('energy-Water')).toBe(0);
+    });
+
+    it('reparte las energías según la cantidad de Pokémon de cada tipo', () => {
+      autoFill([
+        ...Array.from({ length: 5 }, (_, i) => pokemon(`f${i}`, 'Fire')),
+        ...Array.from({ length: 5 }, (_, i) => pokemon(`w${i}`, 'Water')),
+        energy('Fire'), energy('Water'),
+      ]);
+      expect(component.getCardQtyInDeck('energy-Fire')).toBe(10);
+      expect(component.getCardQtyInDeck('energy-Water')).toBe(10);
+    });
+
+    it('completa con otras cartas si faltan energías', () => {
+      autoFill([...Array.from({ length: 20 }, (_, i) => pokemon(`f${i}`, 'Fire')), energy('Fire')], 4);
+      expect(component.totalCards()).toBe(60);
+      expect(component.getCardQtyInDeck('energy-Fire')).toBe(4);
+    });
+  });
+
   // ── addCard límites ───────────────────────────────────────────────────────
 
   it('addCard() no agrega si quantity >= owned', fakeAsync(() => {
