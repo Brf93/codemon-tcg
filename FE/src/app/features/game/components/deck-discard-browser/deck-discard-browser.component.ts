@@ -59,12 +59,14 @@ export interface DeckDiscardBrowserConfig {
         <p game-modal-description id="deck-browser-description" class="game-modal-description">{{ sub }}</p>
       }
 
-      <div class="browser-toolbar">
-        <span>{{ 'GAME.MODAL.SELECTED' | translate }}</span>
-        <strong [class.browser-toolbar__ready]="selectedCount() === config().maxSelectable">
-          {{ selectedCount() }}/{{ config().maxSelectable }}
-        </strong>
-      </div>
+      @if (!isRevealOnly()) {
+        <div class="browser-toolbar">
+          <span>{{ 'GAME.MODAL.SELECTED' | translate }}</span>
+          <strong [class.browser-toolbar__ready]="selectedCount() === config().maxSelectable">
+            {{ selectedCount() }}/{{ config().maxSelectable }}
+          </strong>
+        </div>
+      }
 
       <section class="browser-scroll">
         @if (config().cards.length === 0) {
@@ -105,7 +107,7 @@ export interface DeckDiscardBrowserConfig {
           <button type="button" class="game-modal-button" (click)="onSkip()">
             {{ 'GAME.BOARD.SKIP' | translate }}
           </button>
-        } @else {
+        } @else if (!isRevealOnly()) {
           <button type="button" class="game-modal-button" (click)="onCancel()">
             {{ 'COMMON.CANCEL' | translate }}
           </button>
@@ -244,10 +246,13 @@ export class DeckDiscardBrowserComponent {
   private readonly selectedKeys = signal<string[]>([]);
   readonly selectedCount = computed(() => this.selectedKeys().length);
 
+  /** Reveal-only windows show a card to the opponent: nothing to pick, just close. */
+  readonly isRevealOnly = computed(() => this.config().maxSelectable === 0);
+
   readonly canConfirm = computed(() => {
     const cfg = this.config();
     const count = this.selectedCount();
-    if (cfg.allowSkip) return true;
+    if (cfg.allowSkip || this.isRevealOnly()) return true;
     return count > 0 && count <= cfg.maxSelectable;
   });
 
@@ -267,6 +272,10 @@ export class DeckDiscardBrowserComponent {
   }
 
   onConfirm(): void {
+    if (this.isRevealOnly()) {
+      this.cancelled.emit();
+      return;
+    }
     // Emit cardIds (not instanceKeys) — BE needs card IDs, not positional keys.
     const cards = this.config().cards;
     const cardIds = this.selectedKeys().map(

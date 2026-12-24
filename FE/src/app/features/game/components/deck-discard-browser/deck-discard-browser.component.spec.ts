@@ -63,4 +63,20 @@ describe('DeckDiscardBrowserComponent', () => {
     component.cancelled.emit();
     expect(emitted).toBe(1);
   });
+
+  it('reveal-only window can be closed with its single button', () => {
+    let closed = 0;
+    let confirmed = 0;
+    component.cancelled.subscribe(() => closed++);
+    component.confirmed.subscribe(() => confirmed++);
+    ref.setInput('config', { ...CONFIG, cards: [{ ...CARD, eligible: false }], maxSelectable: 0 });
+    fixture.detectChanges();
+    const buttons: HTMLButtonElement[] = Array.from(
+      fixture.nativeElement.querySelectorAll('.game-modal-actions button'));
+    expect(buttons.length).toBe(1);
+    expect(buttons[0].disabled).toBe(false);
+    buttons[0].click();
+    expect(closed).toBe(1);
+    expect(confirmed).toBe(0);
+  });
 });
