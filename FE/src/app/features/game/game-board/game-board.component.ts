@@ -1377,7 +1377,8 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       this._pendingSelectionTimer = null;
       const mine = (state?.awaitingSwitchSelection && state.awaitingSwitchPlayerId === uid)
         || (state?.awaitingBenchSelection && state.awaitingBenchSelectionPlayerId === uid);
-      if (!mine) return;
+      // Wait for "Comenzar batalla", so the player sees the board before choosing.
+      if (!mine || !this.matchStarted()) return;
       this._pendingSelectionTimer = setTimeout(() => {
         this._pendingSelectionTimer = null;
         this.restorePendingSelection();
