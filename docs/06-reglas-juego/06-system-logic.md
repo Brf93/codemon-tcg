@@ -149,8 +149,8 @@ si esa persona recarga la página, el frontend la reconstruye desde el estado (`
 | Unir energía del descarte o del mazo | `awaitingAttachSelectionPlayerId` | `pendingDiscardEnergyAttach` | `ATTACH_ENERGY_TARGETS_REQUESTED` |
 | Buscar en el mazo | `awaitingDeckSearchPlayerId` | `pendingDeckSearch` | — |
 
-Las dos primeras esperan 1 segundo antes de reconstruirse, y solo si el evento no llegó en esa sesión: así, en una partida en vivo, la
-ventana sigue apareciendo después de la animación del ataque. La lógica está en `pending-selection.utils.ts`.
+Las dos primeras esperan a que se presione "Comenzar batalla" y 1 segundo más, y se reconstruyen solo si el evento no llegó en esa
+sesión: así, en una partida en vivo, la ventana sigue apareciendo después de la animación del ataque. La lógica está en `pending-selection.utils.ts`.
 Todo ataque nuevo que pause la partida necesita su campo en `GameStateDTO` y su reconstrucción en el frontend.
 
 ---
