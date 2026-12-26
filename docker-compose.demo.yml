@@ -14,9 +14,9 @@
 #   - Usa .env local en vez de .env.server.
 #
 # Qué agrega este overlay:
-#   - postgres, redis, minio y minio_setup como contenedores locales
+#   - postgres, redis, minio y mailpit (buzón de prueba) como contenedores locales
 #     (el compose base los deja comentados porque en dev se consumen
-#     desde un servidor remoto vía tunnel.sh)
+#     desde un servidor remoto)
 #   - api: apunta a esos servicios por nombre Docker (postgres, redis,
 #     minio) en vez de host.docker.internal; start_period extendido
 #     porque la primera corrida seedea ~292 imágenes a MinIO.
@@ -24,7 +24,7 @@
 #   - exporters: conectan a postgres/redis de esta red.
 #
 # Flujo de seed (primera corrida):
-#   1. minio_setup crea el bucket codemon-cards y lo hace público.
+#   1. minio crea al arrancar el bucket codemon-cards con lectura pública.
 #   2. Flyway corre las 60 migraciones; CardCatalogFlywayCallback
 #      pre-seedea cards_catalog con stubs (id/name/number/supertype)
 #      para que las FK de migraciones posteriores no fallen.
@@ -49,6 +49,10 @@ services:
       REDIS_PORT: "6379"
       MINIO_HOST: minio
       MINIO_PORT: "9000"
+      EMAIL_SMTP_HOST: mailpit
+      EMAIL_SMTP_PORT: "1025"
+      EMAIL_USERNAME: demo@codemon.local
+      EMAIL_PASSWORD: demo
     # En la primera corrida el CardSeedRunner descarga ~292 imágenes de pokemontcg.io
     # y las sube a MinIO. Con descargas en paralelo tarda ~1-2 min; se amplía
     # el start_period para que Docker no marque la API como unhealthy mientras seedea.
@@ -61,8 +65,8 @@ services:
         condition: service_healthy
       minio:
         condition: service_healthy
-      minio_setup:
-        condition: service_completed_successfully
+      mailpit:
+        condition: service_started
 
   # ─────────────────────────────────────────
   # Override del front: nginx que proxea MinIO
@@ -134,41 +138,41 @@ services:
     networks:
       - codemon_net
 
+  # Las imágenes oficiales minio/minio y minio/mc ya no se publican en Docker Hub.
+  # Esta crea sola el bucket de las cartas con lectura pública.
   minio:
-    image: minio/minio:RELEASE.2024-09-22T00-33-43Z
+    image: bitnamilegacy/minio:2025.7.23
     container_name: codemon_demo_minio
     restart: unless-stopped
-    command: server /data --console-address ":9001"
     environment:
       MINIO_ROOT_USER: ${MINIO_USER:-codemon}
       MINIO_ROOT_PASSWORD: ${MINIO_PASSWORD:-codemon123}
+      MINIO_DEFAULT_BUCKETS: "${MINIO_BUCKET:-codemon-cards}:download"
     # Consola admin solo en loopback local; imágenes accesibles vía nginx en /minio/*
     ports:
       - "127.0.0.1:9001:9001"
     volumes:
-      - minio_demo_data:/data
+      - minio_demo_data:/bitnami/minio/data
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
       interval: 10s
       timeout: 5s
       retries: 5
+      start_period: 20s
     networks:
       - codemon_net
 
-  minio_setup:
-    image: minio/mc:latest
-    container_name: codemon_demo_minio_setup
-    depends_on:
-      minio:
-        condition: service_healthy
-    entrypoint: >
-      /bin/sh -c "
-      /usr/bin/mc alias set local http://minio:9000 ${MINIO_USER:-codemon} ${MINIO_PASSWORD:-codemon123};
-      /usr/bin/mc mb --ignore-existing local/codemon-cards;
-      /usr/bin/mc anonymous set download local/codemon-cards;
-      echo 'MinIO bucket listo.';
-      exit 0;
-      "
+  # Buzón de prueba: recibe todos los mails del juego (verificación de cuenta, código
+  # de acceso y recuperación de contraseña). Nada sale a internet. http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:v1.34.1
+    container_name: codemon_demo_mailpit
+    restart: unless-stopped
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: "1"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "1"
+    ports:
+      - "127.0.0.1:8025:8025"
     networks:
       - codemon_net
 

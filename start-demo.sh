@@ -12,7 +12,7 @@
 #   ./start-demo.sh
 #
 # Eso es todo. El script genera el .env si falta, construye y levanta
-# api · front · postgres · redis · minio · monitoreo.
+# api · front · postgres · redis · minio · correo de prueba · monitoreo.
 # ═══════════════════════════════════════════════════════════════════
 set -euo pipefail
 
@@ -22,11 +22,14 @@ cd "$(dirname "$0")"
 if [[ ! -f .env ]]; then
   if [[ -f .env.example ]]; then
     cp .env.example .env
+    # Clave propia para firmar las sesiones: cada instalación genera la suya.
+    secret="$(LC_ALL=C tr -dc 'a-f0-9' < /dev/urandom | head -c 64 || true)"
+    sed -i.bak "s/^JWT_SECRET=.*/JWT_SECRET=${secret}/" .env && rm -f .env.bak
     echo "▶ .env creado automáticamente desde .env.example con los valores por defecto."
-    echo "  (email, OAuth y Mercado Pago opcionales — la app funciona sin ellos en demo)"
+    echo "  (login con Google y Mercado Pago son opcionales: la app funciona sin ellos)"
   else
     echo "✖ No se encontró el archivo .env ni .env.example en $(pwd)"
-    echo "  Contactá al equipo para obtener el .env de demo."
+    echo "  Volvé a clonar el repositorio: el archivo .env.example viene incluido."
     exit 1
   fi
 fi
@@ -54,9 +57,13 @@ echo "    docker compose -f docker-compose.yml -f docker-compose.demo.yml logs -
 echo "  La app está lista cuando aparezca: 'X cards loaded successfully'"
 echo
 echo "  App:        http://localhost:8088"
+echo "  Correo:     http://localhost:8025  (acá llegan los códigos de acceso)"
 echo "  Swagger:    http://localhost:8088/swagger-ui.html"
 echo "  Grafana:    http://localhost:3000  (admin / admin)"
 echo "  Prometheus: http://localhost:9090"
+echo
+echo "  Para entrar: usuario master, clave master1234, y el código que llega al correo."
+echo "  También podés registrarte: el mail de verificación llega al mismo buzón."
 echo
 echo "  Estado:  docker compose -f docker-compose.yml -f docker-compose.demo.yml ps"
 echo "  Parar:   docker compose -f docker-compose.yml -f docker-compose.demo.yml down"
