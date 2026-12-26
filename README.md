@@ -1,46 +1,64 @@
 # Codemon TCG
 
-Juego de cartas coleccionables online: dos jugadores, un motor de reglas en el servidor y las dos pantallas sincronizadas en tiempo real.
+**Un juego de cartas coleccionables online, completo:** abrís sobres, juntás cartas, armás tu mazo y jugás contra un bot, contra un amigo o por el ranking.
 
-![Un ataque visto desde las dos pantallas a la vez: el servidor calcula 20 de daño más 20 por debilidad y la vida del rival baja en ambas](docs/media/ataque-dos-pantallas.gif)
+Lo hicimos entre seis personas como trabajo práctico de Programación III (UTN FRC, 2026), en cinco semanas de desarrollo.
+
+![Pantalla para elegir el modo de juego: contra el bot, sala privada y clasificatoria](docs/media/portada-modos.gif)
 
 **Java 21 · Spring Boot 3.3 · Angular 21 · WebSocket (STOMP) · PostgreSQL 16 · Redis 7 · Docker**
 
-> **In short:** a real-time online trading card game built by a team of six students (UTN FRC, Argentina, 2026).
+[El juego](#el-juego) · [Arquitectura](#arquitectura) · [Un ataque por dentro](#un-ataque-por-dentro) · [Cómo trabajamos](#cómo-trabajamos) · [Mi parte](#mi-parte) · [Levantarlo](#levantarlo)
+
+> **In short:** a complete online trading card game: collection, deck building, booster packs, ranked matchmaking and real-time matches, built by a team of six students (UTN FRC, Argentina, 2026).
 > I wrote most of the rules engine, the bots, the game board and the matchmaking.
 > Run it locally with one command: `./start-demo.sh`. The rest of this page is in Spanish.
 
-## Mi parte
+## El juego
 
-Soy [Franco Brizzio](https://github.com/Brf93). El juego lo hicimos entre seis; yo trabajé sobre todo en la partida, de punta a punta:
+Usa las reglas y las 146 cartas del set XY1 de Pokémon TCG. Hay tres formas de jugar:
 
-| Área | Qué hice | Por dónde empezar a leer |
-|---|---|---|
-| Motor de reglas | Estados del turno, resolución de ataques, efectos de cartas y condiciones de victoria | [`GameEngine`](BE/src/main/java/ar/edu/utn/frc/tup/piii/game/engine/GameEngine.java), [`AttackPipeline`](BE/src/main/java/ar/edu/utn/frc/tup/piii/game/engine/pipeline/AttackPipeline.java) |
-| Bots | Tres dificultades, cada una con su estrategia | [`BotStrategyRouter`](BE/src/main/java/ar/edu/utn/frc/tup/piii/game/engine/bot/BotStrategyRouter.java), [`HardTacticalPlanner`](BE/src/main/java/ar/edu/utn/frc/tup/piii/game/engine/bot/HardTacticalPlanner.java) |
-| Tablero | Arrastrar cartas, animaciones, sonido y versión para celular | [`game-board`](FE/src/app/features/game/game-board), [`event-sequencer`](FE/src/app/features/game/services/event-sequencer.service.ts) |
-| Modos de juego | Contra el bot, sala privada con código y cola clasificatoria | [`lobby`](FE/src/app/features/lobby), [`MatchmakingService`](BE/src/main/java/ar/edu/utn/frc/tup/piii/lobby/service/MatchmakingService.java) |
+| Modo | Cómo es |
+|---|---|
+| **Contra el bot** | Tres dificultades. La difícil planifica la jugada antes de hacerla |
+| **Sala privada** | Creás la sala, pasás el código y juegan los dos |
+| **Clasificatoria** | Te empareja con alguien de tu nivel, y el resultado mueve tu puntaje y tu liga |
 
-## Cómo se resuelve un ataque
+Alrededor de la partida está el resto del juego:
 
-Siempre decide el servidor: el navegador pide la jugada y muestra el resultado.
+| Colección con efecto holográfico | Armado de mazos |
+|---|---|
+| <img src="docs/media/coleccion.gif" width="400" alt="Se filtra la colección y se abre la carta Xerneas-EX"> | <img src="docs/media/armar-mazo.gif" width="400" alt="Se filtran cartas de fuego, se agregan al mazo y se completa solo"> |
+| **Sala privada** | **KO y carta de premio** |
+| <img src="docs/media/sala-privada.gif" width="400" alt="Un jugador crea la sala, el otro entra con el código y empieza la partida"> | <img src="docs/media/ko-y-premio.gif" width="400" alt="El ataque hace 120 de daño, el rival queda KO y el jugador toma una carta de premio"> |
 
-```mermaid
-sequenceDiagram
-    participant A as Jugador A
-    participant S as Motor (servidor)
-    participant B as Jugador B
-    A->>S: atacar (REST)
-    S->>S: bloquea la partida (Redis)
-    S->>S: valida el turno y la energía
-    S->>S: daño base → debilidad → resistencia → efectos → KO
-    par a los dos a la vez
-        S-->>A: eventos y estado nuevo (WebSocket)
-    and
-        S-->>B: eventos y estado nuevo (WebSocket)
-    end
-    S->>S: guarda la partida y la libera
-```
+También tiene tienda y sobres, ranking por ligas, perfil, amigos, chat y registro con código por mail.
+
+Cada sección en un video corto: [clasificatoria](docs/videos/clasificatoria.mp4) · [sala privada](docs/videos/sala-privada.mp4) · [tienda y sobres](docs/videos/tienda.mp4) · [colección](docs/videos/coleccion.mp4) · [mazos](docs/videos/mazos.mp4) · [ranking](docs/videos/ranking.mp4) · [perfil](docs/videos/perfil.mp4) · [amigos y chat](docs/videos/amigos.mp4)
+
+Los jugadores y resultados que se ven son datos de prueba.
+
+## Arquitectura
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/diagramas/arquitectura-light.png">
+  <img src="docs/diagramas/arquitectura-dark.png" alt="El navegador entra por Nginx, que pasa los pedidos a la API. La API usa el motor de juego, que bloquea la partida en Redis y la guarda en PostgreSQL. Las imágenes van a MinIO y el monitoreo lee las métricas de la API">
+</picture>
+
+- **El servidor decide.** El navegador pide una jugada y muestra el resultado; las reglas se validan siempre en el motor.
+- **PostgreSQL guarda, Redis coordina.** Las partidas, las cartas y los usuarios quedan en la base. La cola de emparejamiento, los bloqueos y quién está conectado viven en Redis.
+- **Todo corre en Docker**, incluido el monitoreo con Prometheus, Grafana y Tempo.
+
+## Un ataque por dentro
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/diagramas/ataque-light.png">
+  <img src="docs/diagramas/ataque-dark.png" alt="El jugador A ataca. El motor bloquea la partida, la lee, resuelve el ataque en 11 pasos, la guarda, les avisa a los dos jugadores por WebSocket y la libera">
+</picture>
+
+El mismo ataque, visto por los dos jugadores a la vez:
+
+![Dos pantallas lado a lado: el ataque hace 20 de daño más 20 por debilidad y la vida del rival baja en ambas](docs/media/ataque-dos-pantallas.gif)
 
 | Problema | Cómo lo resolvimos |
 |---|---|
@@ -51,17 +69,29 @@ sequenceDiagram
 | Los eventos llegan juntos, pero hay que verlos de a uno | El tablero los pone en [fila](FE/src/app/features/game/services/event-sequencer.service.ts) y anima cada uno en orden |
 | Emparejar rápido sin que sea injusto | Se busca un rival a ±100 puntos y el margen crece hasta ±300 mientras se espera |
 
-## El juego
+## Cómo trabajamos
 
-| KO y carta de premio | Sala privada |
-|---|---|
-| ![El ataque hace 120 de daño, el rival queda KO y el jugador toma una carta de premio](docs/media/ko-y-premio.gif) | ![Un jugador crea la sala, el otro entra con el código y empieza la partida](docs/media/sala-privada.gif) |
-| **Armado de mazos** | **Colección con efecto holográfico** |
-| ![Se filtran cartas de fuego, se agregan al mazo y se completa solo](docs/media/armar-mazo.gif) | ![Se filtra la colección y se abre la carta Xerneas-EX](docs/media/coleccion.gif) |
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/diagramas/metodologia-light.png">
+  <img src="docs/diagramas/metodologia-dark.png" alt="Las épicas se dividen en historias y las historias en pasos con contratos y tests. Cada tarea va en su rama, entra por pull request a develop y sale en una release">
+</picture>
 
-Videos cortos: [clasificatoria](docs/videos/clasificatoria.mp4) · [sala privada](docs/videos/sala-privada.mp4) · [tienda y sobres](docs/videos/tienda.mp4) · [colección](docs/videos/coleccion.mp4) · [mazos](docs/videos/mazos.mp4) · [ranking](docs/videos/ranking.mp4) · [perfil](docs/videos/perfil.mp4) · [amigos y chat](docs/videos/amigos.mp4)
+- **Planificación.** Partimos el juego en [11 épicas](docs/02-planificacion/03_epicas) y 57 historias de usuario con criterios de aceptación, ordenadas en un [plan de sprints](docs/02-planificacion/02_sprints/SPRINTS.md). El seguimiento fue con issues de GitHub.
+- **Contratos primero.** Definimos la [API](docs/05-referencia-tecnica/CONTRATOS_API.md) y los [mensajes en tiempo real](docs/05-referencia-tecnica/PROTOCOLO_WEBSOCKET.md) antes de programar, para que el front avanzara con datos simulados mientras se hacía el back.
+- **GitFlow.** Cada tarea en su rama, integrada por pull request (133 en total), y releases desde la `v0.0.1` hasta la `v1.0.4`.
+- **Desarrollo con IA.** Usamos agentes con un [método escrito](docs/08-desarrollo-con-ia/README.md): 81 pasos, cada uno con su alcance, los contratos que no podía cambiar, los tests obligatorios y la condición para darlo por terminado.
+- **Tests.** Más de 2.500 en el backend y más de 2.100 en el frontend.
 
-Los jugadores y resultados que se ven son datos de prueba.
+## Mi parte
+
+Soy [Franco Brizzio](https://github.com/Brf93). Trabajé sobre todo en la partida, de punta a punta:
+
+| Área | Qué hice | Por dónde empezar a leer |
+|---|---|---|
+| Motor de reglas | Estados del turno, resolución de ataques, efectos de cartas y condiciones de victoria | [`GameEngine`](BE/src/main/java/ar/edu/utn/frc/tup/piii/game/engine/GameEngine.java), [`AttackPipeline`](BE/src/main/java/ar/edu/utn/frc/tup/piii/game/engine/pipeline/AttackPipeline.java) |
+| Bots | Tres dificultades, cada una con su estrategia | [`BotStrategyRouter`](BE/src/main/java/ar/edu/utn/frc/tup/piii/game/engine/bot/BotStrategyRouter.java), [`HardTacticalPlanner`](BE/src/main/java/ar/edu/utn/frc/tup/piii/game/engine/bot/HardTacticalPlanner.java) |
+| Tablero | Arrastrar cartas, animaciones, sonido y versión para celular | [`game-board`](FE/src/app/features/game/game-board), [`event-sequencer`](FE/src/app/features/game/services/event-sequencer.service.ts) |
+| Modos de juego | Contra el bot, sala privada con código y cola clasificatoria | [`lobby`](FE/src/app/features/lobby), [`MatchmakingService`](BE/src/main/java/ar/edu/utn/frc/tup/piii/lobby/service/MatchmakingService.java) |
 
 ## Levantarlo
 
@@ -107,18 +137,6 @@ Sin eso, el resto del juego funciona igual.
 
 </details>
 
-## Arquitectura
-
-```mermaid
-flowchart LR
-    N[Navegador<br/>Angular] -->|HTTP y WebSocket| G[Nginx]
-    G --> A[API<br/>Spring Boot]
-    A --> P[(PostgreSQL<br/>partidas, cartas, usuarios)]
-    A --> R[(Redis<br/>cola, bloqueos, presencia)]
-    A --> M[(MinIO<br/>imágenes)]
-    A -.-> O[Prometheus, Grafana y Tempo]
-```
-
 ## Tests
 
 ```bash
@@ -134,11 +152,11 @@ cd FE && npm ci && npm test   # componentes
 
 ## Equipo
 
-Trabajo práctico de Programación III, Tecnicatura Universitaria en Programación, UTN FRC, 2026. El historial conserva los commits de cada uno.
+El historial conserva los commits de cada uno.
 
 [Facundo Soria](https://github.com/facundosoria) · [Franco Brizzio](https://github.com/Brf93) · [Gonzalo Fernández](https://github.com/421498-1w1-Fernandez-Gonzalo) · [Joaquín Zambrano](https://github.com/zamjoaco) · [Nicolás Castelli](https://github.com/412432-Castelli-Nicolas-Francisco) · [Rafael Castro](https://github.com/Rafacastro421272)
 
-La documentación de la entrega está en [docs/](docs/INDICE.md): reglas del juego, contratos de la API, planificación y despliegue.
+Toda la documentación de la entrega está en [docs/](docs/INDICE.md): reglas del juego, contratos, planificación y despliegue.
 
 ---
 

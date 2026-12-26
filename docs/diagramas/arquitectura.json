@@ -1,0 +1,116 @@
+{
+ "schema_version": 1,
+ "diagram_type": "architecture",
+ "meta": {
+  "title": "Arquitectura de Codemon TCG",
+  "locale": "es",
+  "output": "arquitectura.html",
+  "quality_profile": "showcase",
+  "feedback_links": false,
+  "legend": {
+   "mode": "hidden"
+  }
+ },
+ "layout": {
+  "mode": "auto"
+ },
+ "components": [
+  {
+   "id": "web",
+   "type": "frontend",
+   "label": "Navegador",
+   "sublabel": "Angular 21"
+  },
+  {
+   "id": "nginx",
+   "type": "cloud",
+   "label": "Nginx",
+   "sublabel": "Única entrada"
+  },
+  {
+   "id": "api",
+   "type": "backend",
+   "label": "API",
+   "sublabel": "Spring Boot, Java 21"
+  },
+  {
+   "id": "engine",
+   "type": "backend",
+   "label": "Motor de juego",
+   "sublabel": "Reglas, turnos y bots"
+  },
+  {
+   "id": "pg",
+   "type": "database",
+   "label": "PostgreSQL",
+   "sublabel": "Partidas, cartas, usuarios"
+  },
+  {
+   "id": "redis",
+   "type": "database",
+   "label": "Redis",
+   "sublabel": "Cola, bloqueos, presencia"
+  },
+  {
+   "id": "minio",
+   "type": "database",
+   "label": "MinIO",
+   "sublabel": "Imágenes"
+  },
+  {
+   "id": "obs",
+   "type": "external",
+   "label": "Monitoreo",
+   "sublabel": "Prometheus y Grafana"
+  }
+ ],
+ "connections": [
+  {
+   "id": "c1",
+   "from": "web",
+   "to": "nginx",
+   "label": "HTTP y WebSocket",
+   "variant": "emphasis"
+  },
+  {
+   "id": "c2",
+   "from": "nginx",
+   "to": "api",
+   "label": "/api y /ws",
+   "variant": "emphasis"
+  },
+  {
+   "id": "c3",
+   "from": "api",
+   "to": "engine",
+   "label": "Jugada",
+   "variant": "emphasis"
+  },
+  {
+   "id": "c4",
+   "from": "engine",
+   "to": "pg",
+   "label": "Guarda la partida",
+   "variant": "emphasis"
+  },
+  {
+   "id": "c5",
+   "from": "engine",
+   "to": "redis",
+   "label": "Bloquea la partida"
+  },
+  {
+   "id": "c6",
+   "from": "api",
+   "to": "minio",
+   "label": "Sube imágenes"
+  },
+  {
+   "id": "c7",
+   "from": "obs",
+   "to": "api",
+   "label": "Lee métricas",
+   "variant": "dashed"
+  }
+ ]
+}

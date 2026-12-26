@@ -1,0 +1,131 @@
+{
+ "schema_version": 2,
+ "diagram_type": "workflow",
+ "meta": {
+  "title": "De la idea a la versión publicada",
+  "locale": "es",
+  "output": "metodologia.html",
+  "quality_profile": "showcase",
+  "feedback_links": false,
+  "legend": {
+   "mode": "hidden"
+  }
+ },
+ "layout": {
+  "mode": "auto"
+ },
+ "lanes": [
+  {
+   "id": "plan",
+   "label": "Planificación"
+  },
+  {
+   "id": "dev",
+   "label": "Desarrollo"
+  },
+  {
+   "id": "git",
+   "label": "Integración"
+  }
+ ],
+ "mainPath": [
+  "epica",
+  "hu",
+  "paso",
+  "rama",
+  "codigo",
+  "pr",
+  "develop",
+  "release"
+ ],
+ "nodes": [
+  {
+   "id": "epica",
+   "lane": "plan",
+   "type": "external",
+   "label": "11 épicas",
+   "sublabel": "Qué construir"
+  },
+  {
+   "id": "hu",
+   "lane": "plan",
+   "type": "external",
+   "label": "57 historias",
+   "sublabel": "Con criterios"
+  },
+  {
+   "id": "paso",
+   "lane": "plan",
+   "type": "external",
+   "label": "81 pasos",
+   "sublabel": "Contratos y tests"
+  },
+  {
+   "id": "rama",
+   "lane": "dev",
+   "type": "frontend",
+   "label": "Rama propia",
+   "sublabel": "feature o fix"
+  },
+  {
+   "id": "codigo",
+   "lane": "dev",
+   "type": "backend",
+   "label": "Código y tests",
+   "sublabel": "Personas e IA"
+  },
+  {
+   "id": "pr",
+   "lane": "git",
+   "type": "messagebus",
+   "label": "Pull request",
+   "sublabel": "133 integrados"
+  },
+  {
+   "id": "develop",
+   "lane": "git",
+   "type": "backend",
+   "label": "develop",
+   "sublabel": "Se junta todo"
+  },
+  {
+   "id": "release",
+   "lane": "git",
+   "type": "cloud",
+   "label": "Release",
+   "sublabel": "v0.0.1 a v1.0.4"
+  }
+ ],
+ "edges": [
+  {
+   "from": "epica",
+   "to": "hu"
+  },
+  {
+   "from": "hu",
+   "to": "paso"
+  },
+  {
+   "from": "paso",
+   "to": "rama",
+   "variant": "emphasis"
+  },
+  {
+   "from": "rama",
+   "to": "codigo"
+  },
+  {
+   "from": "codigo",
+   "to": "pr",
+   "variant": "emphasis"
+  },
+  {
+   "from": "pr",
+   "to": "develop"
+  },
+  {
+   "from": "develop",
+   "to": "release"
+  }
+ ]
+}
