@@ -1,0 +1,4 @@
+docs/jacoco-report/** linguist-generated
+docs/04-diseno-ui/** linguist-documentation
+BE/docs/** linguist-documentation
+*.sh text eol=lf

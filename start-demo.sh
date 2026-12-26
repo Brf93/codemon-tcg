@@ -49,8 +49,8 @@ echo
 echo "✔ Contenedores iniciados."
 echo
 echo "  ⚠  PRIMERA CORRIDA: la API descarga las imágenes de las cartas (~292 archivos)"
-echo "     y las sube a MinIO local. Esto puede tardar 5-10 min según la conexión."
-echo "     Corridas siguientes arrancan en ~1-2 min (las imágenes ya están en MinIO)."
+echo "     y las sube a MinIO local. Tarda uno o más minutos, según la conexión."
+echo "     Las corridas siguientes ya las tienen guardadas."
 echo
 echo "  Podés ver el progreso con:"
 echo "    docker compose -f docker-compose.yml -f docker-compose.demo.yml logs -f api"
