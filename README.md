@@ -23,7 +23,7 @@ Soy [Franco Brizzio](https://github.com/Brf93). El juego lo hicimos entre seis; 
 
 ## Cómo se resuelve un ataque
 
-El navegador nunca decide nada: pide la jugada y dibuja lo que el servidor responde.
+Siempre decide el servidor: el navegador pide la jugada y muestra el resultado.
 
 ```mermaid
 sequenceDiagram
@@ -87,7 +87,7 @@ En Windows, desde Git Bash o WSL. No hay que configurar nada: el script crea el 
 - **Con una cuenta nueva:** registrate con cualquier mail. El código llega al correo de prueba, no a tu casilla. Arranca con tres mazos listos para jugar.
 - **Con `master` / `master1234`:** tiene las 146 cartas y monedas de sobra, pero hay que armarle un mazo. También pide un código que llega al correo de prueba.
 
-Para jugar de a dos en la misma máquina, abrí una ventana normal y otra de incógnito. Para jugar con alguien de tu red, poné `BIND_ADDR=0.0.0.0` en el `.env`.
+Para jugar de a dos en la misma máquina, abrí una ventana normal y otra de incógnito.
 
 Para apagarlo:
 
