@@ -154,6 +154,17 @@ interface HandCardGroup {
       }
     </div>
 
+    <!-- En celular la mano se desliza y recorta lo que sobresale: el menú va afuera de ella. -->
+    @if (selectedGroup(); as group) {
+      <div class="hand-actions hand-actions--movil" (click)="$event.stopPropagation()">
+        @for (action of handActions(group.card); track action.id) {
+          <button class="hand-action" type="button" (click)="onHandAction($event, action.id, group.card)">
+            {{ action.label }}
+          </button>
+        }
+      </div>
+    }
+
     @if (hoverPreview(); as preview) {
       <img
         class="hand-hover-preview-fixed"
@@ -403,6 +414,7 @@ interface HandCardGroup {
       box-shadow: 0 10px 24px rgba(0,0,0,.55), 0 0 14px rgba(251,191,36,.22);
       transform: translateX(-50%);
     }
+    .hand-actions--movil { display: none; }
     .hand-action {
       min-height: 24px;
       padding: 0 8px;
@@ -509,7 +521,10 @@ interface HandCardGroup {
         transform: translateY(calc(var(--hand-rest-y) - 8px)) rotate(0deg) scale(1.01);
       }
 
-      .hand-actions {
+      .hand-card .hand-actions { display: none; }
+
+      .hand-actions--movil {
+        display: flex;
         position: fixed;
         left: .75rem;
         right: .75rem;
@@ -584,6 +599,10 @@ export class HandZoneComponent {
   readonly selectedCardId = signal<string | null>(null);
   readonly draggingCardId = signal<string | null>(null);
   readonly hoverPreview = signal<HandHoverPreview | null>(null);
+
+  protected readonly selectedGroup = computed(
+    () => this.visibleHand().find((g) => g.card.id === this.selectedCardId()) ?? null,
+  );
 
   /** Used to delay draggingChange(false) so the hover-lift guard stays active
    *  through CDK's preview-removal animation after a drop. */
