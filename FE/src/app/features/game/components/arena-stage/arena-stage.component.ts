@@ -433,7 +433,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       position: relative;
       width: 100%;
       height: 100vh;
-      overflow: hidden;
+      overflow: clip;
       background: #02020a;
       --bench-card-w: clamp(99px, 5.98vw, 124px);
       --active-card-w: clamp(143px, 9.32vw, 185px);
