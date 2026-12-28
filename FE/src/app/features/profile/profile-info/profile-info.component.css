@@ -676,6 +676,8 @@
 
 .pi-rank-showcase {
   position: relative;
+  /* Sin esto, en pantallas bajas se achica y corta la liga, los puntos y el progreso. */
+  flex-shrink: 0;
   width: 100%;
   display: flex;
   flex-direction: column;
