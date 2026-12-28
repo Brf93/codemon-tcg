@@ -83,18 +83,22 @@ El mismo ataque, visto por los dos jugadores a la vez:
 
 ### Ramas y versiones
 
-Usamos GitFlow. Este es el recorrido real del proyecto, resumido:
+Trabajamos con GitFlow:
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/diagramas/gitflow-light.png">
-  <img src="docs/diagramas/gitflow-dark.png" alt="GitFlow del proyecto: las ramas feature y fix salen de develop y vuelven a develop; las release pasan de develop a main y generan las versiones v0.1.0 a v1.0.4; los hotfix salen de main y después se llevan a develop">
+  <img src="docs/diagramas/gitflow-dark.png" alt="Esquema de GitFlow: las feature salen de develop y vuelven a develop; la release sale de develop y se integra en main y en develop; el hotfix sale de main y se integra en main y en develop">
 </picture>
 
-- **`feature/*` y `fix/*`** salen de `develop` y vuelven por pull request.
-- **`release/*`** lleva lo que está listo de `develop` a `main`, y ahí se publica la versión.
-- **`hotfix/*`** corrige algo urgente sobre `main`, y después el arreglo se lleva a `develop`.
+| Rama | Para qué | Sale de | Vuelve a |
+|---|---|---|---|
+| `main` | La versión estable, con su número | | |
+| `release/*` | Preparar una entrega | `develop` | `main` y `develop` |
+| `hotfix/*` | Arreglar algo urgente ya publicado | `main` | `main` y `develop` |
+| `develop` | Juntar el trabajo terminado | `main` | |
+| `feature/*` | Desarrollar una tarea | `develop` | `develop` |
 
-En total integramos 133 pull requests. Las reglas completas están en la [guía de GitFlow](docs/02-planificacion/00_guia/GITFLOW.md).
+Las reglas y los nombres de las ramas están en la [guía de GitFlow](docs/02-planificacion/00_guia/GITFLOW.md).
 
 ## Mi parte
 
