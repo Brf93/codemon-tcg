@@ -93,7 +93,7 @@
    "lane": "git",
    "type": "cloud",
    "label": "Release",
-   "sublabel": "v0.0.1 a v1.0.4"
+   "sublabel": "v0.2.0 a v1.0.4"
   }
  ],
  "edges": [

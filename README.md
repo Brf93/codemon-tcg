@@ -78,9 +78,23 @@ El mismo ataque, visto por los dos jugadores a la vez:
 
 - **Planificación.** Partimos el juego en [11 épicas](docs/02-planificacion/03_epicas) y 57 historias de usuario con criterios de aceptación, ordenadas en un [plan de sprints](docs/02-planificacion/02_sprints/SPRINTS.md). El seguimiento fue con issues de GitHub.
 - **Contratos primero.** Definimos la [API](docs/05-referencia-tecnica/CONTRATOS_API.md) y los [mensajes en tiempo real](docs/05-referencia-tecnica/PROTOCOLO_WEBSOCKET.md) antes de programar, para que el front avanzara con datos simulados mientras se hacía el back.
-- **GitFlow.** Cada tarea en su rama, integrada por pull request (133 en total), y releases desde la `v0.0.1` hasta la `v1.0.4`.
 - **Desarrollo con IA.** Usamos agentes con un [método escrito](docs/08-desarrollo-con-ia/README.md): 81 pasos, cada uno con su alcance, los contratos que no podía cambiar, los tests obligatorios y la condición para darlo por terminado.
 - **Tests.** Más de 2.500 en el backend y más de 2.100 en el frontend.
+
+### Ramas y versiones
+
+Usamos GitFlow. Este es el recorrido real del proyecto, resumido:
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/diagramas/gitflow-light.png">
+  <img src="docs/diagramas/gitflow-dark.png" alt="GitFlow del proyecto: las ramas feature y fix salen de develop y vuelven a develop; las release pasan de develop a main y generan las versiones v0.1.0 a v1.0.4; los hotfix salen de main y después se llevan a develop">
+</picture>
+
+- **`feature/*` y `fix/*`** salen de `develop` y vuelven por pull request.
+- **`release/*`** lleva lo que está listo de `develop` a `main`, y ahí se publica la versión.
+- **`hotfix/*`** corrige algo urgente sobre `main`, y después el arreglo se lleva a `develop`.
+
+En total integramos 133 pull requests. Las reglas completas están en la [guía de GitFlow](docs/02-planificacion/00_guia/GITFLOW.md).
 
 ## Mi parte
 
