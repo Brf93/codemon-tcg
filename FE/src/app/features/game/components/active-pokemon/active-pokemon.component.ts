@@ -1762,7 +1762,9 @@ export class ActivePokemonComponent implements OnDestroy {
   }
 
   toolName(cardId: string): string {
-    return cardId === 'xy1-121' ? 'Muscle Band (+20)' : cardId;
+    if (cardId === 'xy1-121') return 'Muscle Band (+20)';
+    if (cardId === 'xy1-119') return 'Hard Charm (-20)';
+    return cardId;
   }
 
   private activeCardElement(): HTMLElement | null {
