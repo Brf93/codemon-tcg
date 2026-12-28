@@ -1440,6 +1440,14 @@
   overflow: hidden;
 }
 
+/* Reserva el alto de "Unirse a sala": si el panel creciera al cambiar de pestaña,
+   la imagen haría zoom. */
+@media (min-width: 821px) {
+  .mode-panel--private {
+    min-height: clamp(476px, 57.2vh, 616px);
+  }
+}
+
 /* ─── Responsive ─────────────────────────────────────── */
 
 @media (max-width: 820px) {
