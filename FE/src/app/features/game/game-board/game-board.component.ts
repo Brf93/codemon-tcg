@@ -1664,6 +1664,8 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     switch (event.eventType) {
       case 'STATE_SYNC':
         this.wsService.applyStateSync(event);
+        // Un ataque sin daño nunca llega a playDamageSequence, que es quien cierra el relato.
+        if (this.damageBreakdown()?.phase === 'announcement') this.damageBreakdown.set(null);
         return;
 
       case 'ENERGY_ATTACHED':
