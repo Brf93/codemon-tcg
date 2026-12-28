@@ -39,19 +39,28 @@ import type { CoinFace, CoinFlipVariant } from '../../services/coin-flip-overlay
         </div>
       }
 
-      <div class="coin-scene" [class.coin-scene--small]="variant() === 'small'">
-        <div
-          class="coin"
-          [class.coin--small]="variant() === 'small'"
-          [class.coin--flipping]="flipping()"
-          [style.--final-angle]="finalAngle()"
-          [style.--flip-duration]="flipDurationMs() + 'ms'"
-        >
-          <div class="coin__face coin__face--heads">
-            <img src="assets/coins/gold-portrait-coin.webp" alt="" class="coin__image" />
-          </div>
-          <div class="coin__face coin__face--tails">
-            <img src="assets/coins/gold-token-tail-coin.webp" alt="" class="coin__image" />
+      <div
+        class="coin-scene"
+        [class.coin-scene--small]="variant() === 'small'"
+        [class.coin-scene--flipping]="flipping()"
+        [style.--final-angle]="finalAngle()"
+        [style.--turns]="isMulti() ? '1080deg' : '2160deg'"
+        [style.--flip-duration]="flipDurationMs() + 'ms'"
+        aria-hidden="true"
+      >
+        <div class="coin-glow"></div>
+        <div class="coin-shadow"></div>
+        <div class="coin-toss">
+          <div class="coin">
+            @for (z of edgeLayers; track z) {
+              <div class="coin__edge" [style.transform]="'translateZ(' + z + 'px)'"></div>
+            }
+            <div class="coin__face coin__face--heads">
+              <img src="assets/coins/cara.webp" alt="" class="coin__image" />
+            </div>
+            <div class="coin__face coin__face--tails">
+              <img src="assets/coins/cruz.webp" alt="" class="coin__image" />
+            </div>
           </div>
         </div>
       </div>
@@ -66,8 +75,8 @@ import type { CoinFace, CoinFlipVariant } from '../../services/coin-flip-overlay
         </div>
       }
 
-      @if (showResult()) {
-        <div class="cf-result" [class.cf-result--small]="variant() === 'small'">
+      @if (hasFlips()) {
+        <div class="cf-result" [class.cf-result--hidden]="!showResult()" [class.cf-result--small]="variant() === 'small'">
           <p class="cf-result__title">{{ isMulti() ? resultTitle() : (faceKey(effectiveSingleResult()) | translate) }}</p>
           @if (subtitleText(); as st) {
             <p class="cf-result__copy">{{ st }}</p>
@@ -121,6 +130,8 @@ import type { CoinFace, CoinFlipVariant } from '../../services/coin-flip-overlay
         0 24px 60px rgba(0,0,0,.62),
         inset 0 1px 0 rgba(201,162,39,.1);
     }
+    /* Reserva el lugar: si apareciera de golpe, la moneda saltaria al terminar. */
+    .cf-result--hidden { visibility: hidden; }
     .cf-result--small {
       min-width: min(18rem, calc(100vw - 2rem));
       padding: .6rem .9rem;
@@ -143,24 +154,70 @@ import type { CoinFace, CoinFlipVariant } from '../../services/coin-flip-overlay
     }
     .cf-result--small .cf-result__copy { font-size: .82rem; margin-top: .3rem; }
 
-    .coin-scene { perspective: 600px; }
-    .coin-scene--small { perspective: 420px; }
-
-    .coin {
-      width: 140px;
-      height: 140px;
+    /* La moneda sube, gira mostrando el canto, cae y rebota. --t es su tamaño. */
+    .coin-scene {
+      --t: 140px;
       position: relative;
-      transform-style: preserve-3d;
-      animation: coinFlip var(--flip-duration, 2000ms) cubic-bezier(0.2, 0, 0.1, 1) forwards;
-      animation-fill-mode: both;
-      animation-play-state: paused;
+      width: var(--t);
+      height: var(--t);
+      margin-top: calc(var(--t) * 1.15);
+      margin-bottom: 1.4rem;
+      perspective: 900px;
     }
-    .coin--small { width: 84px; height: 84px; }
-    .coin--flipping { animation-play-state: running; }
+    .coin-scene--small { --t: 92px; }
+    .coin-toss, .coin { position: absolute; inset: 0; transform-style: preserve-3d; }
+    .coin__edge {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: repeating-conic-gradient(#4a2f08 0 2deg, #b8862b 2deg 4deg);
+    }
+    .coin-shadow {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -1.1rem;
+      height: 1.1rem;
+      border-radius: 50%;
+      background: radial-gradient(closest-side, rgba(0,0,0,.8), transparent);
+    }
+    .coin-glow {
+      position: absolute;
+      inset: -42%;
+      border-radius: 50%;
+      opacity: 0;
+      background: radial-gradient(closest-side, rgba(255,226,130,.55), transparent);
+    }
+    .coin-scene--flipping .coin-toss   { animation: coinToss var(--flip-duration, 2000ms) both; }
+    .coin-scene--flipping .coin        { animation: coinSpin var(--flip-duration, 2000ms) both; }
+    .coin-scene--flipping .coin-shadow { animation: coinShadow var(--flip-duration, 2000ms) both; }
+    .coin-scene--flipping .coin-glow   { animation: coinGlow var(--flip-duration, 2000ms) both; }
 
-    @keyframes coinFlip {
-      0%   { transform: rotateY(0deg); }
-      100% { transform: rotateY(calc(2520deg + var(--final-angle, 0deg))); }
+    @keyframes coinToss {
+      0%    { transform: translateY(0) scale(1); animation-timing-function: cubic-bezier(.1,.5,.5,1); }
+      35%   { transform: translateY(calc(var(--t) * -1.2)) scale(1.2); animation-timing-function: cubic-bezier(.5,0,.9,.6); }
+      70%   { transform: translateY(0) scale(1); animation-timing-function: cubic-bezier(.1,.5,.5,1); }
+      80%   { transform: translateY(calc(var(--t) * -.2)) scale(1.03); animation-timing-function: cubic-bezier(.5,0,.9,.6); }
+      89%   { transform: translateY(0) scale(1); }
+      94.5% { transform: translateY(calc(var(--t) * -.05)) scale(1); }
+      100%  { transform: translateY(0) scale(1); }
+    }
+    @keyframes coinSpin {
+      0%   { transform: rotateZ(0deg) rotateX(0deg); animation-timing-function: linear; }
+      70%  { transform: rotateZ(-14deg) rotateX(calc(var(--turns) + var(--final-angle, 0deg) - 24deg)); animation-timing-function: ease-out; }
+      80%  { transform: rotateZ(7deg) rotateX(calc(var(--turns) + var(--final-angle, 0deg) + 15deg)); }
+      90%  { transform: rotateZ(-3deg) rotateX(calc(var(--turns) + var(--final-angle, 0deg) - 7deg)); }
+      100% { transform: rotateZ(0deg) rotateX(calc(var(--turns) + var(--final-angle, 0deg))); }
+    }
+    @keyframes coinShadow {
+      0%, 70%, 89%, 100% { transform: scale(1); opacity: 1; }
+      35% { transform: scale(.45); opacity: .3; }
+      80% { transform: scale(.85); opacity: .75; }
+    }
+    @keyframes coinGlow {
+      0%, 88% { opacity: 0; transform: scale(.5); }
+      96%     { opacity: 1; transform: scale(1); }
+      100%    { opacity: .45; transform: scale(1.1); }
     }
 
     .coin__face {
@@ -172,14 +229,12 @@ import type { CoinFace, CoinFlipVariant } from '../../services/coin-flip-overlay
       -webkit-clip-path: circle(50% at 50% 50%);
       backface-visibility: hidden;
       -webkit-backface-visibility: hidden;
-      background: radial-gradient(circle at 35% 35%, #fff0a6, #b8860b);
+      background: #b8860b;
       border: 2px solid rgba(255, 215, 0, 0.9);
-      box-shadow: 0 0 34px rgba(255, 215, 0, 0.65), inset 0 2px 4px rgba(255,255,255,0.3);
       display: flex;
       align-items: center;
       justify-content: center;
     }
-    .coin--small .coin__face { box-shadow: 0 0 22px rgba(255,215,0,.55), inset 0 1px 3px rgba(255,255,255,.3); }
 
     .coin__face::after {
       content: '';
@@ -213,7 +268,8 @@ import type { CoinFace, CoinFlipVariant } from '../../services/coin-flip-overlay
       -webkit-user-drag: none;
     }
 
-    .coin__face--tails { transform: rotateY(180deg); }
+    .coin__face--heads { transform: translateZ(6.6px); }
+    .coin__face--tails { transform: rotateX(180deg) translateZ(6.6px); }
 
     @keyframes coinGleam {
       0%, 18% { left: -80%; opacity: 0; }
@@ -278,6 +334,7 @@ import type { CoinFace, CoinFlipVariant } from '../../services/coin-flip-overlay
 
     @media (prefers-reduced-motion: reduce) {
       .coin__face::after { animation: none; opacity: 0; }
+      .coin-scene--flipping * { animation-duration: 1ms !important; }
     }
   `],
   host: { class: 'block' },
@@ -313,9 +370,12 @@ export class CoinFlipOverlayComponent implements OnInit, OnDestroy {
   /** Final angle of the current flip animation (0deg=heads, 180deg=tails). */
   readonly finalAngle = signal<'0deg' | '180deg'>('0deg');
   readonly flipDurationMs = signal(2000);
+  /** Discos apilados que forman el canto. */
+  readonly edgeLayers = Array.from({ length: 13 }, (_, i) => i - 6);
 
   private readonly timers: ReturnType<typeof setTimeout>[] = [];
 
+  readonly hasFlips = computed(() => this.isMulti() || this.result() !== null || !!this.results()?.length);
   readonly isMulti = computed(() => (this.results()?.length ?? 0) > 1);
 
   readonly showSideAssignment = computed(() =>

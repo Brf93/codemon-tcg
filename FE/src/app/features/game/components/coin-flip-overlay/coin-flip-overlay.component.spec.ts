@@ -71,6 +71,17 @@ describe('CoinFlipOverlayComponent', () => {
     expect(title?.textContent?.trim()).toBe('GAME.COIN_FLIP.TAILS');
   });
 
+  it('reserva el lugar del resultado para que la moneda no salte al terminar', () => {
+    const cartel = () => (fixture.nativeElement as HTMLElement).querySelector('.cf-result');
+    expect(cartel()).toBeNull();
+    ref.setInput('result', 'TAILS' as any);
+    fixture.detectChanges();
+    expect(cartel()?.classList).toContain('cf-result--hidden');
+    component.showResult.set(true);
+    fixture.detectChanges();
+    expect(cartel()?.classList).not.toContain('cf-result--hidden');
+  });
+
   it('resultTitle defaults to HEADS when result is null', () => {
     ref.setInput('result', null);
     fixture.detectChanges();
