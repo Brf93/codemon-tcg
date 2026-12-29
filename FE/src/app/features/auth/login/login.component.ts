@@ -48,10 +48,10 @@ const NARRATIVE_COUNT = 5;
 // Lo que llega en ?error= y el texto que se muestra por cada uno; nunca el valor recibido.
 const OAUTH_ERRORS = new Map<string, string>([
   ['2fa_blocked', '2FA.ERROR_BLOCKED'],
-  ['Email not verified', 'Email not verified'],
-  ['Could not retrieve email from provider.', 'Could not retrieve email from provider.'],
+  ['email_not_verified', 'Email not verified'],
+  ['email_not_found', 'Could not retrieve email from provider.'],
   [
-    'GitHub account has no public email. Please add a public email in your GitHub settings.',
+    'github_email_private',
     'GitHub account has no public email. Please add a public email in your GitHub settings.',
   ],
 ]);

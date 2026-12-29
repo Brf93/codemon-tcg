@@ -18,16 +18,17 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
+import java.util.Set;
 
 @Configuration
 @EnableWebSecurity
@@ -57,6 +58,9 @@ public class SecurityConfig {
 
     @Value("${codemon.frontend-url}")
     private String frontendUrl;
+
+    private static final Set<String> PROVIDER_ERROR_CODES =
+            Set.of("email_not_verified", "email_not_found", "github_email_private");
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final UserRepository userRepository;
@@ -114,11 +118,16 @@ public class SecurityConfig {
                                 .userService(oAuth2UserService)
                                 .oidcUserService(oAuth2UserService::loadOidcUser))
                         .successHandler(oAuth2SuccessHandler)
-                        .failureHandler((request, response, exception) -> {
-                            String msg = URLEncoder.encode(exception.getMessage(), StandardCharsets.UTF_8);
-                            response.sendRedirect(frontendUrl + "/auth/login?error=" + msg);
-                        })
+                        .failureHandler((request, response, exception) ->
+                            response.sendRedirect(frontendUrl + "/auth/login?error=" + providerErrorCode(exception)))
                 )
                 .build();
+    }
+
+    /** A la pantalla de ingreso solo llega un codigo conocido, nunca el texto del error. */
+    static String providerErrorCode(AuthenticationException exception) {
+        String code = exception instanceof OAuth2AuthenticationException oauth
+                ? oauth.getError().getErrorCode() : null;
+        return code != null && PROVIDER_ERROR_CODES.contains(code) ? code : "login_failed";
     }
 }

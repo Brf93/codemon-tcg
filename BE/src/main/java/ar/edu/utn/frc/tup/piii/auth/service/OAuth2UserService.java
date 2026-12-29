@@ -73,7 +73,7 @@ public class OAuth2UserService extends DefaultOAuth2UserService {
         Object emailAttr = attributes.get("email");
         if (emailAttr == null || emailAttr.toString().isBlank()) {
             if (PROVIDER_GITHUB.equals(provider)) {
-                throw new OAuth2AuthenticationException(new OAuth2Error("email_not_found"),
+                throw new OAuth2AuthenticationException(new OAuth2Error("github_email_private"),
                         "GitHub account has no public email. Please add a public email in your GitHub settings.");
             }
             throw new OAuth2AuthenticationException(new OAuth2Error("email_not_found"),
