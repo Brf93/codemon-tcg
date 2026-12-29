@@ -35,6 +35,7 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -245,25 +246,63 @@ public class MatchmakingService {
 
             if (candidates == null) continue;
 
-            Optional<Long> opponent = candidates.stream()
+            List<Long> opponents = candidates.stream()
                 .map(Long::parseLong)
                 .filter(id -> !id.equals(userId) && !processed.contains(id))
-                .findFirst();
+                .toList();
 
-            if (opponent.isPresent()) {
-                createMatch(userId, opponent.get(), queueKey);
-                processed.add(userId);
-                processed.add(opponent.get());
+            for (Long opponentId : opponents) {
+                if (removeIfDeckInvalid(userId, queueKey)) {
+                    processed.add(userId);
+                    break;
+                }
+                if (removeIfDeckInvalid(opponentId, queueKey)) {
+                    processed.add(opponentId);
+                    continue;
+                }
+                if (createMatch(userId, opponentId, queueKey)) {
+                    processed.add(userId);
+                    processed.add(opponentId);
+                    break;
+                }
             }
         }
     }
 
+    /**
+     * A queued deck can be edited or deleted while its owner waits. In that case
+     * the owner leaves the queue and is notified.
+     */
+    private boolean removeIfDeckInvalid(Long userId, String queueKey) {
+        Optional<QueueEntry> entry =
+            queueEntryRepo.findFirstByUserIdAndStatusOrderByJoinTimeAsc(userId, "WAITING");
+        if (entry.isEmpty()) {
+            return false;
+        }
+        try {
+            competitiveDeckService.requireValidOwnedDeck(userId, entry.get().getDeckId());
+            return false;
+        } catch (ResponseStatusException e) {
+            // QUEUE_TIMEOUT is the only event the client handles as "you are no longer queued".
+            removeAndNotify(userId, queueKey, "CANCELLED");
+            metrics.recordUserLeftQueue();
+            log.info("User {} removed from matchmaking queue: {}", userId, e.getReason());
+            return true;
+        }
+    }
+
     private void handleTimeout(Long userId, String queueKey) {
+        removeAndNotify(userId, queueKey, "TIMEOUT");
+        metrics.recordQueueTimeout();
+        log.info("User {} timed out from matchmaking queue", userId);
+    }
+
+    private void removeAndNotify(Long userId, String queueKey, String status) {
         redisTemplate.opsForZSet().remove(queueKey, userId.toString());
         redisTemplate.delete(keyBuilder.build("matchmaking", "timestamp", userId.toString()));
 
         queueEntryRepo.findAllByUserIdAndStatus(userId, "WAITING").forEach(e -> {
-            e.setStatus("TIMEOUT");
+            e.setStatus(status);
             queueEntryRepo.save(e);
         });
 
@@ -273,18 +312,23 @@ public class MatchmakingService {
         afterCommitExecutor.execute(() ->
             messagingTemplate.convertAndSendToUser(
                 userId.toString(), "/queue/matchmaking", timeoutEvent));
-        metrics.recordQueueTimeout();
-        log.info("User {} timed out from matchmaking queue", userId);
     }
 
-    private void createMatch(Long user1Id, Long user2Id, String queueKey) {
+    /** Returns false, leaving both players queued, if the game could not be created. */
+    private boolean createMatch(Long user1Id, Long user2Id, String queueKey) {
         QueueEntry entry1 = queueEntryRepo.findFirstByUserIdAndStatusOrderByJoinTimeAsc(user1Id, "WAITING")
             .orElseThrow(() -> new IllegalStateException("QueueEntry not found for user " + user1Id));
         QueueEntry entry2 = queueEntryRepo.findFirstByUserIdAndStatusOrderByJoinTimeAsc(user2Id, "WAITING")
             .orElseThrow(() -> new IllegalStateException("QueueEntry not found for user " + user2Id));
 
-        CreateGameResponse gameResponse = gameCreationService.createGame(user1Id,
-            new CreateGameRequest(entry1.getDeckId(), "QUEUE", null, user2Id, entry2.getDeckId(), null, null));
+        CreateGameResponse gameResponse;
+        try {
+            gameResponse = gameCreationService.createGame(user1Id,
+                new CreateGameRequest(entry1.getDeckId(), "QUEUE", null, user2Id, entry2.getDeckId(), null, null));
+        } catch (RuntimeException e) {
+            log.error("Could not create match for users {} vs {}", user1Id, user2Id, e);
+            return false;
+        }
 
         entry1.setStatus("MATCHED");
         entry2.setStatus("MATCHED");
@@ -318,6 +362,7 @@ public class MatchmakingService {
         Duration waitTime = Duration.between(entry1.getJoinTime(), LocalDateTime.now());
         metrics.recordMatchFound(waitTime);
         log.info("Match created: game {} — users {} vs {}", gameResponse.gameId(), user1Id, user2Id);
+        return true;
     }
 
     // -------------------------------------------------------------------------

@@ -39,6 +39,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -245,6 +246,86 @@ class MatchmakingServiceTest {
         assertThat(payload.gameId()).isEqualTo(99L);
         assertThat(payload.opponent().rating()).isEqualTo(1250);
         assertThat(payload.opponent().league()).isEqualTo("GOLD");
+    }
+
+    // -------------------------------------------------------------------------
+    // findMatches — a pair that cannot be created
+    // -------------------------------------------------------------------------
+
+    @Test
+    void findMatches_invalidDeck_removesOnlyItsOwnerAndKeepsMatching() {
+        String queueKey = queueOf(1L, 2L, 3L);
+        QueueEntry invalid = entry(1L, 1L, 1000, "WAITING");
+        when(queueEntryRepo.findAllByUserIdAndStatus(1L, "WAITING")).thenReturn(List.of(invalid));
+        when(competitiveDeckService.requireValidOwnedDeck(1L, 1L))
+            .thenThrow(new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid deck"));
+        when(gameCreationService.createGame(any(Long.class), any(CreateGameRequest.class)))
+            .thenAnswer(invocation -> {
+                CreateGameRequest request = invocation.getArgument(1);
+                if (invocation.<Long>getArgument(0) == 1L || request.player2Id() == 1L) {
+                    throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid deck");
+                }
+                return new CreateGameResponse(99L, "ACTIVE");
+            });
+
+        service.findMatches();
+
+        assertThat(invalid.getStatus()).isEqualTo("CANCELLED");
+        verify(zSetOps).remove(queueKey, "1");
+        verify(zSetOps).remove(queueKey, "2", "3");
+        ArgumentCaptor<MatchmakingEventResponse<Object>> eventCap =
+            ArgumentCaptor.forClass(MatchmakingEventResponse.class);
+        verify(messagingTemplate).convertAndSendToUser(eq("1"), eq("/queue/matchmaking"), eventCap.capture());
+        assertThat(eventCap.getValue().eventType()).isEqualTo(MatchmakingEventType.QUEUE_TIMEOUT);
+    }
+
+    @Test
+    void findMatches_opponentWithInvalidDeck_isRemovedAndTheOtherMatchesTheNext() {
+        String queueKey = queueOf(1L, 2L, 3L);
+        when(competitiveDeckService.requireValidOwnedDeck(2L, 2L))
+            .thenThrow(new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid deck"));
+        when(gameCreationService.createGame(any(Long.class), any(CreateGameRequest.class)))
+            .thenReturn(new CreateGameResponse(99L, "ACTIVE"));
+
+        service.findMatches();
+
+        verify(zSetOps).remove(queueKey, "2");
+        verify(zSetOps).remove(queueKey, "1", "3");
+    }
+
+    @Test
+    void findMatches_gameCreationFails_bothKeepWaitingAndOthersMatch() {
+        String queueKey = queueOf(1L, 2L, 3L, 4L);
+        when(gameCreationService.createGame(any(Long.class), any(CreateGameRequest.class)))
+            .thenAnswer(invocation -> {
+                CreateGameRequest request = invocation.getArgument(1);
+                if (invocation.<Long>getArgument(0) == 1L || request.player2Id() == 1L) {
+                    throw new IllegalStateException("boom");
+                }
+                return new CreateGameResponse(99L, "ACTIVE");
+            });
+
+        service.findMatches();
+
+        verify(zSetOps).remove(queueKey, "2", "3");
+        verify(zSetOps, never()).remove(queueKey, "1");
+        verify(messagingTemplate, never()).convertAndSendToUser(eq("1"), anyString(), any());
+    }
+
+    /** Puts the given users in the queue, in that order, all with compatible ratings. */
+    private String queueOf(Long... userIds) {
+        String queueKey = "dev:matchmaking:queue";
+        when(mockLock.tryLock()).thenReturn(true);
+        Set<String> members = new LinkedHashSet<>();
+        for (Long id : userIds) {
+            members.add(id.toString());
+            when(zSetOps.score(queueKey, id.toString())).thenReturn(1000.0);
+            when(queueEntryRepo.findFirstByUserIdAndStatusOrderByJoinTimeAsc(id, "WAITING"))
+                .thenReturn(Optional.of(entry(id, id, 1000, "WAITING")));
+        }
+        when(zSetOps.range(queueKey, 0, -1)).thenReturn(members);
+        when(zSetOps.rangeByScore(eq(queueKey), anyDouble(), anyDouble())).thenReturn(members);
+        return queueKey;
     }
 
     // -------------------------------------------------------------------------
