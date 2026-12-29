@@ -125,6 +125,11 @@ codemon:
     # Step-up 2FA por IP nueva. Default seguro (false). Solo el perfil `e2e` lo pone en true
     # para permitir login automatizado en tests E2E. Producción no lo activa.
     skip-untrusted-ip-2fa: false
+  # Cuentas sembradas con contraseña pública (V31, V55): deshabilitadas salvo en la demo
+  # local (master) y en el perfil e2e (e2e_tester).
+  seed-accounts:
+    master-enabled: ${DEMO_MASTER_ACCOUNT:false}
+    e2e-enabled: false
   collection:
     total-cards-in-set: 146
   matchmaking:

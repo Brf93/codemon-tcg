@@ -25,7 +25,7 @@
 #
 # Flujo de seed (primera corrida):
 #   1. minio crea al arrancar el bucket codemon-cards con lectura pública.
-#   2. Flyway corre las 60 migraciones; CardCatalogFlywayCallback
+#   2. Flyway corre las migraciones; CardCatalogFlywayCallback
 #      pre-seedea cards_catalog con stubs (id/name/number/supertype)
 #      para que las FK de migraciones posteriores no fallen.
 #   3. CardSeedRunner detecta imágenes null, descarga ~292 imágenes
@@ -53,6 +53,8 @@ services:
       EMAIL_SMTP_PORT: "1025"
       EMAIL_USERNAME: demo@codemon.local
       EMAIL_PASSWORD: demo
+      # La cuenta master del README (contraseña pública): solo la demo local la habilita.
+      DEMO_MASTER_ACCOUNT: "true"
     # En la primera corrida el CardSeedRunner descarga ~292 imágenes de pokemontcg.io
     # y las sube a MinIO. Con descargas en paralelo tarda ~1-2 min; se amplía
     # el start_period para que Docker no marque la API como unhealthy mientras seedea.

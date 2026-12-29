@@ -6,3 +6,5 @@
 codemon:
   auth:
     skip-untrusted-ip-2fa: true
+  seed-accounts:
+    e2e-enabled: true
