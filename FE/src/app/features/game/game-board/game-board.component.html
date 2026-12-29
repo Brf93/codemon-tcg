@@ -236,7 +236,7 @@
       [benchCount]="myBoard()?.bench?.length ?? 0"
       [confirmed]="iConfirmedSetup()"
       [iAmCoinFlipWinner]="iAmCoinFlipWinner()"
-      [ceremonyActive]="preCeremonyActive()"
+      [ceremonyActive]="preCeremonyActive() || dealPending()"
       [myActive]="myBoard()?.active ?? null"
       [myBench]="myBoard()?.bench ?? []"
       [activeEnergySummaries]="myBoard()?.activeEnergySummaries ?? []"

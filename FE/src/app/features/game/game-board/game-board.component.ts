@@ -350,6 +350,8 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
   private _mulliganRevealReplayed = false;
   /** Resolve fn for the current MULLIGAN_REVEAL event Promise (held by EventSequencer). */
   private _mulliganRevealResolve?: () => void;
+  /** Mano que se está mostrando: se cierra cuando el servidor ya repartió la que la reemplaza. */
+  private readonly _shownReveal = signal<{ playerId: number; mulliganCount: number } | null>(null);
   private _mulliganRevealTimer?: ReturnType<typeof setTimeout>;
   private _mulliganRevealAutoAckTimer?: ReturnType<typeof setTimeout>;
   private _mulliganRevealAutoAckRevealId?: string;
@@ -640,6 +642,12 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     return uid !== null && ids.includes(uid);
   });
 
+  /** Se está repartiendo de nuevo una mano sin Básicos: el servidor todavía no acepta cartas. */
+  readonly dealPending = computed<boolean>(() => {
+    const fase = this.gameState()?.setupSubPhase;
+    return this.isSetup() && !!fase && fase !== 'PLACEMENT';
+  });
+
   readonly hasActive = computed<boolean>(() => this.myBoard()?.active != null);
 
   readonly benchSlotsRemaining = computed<number>(() =>
@@ -647,7 +655,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
   );
 
   readonly handHighlightMode = computed<'BASIC_POKEMON' | 'NONE'>(() => {
-    if (!this.isSetup() || this.iConfirmedSetup()) return 'NONE';
+    if (!this.isSetup() || this.iConfirmedSetup() || this.dealPending()) return 'NONE';
     if (this.hasActive() && this.benchSlotsRemaining() === 0) return 'NONE';
     return 'BASIC_POKEMON';
   });
@@ -661,7 +669,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     if (this.attachSelectionPrompt()) return false;
     if (this.energyMovePrompt()) return false;
     if (this.switchSelectionPrompt()) return false;
-    if (this.isSetup()) return !this.iConfirmedSetup();
+    if (this.isSetup()) return !this.iConfirmedSetup() && !this.dealPending();
     return this.isMyTurn() && (this.currentState() === 'MAIN_PHASE' || this.currentState() === 'ATTACK_PHASE');
   });
 
@@ -734,7 +742,10 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
    *  false once both INITIAL_HAND_DEALT events have animated, the fallback
    *  timer fires (reconnection), or the state has moved past SETUP. */
   private readonly _setupCeremonyActive = signal(true);
-  private _lastClientReadySubPhase: string | null = null;
+  /** Reparto ya avisado con CLIENT_READY: si vuelve a salir una mano sin Básicos hay que avisar de nuevo. */
+  private _clientReadyDeal: string | null = null;
+  /** Manos reveladas que ya se confirmaron: cada una se confirma una sola vez. */
+  private readonly _ackedReveals = new Set<string>();
   private _lastAutoConfirmedDrawKey: string | null = null;
   readonly actionError = signal<string | null>(null);
   readonly actionFeedback = signal<string | null>(null);
@@ -1595,6 +1606,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
 
       const myReveal = reveals.find((r: PendingMulliganRevealDTO) => r.playerId === uid);
       const oppReveal = reveals.find((r: PendingMulliganRevealDTO) => r.playerId !== uid);
+      this._shownReveal.set(myReveal ?? oppReveal ?? null);
 
       if (myReveal) {
         this.mulliganWaitingData.set({ deadlineEpochMs: myReveal.deadlineEpochMs });
@@ -1620,34 +1632,29 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       if (this._setupCeremonyActive()) return;
       const state = this.gameState();
       if (!state || state.turnNumber > 0) return;
-      if (state.setupSubPhase === 'AWAITING_CLIENT_READY'
-          && this._lastClientReadySubPhase !== 'AWAITING_CLIENT_READY') {
-        this._lastClientReadySubPhase = 'AWAITING_CLIENT_READY';
+      if (state.setupSubPhase !== 'AWAITING_CLIENT_READY') return;
+      const reparto = JSON.stringify(state.mulliganCounts ?? {});
+      if (this._clientReadyDeal !== reparto) {
+        this._clientReadyDeal = reparto;
         this.gameService.processAction(this.gameId, { type: ActionType.CLIENT_READY }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
-      } else if (state.setupSubPhase !== 'AWAITING_CLIENT_READY') {
-        this._lastClientReadySubPhase = state.setupSubPhase ?? null;
       }
     });
 
-    // Auto-resolve the MULLIGAN_REVEAL Promise as soon as the BE confirms the
-    // ack (e.g. the PVE bot auto-ACKs the human's reveal in milliseconds).
-    // Without this, the EventSequencer waits the full 30s fallback timer even
-    // though the BE already advanced past MULLIGAN_REVEAL_PENDING.
+    // Cierra la mano revelada (y el aviso de espera de quien la muestra) apenas el
+    // servidor reparte la mano nueva, sin esperar los 30 s del plazo. Se compara el
+    // reparto y no la fase: el evento llega antes que el STATE_SYNC que la cambia.
     effect(() => {
-      if (!this._mulliganRevealResolve) return;
+      const reveal = this._shownReveal();
       const state = this.gameState();
-      const uid = this.myUserId();
-      if (!state || uid === null) return;
-      const activeRevealId = this.mulliganRevealData()?.revealId;
-      const stillPending = state.setupSubPhase === 'MULLIGAN_REVEAL_PENDING'
-        && (state.pendingMulliganReveals ?? []).some(r =>
-          r.playerId === uid || (activeRevealId != null && r.revealId === activeRevealId));
-      if (stillPending) return;
+      if (!reveal || !state) return;
+      const repartos = state.mulliganCounts?.[reveal.playerId] ?? 0;
+      if (state.turnNumber === 0 && repartos < reveal.mulliganCount) return;
+      this._shownReveal.set(null);
       clearTimeout(this._mulliganRevealTimer);
       this.clearMulliganRevealAutoAckTimer();
       this.mulliganRevealData.set(null);
       this.mulliganWaitingData.set(null);
-      this._mulliganRevealResolve();
+      this._mulliganRevealResolve?.();
       this._mulliganRevealResolve = undefined;
     });
   }
@@ -1983,6 +1990,9 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
         const revealId = p['revealId'] as string;
         const deadlineEpochMs = p['deadlineEpochMs'] as number;
         const isMyReveal = playerId === this.myUserId();
+        // Ya llegó en vivo: que la copia del estado no vuelva a abrir la misma ventana.
+        this._mulliganRevealReplayed = true;
+        this._shownReveal.set({ playerId, mulliganCount: (p['mulliganCount'] as number) ?? 1 });
 
         return new Promise<void>((resolve) => {
           this._mulliganRevealResolve = resolve;
@@ -2164,7 +2174,9 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     }
     clearTimeout(this._mulliganRevealTimer);
     this.clearMulliganRevealAutoAckTimer();
-    this._lastClientReadySubPhase = null;
+    this._clientReadyDeal = null;
+    this._ackedReveals.clear();
+    this._shownReveal.set(null);
     this.stopAttackChargeEffect();
     this._pendingChargeAttackerId = null;
     this._pendingChargeDefenderId = null;
@@ -3324,10 +3336,13 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     this.clearMulliganRevealAutoAckTimer();
     this.mulliganRevealData.set(null);
     this.mulliganWaitingData.set(null);
-    this.gameService.processAction(this.gameId, {
-      type: ActionType.MULLIGAN_ACK,
-      extra: { revealId },
-    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
+    if (!this._ackedReveals.has(revealId)) {
+      this._ackedReveals.add(revealId);
+      this.gameService.processAction(this.gameId, {
+        type: ActionType.MULLIGAN_ACK,
+        extra: { revealId },
+      }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
+    }
     this._mulliganRevealResolve?.();
     this._mulliganRevealResolve = undefined;
   }
