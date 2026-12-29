@@ -54,6 +54,9 @@ class MpPaymentServiceTest {
     @Mock
     private MercadoPagoGateway gateway;
 
+    @Mock
+    private ar.edu.utn.frc.tup.piii.shop.repository.MpPaymentReviewRepository reviewRepository;
+
     @InjectMocks
     private MpPaymentServiceImpl mpPaymentService;
 
@@ -147,6 +150,8 @@ class MpPaymentServiceTest {
                 .thenReturn(Optional.of(approved));
 
         // When: el mismo webhook llega de nuevo (replay)
+        stillApprovedInMercadoPago(approved);
+
         mpPaymentService.handleWebhook(mpPaymentId);
 
         // Then: no se acreditan coins ni se persiste nada
@@ -242,5 +247,18 @@ class MpPaymentServiceTest {
 
         assertThatThrownBy(() -> mpPaymentService.createPreference(1L, "missing"))
             .isInstanceOf(ResponseStatusException.class);
+    }
+
+    /** Una compra ya aprobada se vuelve a consultar; si el pago sigue aprobado, no cambia nada. */
+    private void stillApprovedInMercadoPago(MpPayment record) {
+        com.mercadopago.resources.payment.Payment payment =
+                org.mockito.Mockito.mock(com.mercadopago.resources.payment.Payment.class);
+        when(payment.getStatus()).thenReturn("approved");
+        try {
+            when(gateway.getPayment(record.getMpPaymentId())).thenReturn(payment);
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+        when(mpPaymentRepository.findById(record.getId())).thenReturn(Optional.of(record));
     }
 }

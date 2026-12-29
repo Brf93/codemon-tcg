@@ -57,6 +57,9 @@ class MpPaymentServiceImplFullTest {
     @Mock
     private MercadoPagoGateway gateway;
 
+    @Mock
+    private ar.edu.utn.frc.tup.piii.shop.repository.MpPaymentReviewRepository reviewRepository;
+
     @InjectMocks
     private MpPaymentServiceImpl service;
 
@@ -81,6 +84,7 @@ class MpPaymentServiceImplFullTest {
                     .build();
             when(mpPaymentRepository.findByMpPaymentId(mpPaymentId))
                     .thenReturn(Optional.of(approved));
+            stillApprovedInMercadoPago(approved);
 
             service.handleWebhook(mpPaymentId);
 
@@ -90,9 +94,6 @@ class MpPaymentServiceImplFullTest {
 
         @Test
         void skipsIfRecordNotFoundAndPaymentNull() {
-            // When findByMpPaymentId returns empty and PaymentClient returns null,
-            // we can't easily test with real MP client, but we verify the short-circuit
-            // on already-approved path works
             Long mpPaymentId = 200L;
             MpPayment approved = MpPayment.builder()
                     .id(2L).userId(10L).coinPackageId("mega")
@@ -101,6 +102,7 @@ class MpPaymentServiceImplFullTest {
                     .build();
             when(mpPaymentRepository.findByMpPaymentId(mpPaymentId))
                     .thenReturn(Optional.of(approved));
+            stillApprovedInMercadoPago(approved);
 
             service.handleWebhook(mpPaymentId);
 
@@ -159,11 +161,14 @@ class MpPaymentServiceImplFullTest {
                     .priceArs(BigDecimal.valueOf(500))
                     .mpPaymentId(mpPaymentId)
                     .build();
-            when(mpPaymentRepository.findById(10L)).thenReturn(Optional.of(payment));
+            MpPayment credited = MpPayment.builder()
+                    .id(10L).userId(1L).status("APPROVED").mpPaymentId(mpPaymentId).build();
             // handleWebhook will be called - the already-approved check
             when(mpPaymentRepository.findByMpPaymentId(mpPaymentId))
-                    .thenReturn(Optional.of(MpPayment.builder()
-                            .status("APPROVED").build()));
+                    .thenReturn(Optional.of(credited));
+            stillApprovedInMercadoPago(credited);
+            // Primero la lectura de la compra pendiente; con la fila bloqueada ya figura aprobada.
+            when(mpPaymentRepository.findById(10L)).thenReturn(Optional.of(payment), Optional.of(credited));
 
             service.confirmByExternalRef(1L, 10L);
 
@@ -206,14 +211,16 @@ class MpPaymentServiceImplFullTest {
                     .priceArs(BigDecimal.valueOf(500))
                     .build();
             when(mpPaymentRepository.save(any(MpPayment.class))).thenReturn(saved);
-
-            // This will throw BadGateway because we can't reach the real MP API,
-            // but we can verify the save was attempted first
+            // La llamada a Mercado Pago falla: la compra igual tiene que haberse guardado antes.
             try {
-                service.createPreference(1L, "starter");
-            } catch (ResponseStatusException e) {
-                // Expected - MP API not available in tests
+                when(gateway.createPreference(any()))
+                        .thenThrow(new com.mercadopago.exceptions.MPException("sin red"));
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
             }
+
+            assertThatThrownBy(() -> service.createPreference(1L, "starter"))
+                    .isInstanceOf(ResponseStatusException.class);
 
             ArgumentCaptor<MpPayment> captor = ArgumentCaptor.forClass(MpPayment.class);
             verify(mpPaymentRepository).save(captor.capture());
@@ -364,5 +371,18 @@ class MpPaymentServiceImplFullTest {
             // First one wins due to (a, b) -> a merge function
             assertThat(result.get(0).packageName()).isEqualTo("Starter Pack");
         }
+    }
+
+    /** Una compra ya aprobada se vuelve a consultar; si el pago sigue aprobado, no cambia nada. */
+    private void stillApprovedInMercadoPago(MpPayment record) {
+        com.mercadopago.resources.payment.Payment payment =
+                org.mockito.Mockito.mock(com.mercadopago.resources.payment.Payment.class);
+        when(payment.getStatus()).thenReturn("approved");
+        try {
+            when(gateway.getPayment(record.getMpPaymentId())).thenReturn(payment);
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+        when(mpPaymentRepository.findById(record.getId())).thenReturn(Optional.of(record));
     }
 }

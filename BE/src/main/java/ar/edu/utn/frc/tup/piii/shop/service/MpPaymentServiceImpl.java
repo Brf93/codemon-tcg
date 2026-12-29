@@ -5,6 +5,8 @@ import ar.edu.utn.frc.tup.piii.shop.dto.CreatePreferenceResponse;
 import ar.edu.utn.frc.tup.piii.shop.dto.PaymentHistoryResponse;
 import ar.edu.utn.frc.tup.piii.shop.entity.CoinPackage;
 import ar.edu.utn.frc.tup.piii.shop.entity.MpPayment;
+import ar.edu.utn.frc.tup.piii.shop.entity.MpPaymentReview;
+import ar.edu.utn.frc.tup.piii.shop.repository.MpPaymentReviewRepository;
 import ar.edu.utn.frc.tup.piii.shop.repository.CoinPackageRepository;
 import ar.edu.utn.frc.tup.piii.shared.metrics.CodemonMetrics;
 import ar.edu.utn.frc.tup.piii.shop.repository.MpPaymentRepository;
@@ -29,6 +31,10 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -39,12 +45,27 @@ public class MpPaymentServiceImpl implements MpPaymentService {
     private static final String STATUS_APPROVED = "APPROVED";
     private static final String STATUS_REJECTED = "REJECTED";
     private static final String MP_STATUS_APPROVED = "approved";
+    private static final String CURRENCY_ARS = "ARS";
+    private static final String REFERENCE_PREFIX = "cdm-";
+
+    /** Estados de una compra cuyas monedas ya se entregaron. */
+    private static final Set<String> CREDITED_STATUSES = Set.of(STATUS_APPROVED, "REFUNDED", "CHARGED_BACK");
+    /** Estado de Mercado Pago que anula el pago, y el estado local que le corresponde. */
+    private static final Map<String, String> REVERSALS =
+            Map.of("refunded", "REFUNDED", "charged_back", "CHARGED_BACK");
+
+    private static final String REVIEW_NO_PURCHASE = "NO_PURCHASE";
+    private static final String REVIEW_MISMATCH = "MISMATCH";
+    private static final String REVIEW_DUPLICATE = "DUPLICATE_PAYMENT";
+    private static final String REVIEW_PARTIAL_REFUND = "PARTIAL_REFUND";
+    private static final String REVIEW_APPROVED_AGAIN = "APPROVED_AFTER_REVERSAL";
 
     private final CoinPackageRepository coinPackageRepository;
     private final MpPaymentRepository mpPaymentRepository;
     private final ShopService shopService;
     private final CodemonMetrics metrics;
     private final MercadoPagoGateway gateway;
+    private final MpPaymentReviewRepository reviewRepository;
 
     @Value("${codemon.mercadopago.sandbox:true}")
     private boolean sandbox;
@@ -69,7 +90,11 @@ public class MpPaymentServiceImpl implements MpPaymentService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Coin package not found: " + coinPackageId));
 
+        // Aleatoria: otra base con el mismo token de Mercado Pago no genera la misma.
+        String reference = REFERENCE_PREFIX + UUID.randomUUID();
+
         MpPayment pending = mpPaymentRepository.save(MpPayment.builder()
+                .externalReference(reference)
                 .userId(userId)
                 .coinPackageId(pkg.getId())
                 .status(STATUS_PENDING)
@@ -82,7 +107,7 @@ public class MpPaymentServiceImpl implements MpPaymentService {
                     .title(pkg.getName() + " — " + pkg.getCoins() + " coins")
                     .quantity(1)
                     .unitPrice(pkg.getPriceArs())
-                    .currencyId("ARS")
+                    .currencyId(CURRENCY_ARS)
                     .build();
 
             PreferenceBackUrlsRequest backUrls = PreferenceBackUrlsRequest.builder()
@@ -94,7 +119,7 @@ public class MpPaymentServiceImpl implements MpPaymentService {
             PreferenceRequest request = PreferenceRequest.builder()
                     .items(List.of(item))
                     .backUrls(backUrls)
-                    .externalReference(pending.getId().toString())
+                    .externalReference(reference)
                     .build();
 
             Preference preference = gateway.createPreference(request);
@@ -115,87 +140,171 @@ public class MpPaymentServiceImpl implements MpPaymentService {
             String detail = mercadoPagoErrorDetail(e);
             log.error("Failed to create MP preference for user={} package={}: {}",
                     userId, coinPackageId, detail);
-            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
-                    "Could not create payment preference: " + detail);
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Could not create payment preference");
         } catch (MPException e) {
             log.error("Failed to create MP preference for user={} package={}: {}",
                     userId, coinPackageId, e.getMessage());
-            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
-                    "Could not create payment preference: " + e.getMessage());
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Could not create payment preference");
         }
     }
 
     @Override
     @Transactional
     public void handleWebhook(Long mpPaymentId) {
-        if (mpPaymentRepository.findByMpPaymentId(mpPaymentId)
-                .filter(r -> STATUS_APPROVED.equals(r.getStatus()))
-                .isPresent()) {
-            log.info("MP payment id={} already approved, skipping", mpPaymentId);
-            return;
-        }
+        processPayment(mpPaymentId, null);
+    }
 
+    @Override
+    @Transactional
+    public void confirmPayment(Long userId, Long mpPaymentId) {
+        processPayment(mpPaymentId, userId);
+    }
+
+    /**
+     * Consulta el pago en Mercado Pago y aplica su estado a la compra local.
+     * Con {@code requesterId}, solo actúa si la compra es de ese usuario.
+     */
+    private void processPayment(Long mpPaymentId, Long requesterId) {
         try {
             Payment payment = gateway.getPayment(mpPaymentId);
 
+            Optional<MpPayment> found = payment == null
+                    ? Optional.empty()
+                    : mpPaymentRepository.findByMpPaymentId(mpPaymentId)
+                            .or(() -> findByReference(payment.getExternalReference()));
+
+            if (requesterId != null && found.filter(p -> p.getUserId().equals(requesterId)).isEmpty()) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Payment not found");
+            }
             if (payment == null) {
                 log.warn("Webhook received for unknown MP payment id={}", mpPaymentId);
                 return;
             }
-
-            // externalReference holds our internal MpPayment.id (set during preference creation)
-            MpPayment record = mpPaymentRepository.findByMpPaymentId(mpPaymentId)
-                    .or(() -> {
-                        String extRef = payment.getExternalReference();
-                        if (extRef == null) return java.util.Optional.empty();
-                        try {
-                            return mpPaymentRepository.findById(Long.parseLong(extRef));
-                        } catch (NumberFormatException e) {
-                            return java.util.Optional.empty();
-                        }
-                    })
-                    .orElseGet(() -> {
-                        log.warn("No local record for MP payment id={} externalRef={}",
-                                mpPaymentId, payment.getExternalReference());
-                        return null;
-                    });
-
-            if (record == null) {
+            if (found.isEmpty()) {
+                review(null, mpPaymentId, REVIEW_NO_PURCHASE, payment);
                 return;
             }
 
-            if (STATUS_APPROVED.equals(record.getStatus())) {
-                log.info("MP payment id={} already approved, skipping", mpPaymentId);
-                return;
-            }
+            // Se relee con la fila bloqueada: otro aviso puede haberla cambiado mientras tanto.
+            Long purchaseId = found.get().getId();
+            mpPaymentRepository.lockById(purchaseId);
+            MpPayment record = mpPaymentRepository.findById(purchaseId).orElseThrow();
 
-            record.setMpPaymentId(mpPaymentId);
-
-            if (MP_STATUS_APPROVED.equals(payment.getStatus())) {
-                record.setStatus(STATUS_APPROVED);
-                mpPaymentRepository.save(record);
-                shopService.addMpCoins(record.getUserId(), record.getCoinsAmount(), record.getId());
-                metrics.recordCoinsPurchased(record.getCoinsAmount());
-                metrics.recordRevenueArs(record.getPriceArs().doubleValue());
-                log.info("MP payment approved: user={} coins={} paymentId={}",
-                        record.getUserId(), record.getCoinsAmount(), mpPaymentId);
+            if (CREDITED_STATUSES.contains(record.getStatus())) {
+                applyToCredited(record, mpPaymentId, payment);
             } else {
-                record.setStatus(STATUS_REJECTED);
-                mpPaymentRepository.save(record);
-                log.info("MP payment not approved: status={} paymentId={}",
-                        payment.getStatus(), mpPaymentId);
+                applyToUncredited(record, mpPaymentId, payment);
             }
 
         } catch (MPApiException e) {
-            String detail = mercadoPagoErrorDetail(e);
-            log.error("Error processing webhook for MP payment id={}: {}", mpPaymentId, detail);
-            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
-                    "Webhook processing failed: " + detail);
+            log.error("Error processing webhook for MP payment id={}: {}", mpPaymentId, mercadoPagoErrorDetail(e));
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Webhook processing failed");
         } catch (MPException e) {
             log.error("Error processing webhook for MP payment id={}: {}", mpPaymentId, e.getMessage());
-            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
-                    "Webhook processing failed: " + e.getMessage());
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Webhook processing failed");
         }
+    }
+
+    private void applyToUncredited(MpPayment record, Long mpPaymentId, Payment payment) {
+        if (!MP_STATUS_APPROVED.equals(payment.getStatus())) {
+            record.setMpPaymentId(mpPaymentId);
+            record.setStatus(STATUS_REJECTED);
+            mpPaymentRepository.save(record);
+            log.info("MP payment not approved: status={} paymentId={}", payment.getStatus(), mpPaymentId);
+            return;
+        }
+
+        if (!matches(record, payment)) {
+            review(record.getId(), mpPaymentId, REVIEW_MISMATCH, payment);
+            return;
+        }
+
+        record.setMpPaymentId(mpPaymentId);
+        record.setStatus(STATUS_APPROVED);
+        mpPaymentRepository.save(record);
+        shopService.addMpCoins(record.getUserId(), record.getCoinsAmount(), record.getId());
+        metrics.recordCoinsPurchased(record.getCoinsAmount());
+        metrics.recordRevenueArs(record.getPriceArs().doubleValue());
+        log.info("MP payment approved: user={} coins={} paymentId={}",
+                record.getUserId(), record.getCoinsAmount(), mpPaymentId);
+        reviewIfPartiallyRefunded(record, mpPaymentId, payment);
+    }
+
+    private void applyToCredited(MpPayment record, Long mpPaymentId, Payment payment) {
+        boolean approved = MP_STATUS_APPROVED.equals(payment.getStatus());
+
+        if (!mpPaymentId.equals(record.getMpPaymentId())) {
+            // Otro pago aprobado para una compra ya acreditada: el jugador pagó de más.
+            if (approved) {
+                review(record.getId(), mpPaymentId, REVIEW_DUPLICATE, payment);
+            }
+            return;
+        }
+
+        String reversal = REVERSALS.get(String.valueOf(payment.getStatus()));
+        if (reversal != null) {
+            if (STATUS_APPROVED.equals(record.getStatus())) {
+                record.setStatus(reversal);
+                mpPaymentRepository.save(record);
+                shopService.revokeMpCoins(record.getUserId(), record.getCoinsAmount(), record.getId());
+            }
+            return;
+        }
+
+        if (approved) {
+            if (!STATUS_APPROVED.equals(record.getStatus())) {
+                review(record.getId(), mpPaymentId, REVIEW_APPROVED_AGAIN, payment);
+            }
+            reviewIfPartiallyRefunded(record, mpPaymentId, payment);
+        }
+    }
+
+    private void reviewIfPartiallyRefunded(MpPayment record, Long mpPaymentId, Payment payment) {
+        if ("partially_refunded".equals(payment.getStatusDetail())) {
+            review(record.getId(), mpPaymentId, REVIEW_PARTIAL_REFUND, payment);
+        }
+    }
+
+    private boolean matches(MpPayment record, Payment payment) {
+        String expectedReference = record.getExternalReference() != null
+                ? record.getExternalReference()
+                : String.valueOf(record.getId());
+        return payment.getTransactionAmount() != null
+                && payment.getTransactionAmount().compareTo(record.getPriceArs()) == 0
+                && CURRENCY_ARS.equals(payment.getCurrencyId())
+                && expectedReference.equals(payment.getExternalReference());
+    }
+
+    private Optional<MpPayment> findByReference(String reference) {
+        if (reference == null) {
+            return Optional.empty();
+        }
+        return mpPaymentRepository.findByExternalReference(reference)
+                .or(() -> {
+                    try {
+                        // Solo las compras sin referencia propia se identifican por su id.
+                        return mpPaymentRepository.findById(Long.parseLong(reference))
+                                .filter(p -> p.getExternalReference() == null);
+                    } catch (NumberFormatException e) {
+                        return Optional.empty();
+                    }
+                });
+    }
+
+    private void review(Long purchaseId, Long mpPaymentId, String reason, Payment payment) {
+        log.warn("MP payment needs review: reason={} paymentId={} purchase={} amount={} currency={}",
+                reason, mpPaymentId, purchaseId, payment.getTransactionAmount(), payment.getCurrencyId());
+        if (reviewRepository.existsByMpPaymentIdAndReason(mpPaymentId, reason)) {
+            return;
+        }
+        reviewRepository.save(MpPaymentReview.builder()
+                .mpPaymentId(mpPaymentId)
+                .purchaseId(purchaseId)
+                .reason(reason)
+                .amount(payment.getTransactionAmount())
+                .currency(payment.getCurrencyId())
+                .externalReference(payment.getExternalReference())
+                .build());
     }
 
     @Override
@@ -211,14 +320,15 @@ public class MpPaymentServiceImpl implements MpPaymentService {
         }
 
         if (record.getMpPaymentId() != null) {
-            handleWebhook(record.getMpPaymentId());
+            processPayment(record.getMpPaymentId(), null);
             return;
         }
 
         try {
-            String body = gateway.searchPayments(localPaymentId.toString());
-
-            JsonNode root = new ObjectMapper().readTree(body);
+            String reference = record.getExternalReference() != null
+                    ? record.getExternalReference()
+                    : localPaymentId.toString();
+            JsonNode root = new ObjectMapper().readTree(gateway.searchPayments(reference));
             JsonNode results = root.get("results");
 
             if (results == null || results.isEmpty()) {
@@ -226,14 +336,16 @@ public class MpPaymentServiceImpl implements MpPaymentService {
                 throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Payment not found in Mercado Pago yet");
             }
 
-            long mpPaymentId = results.get(0).get("id").asLong();
-            handleWebhook(mpPaymentId);
+            // Se miran todos: puede haber un intento rechazado y otro aprobado, o dos aprobados.
+            for (JsonNode result : results) {
+                processPayment(result.get("id").asLong(), null);
+            }
 
         } catch (ResponseStatusException e) {
             throw e;
         } catch (Exception e) {
             log.error("Error searching MP payment for localPaymentId={}: {}", localPaymentId, e.getMessage());
-            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Could not search payment: " + e.getMessage());
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Could not search payment");
         }
     }
 

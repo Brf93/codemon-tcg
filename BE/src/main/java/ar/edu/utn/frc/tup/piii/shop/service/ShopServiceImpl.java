@@ -53,6 +53,7 @@ public class ShopServiceImpl implements ShopService {
     private static final String REASON_MP_PURCHASE = "MP_PURCHASE";
 
     private static final String REASON_PACK_PURCHASE = "PACK_PURCHASE";
+    private static final String REASON_REFUND = "REFUND";
     private static final List<String> PAYMENT_REASONS = List.of(REASON_MP_PURCHASE, REASON_PACK_PURCHASE);
 
     private final BoosterPackRepository boosterPackRepository;
@@ -188,10 +189,37 @@ public class ShopServiceImpl implements ShopService {
                 .refId(mpPaymentId)
                 .balanceAfter(newBalance)
                 .description("Mercado Pago purchase: +" + amount + " coins")
+                .idempotencyKey("mp-credit:" + mpPaymentId)
                 .build());
 
         log.info("MP coins credited: user={} amount={} mpPaymentId={} newBalance={}",
                 userId, amount, mpPaymentId, newBalance);
+        return newBalance;
+    }
+
+    @Override
+    @Transactional
+    public long revokeMpCoins(Long userId, long amount, Long mpPaymentId) {
+        User user = lockUser(userId);
+
+        // El saldo no puede quedar negativo: lo que ya se gastó queda anotado en el movimiento.
+        long deducted = Math.min(amount, user.getVirtualCurrencyBalance());
+        long newBalance = user.getVirtualCurrencyBalance() - deducted;
+        user.setVirtualCurrencyBalance(newBalance);
+        userRepository.save(user);
+
+        walletTransactionRepository.save(WalletTransaction.builder()
+                .userId(userId)
+                .delta(-deducted)
+                .reason(REASON_REFUND)
+                .refTable("mp_payments")
+                .refId(mpPaymentId)
+                .balanceAfter(newBalance)
+                .description("Mercado Pago refund: -" + deducted + " of " + amount + " coins")
+                .idempotencyKey("mp-refund:" + mpPaymentId)
+                .build());
+
+        log.warn("MP coins revoked: user={} purchase={} deducted={} of={}", userId, mpPaymentId, deducted, amount);
         return newBalance;
     }
 

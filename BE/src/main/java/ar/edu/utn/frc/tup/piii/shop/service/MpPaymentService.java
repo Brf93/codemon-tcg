@@ -16,6 +16,9 @@ public interface MpPaymentService {
 
     void handleWebhook(Long mpPaymentId);
 
+    /** Como {@link #handleWebhook}, pero solo para una compra de ese usuario. */
+    void confirmPayment(Long userId, Long mpPaymentId);
+
     void confirmByExternalRef(Long userId, Long localPaymentId);
 
     List<PaymentHistoryResponse> getPaymentHistory(Long userId);

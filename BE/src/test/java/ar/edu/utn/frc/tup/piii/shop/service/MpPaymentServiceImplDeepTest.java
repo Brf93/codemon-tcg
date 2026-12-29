@@ -34,6 +34,8 @@ class MpPaymentServiceImplDeepTest {
 
     @Mock private MercadoPagoGateway gateway;
 
+    @Mock private ar.edu.utn.frc.tup.piii.shop.repository.MpPaymentReviewRepository reviewRepository;
+
     @InjectMocks private MpPaymentServiceImpl service;
 
     // -- confirmByExternalRef: delegates to handleWebhook when mpPaymentId present --
@@ -46,7 +48,6 @@ class MpPaymentServiceImplDeepTest {
                 .priceArs(BigDecimal.valueOf(500))
                 .mpPaymentId(5555L)
                 .build();
-        when(mpPaymentRepository.findById(10L)).thenReturn(Optional.of(payment));
 
         // handleWebhook will look up by mpPaymentId first - already approved => skip
         MpPayment alreadyApproved = MpPayment.builder()
@@ -57,6 +58,9 @@ class MpPaymentServiceImplDeepTest {
                 .build();
         when(mpPaymentRepository.findByMpPaymentId(5555L))
                 .thenReturn(Optional.of(alreadyApproved));
+        stillApprovedInMercadoPago(alreadyApproved);
+        // Primero la lectura de la compra pendiente; con la fila bloqueada ya figura aprobada.
+        when(mpPaymentRepository.findById(10L)).thenReturn(Optional.of(payment), Optional.of(alreadyApproved));
 
         service.confirmByExternalRef(1L, 10L);
 
@@ -137,5 +141,18 @@ class MpPaymentServiceImplDeepTest {
         assertThat(result.get(0).name()).isEqualTo("Ultra Pack");
         assertThat(result.get(0).coins()).isEqualTo(1000);
         assertThat(result.get(0).priceArs()).isEqualByComparingTo(BigDecimal.valueOf(5000));
+    }
+
+    /** Una compra ya aprobada se vuelve a consultar; si el pago sigue aprobado, no cambia nada. */
+    private void stillApprovedInMercadoPago(MpPayment record) {
+        com.mercadopago.resources.payment.Payment payment =
+                org.mockito.Mockito.mock(com.mercadopago.resources.payment.Payment.class);
+        when(payment.getStatus()).thenReturn("approved");
+        try {
+            when(gateway.getPayment(record.getMpPaymentId())).thenReturn(payment);
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+        when(mpPaymentRepository.findById(record.getId())).thenReturn(Optional.of(record));
     }
 }

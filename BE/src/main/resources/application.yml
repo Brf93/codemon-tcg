@@ -152,3 +152,4 @@ codemon:
     access-token: ${MP_ACCESS_TOKEN:}
     sandbox: ${MP_SANDBOX:true}
     back-url-base: ${MP_BACK_URL_BASE:http://localhost:8088}
+    webhook-secret: ${MP_WEBHOOK_SECRET:}

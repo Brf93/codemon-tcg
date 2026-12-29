@@ -39,7 +39,11 @@ public class MpPayment {
     @Column(name = "coin_package_id", nullable = false, length = 50)
     private String coinPackageId;
 
-    /** PENDING | APPROVED | REJECTED */
+    /** Referencia enviada a Mercado Pago. NULL en compras anteriores, que usan el id. */
+    @Column(name = "external_reference", unique = true, length = 64)
+    private String externalReference;
+
+    /** PENDING | APPROVED | REJECTED | REFUNDED | CHARGED_BACK */
     @Column(nullable = false, length = 20)
     private String status;
 

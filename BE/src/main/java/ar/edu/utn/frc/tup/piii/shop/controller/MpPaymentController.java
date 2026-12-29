@@ -6,18 +6,23 @@ import ar.edu.utn.frc.tup.piii.shop.dto.CreatePreferenceRequest;
 import ar.edu.utn.frc.tup.piii.shop.dto.CreatePreferenceResponse;
 import ar.edu.utn.frc.tup.piii.shop.dto.PaymentHistoryResponse;
 import ar.edu.utn.frc.tup.piii.shop.service.MpPaymentService;
+import ar.edu.utn.frc.tup.piii.shop.service.MpWebhookSignature;
+import jakarta.annotation.PostConstruct;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -32,6 +37,16 @@ import java.util.List;
 public class MpPaymentController {
 
     private final MpPaymentService mpPaymentService;
+
+    @Value("${codemon.mercadopago.webhook-secret:}")
+    private String webhookSecret;
+
+    @PostConstruct
+    void warnIfSignatureIsNotChecked() {
+        if (webhookSecret == null || webhookSecret.isBlank()) {
+            log.warn("MP_WEBHOOK_SECRET is not set: webhook signatures are not checked");
+        }
+    }
 
     @GetMapping("/coin-packages")
     public List<CoinPackageResponse> getCoinPackages() {
@@ -53,11 +68,18 @@ public class MpPaymentController {
     @PostMapping("/webhook")
     public ResponseEntity<Void> webhook(
             @RequestParam(value = "type", required = false) String type,
-            @RequestParam(value = "data.id", required = false) String dataId) {
+            @RequestParam(value = "data.id", required = false) String dataId,
+            @RequestHeader(value = "x-signature", required = false) String signature,
+            @RequestHeader(value = "x-request-id", required = false) String requestId) {
 
         log.info("MP webhook received: type={} dataId={}", type, dataId);
 
         if ("payment".equals(type) && dataId != null) {
+            if (webhookSecret != null && !webhookSecret.isBlank()
+                    && !MpWebhookSignature.isValid(webhookSecret, signature, requestId, dataId)) {
+                log.warn("MP webhook rejected: invalid signature");
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+            }
             try {
                 mpPaymentService.handleWebhook(Long.parseLong(dataId));
             } catch (NumberFormatException e) {
@@ -65,7 +87,7 @@ public class MpPaymentController {
             }
         }
 
-        // Always return 200 so MP does not retry
+        // 200 so MP does not retry
         return ResponseEntity.ok().build();
     }
 
@@ -77,8 +99,9 @@ public class MpPaymentController {
     @PostMapping("/confirm")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<Void> confirmPayment(
+            @AuthenticationPrincipal UserDetails principal,
             @RequestParam("paymentId") Long paymentId) {
-        mpPaymentService.handleWebhook(paymentId);
+        mpPaymentService.confirmPayment(extractUserId(principal), paymentId);
         return ResponseEntity.ok().build();
     }
 

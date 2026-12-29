@@ -23,4 +23,7 @@ public interface ShopService {
     long getBalance(Long userId);
 
     Page<UserPaymentResponse> getPayments(Long userId, Pageable pageable);
+
+    /** Descuenta las monedas de una compra devuelta, sin dejar el saldo negativo. */
+    long revokeMpCoins(Long userId, long amount, Long mpPaymentId);
 }

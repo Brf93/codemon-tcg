@@ -144,13 +144,13 @@ class MpPaymentControllerAdditionalTest {
 
     @Test
     void confirmPayment_callsHandleWebhook() throws Exception {
-        doNothing().when(mpPaymentService).handleWebhook(999L);
+        doNothing().when(mpPaymentService).confirmPayment(1L, 999L);
 
         mockMvc.perform(post("/api/payments/confirm")
                         .param("paymentId", "999"))
                 .andExpect(status().isOk());
 
-        verify(mpPaymentService).handleWebhook(999L);
+        verify(mpPaymentService).confirmPayment(1L, 999L);
     }
 
     // ── confirmPending ──────────────────────────────────────────────────

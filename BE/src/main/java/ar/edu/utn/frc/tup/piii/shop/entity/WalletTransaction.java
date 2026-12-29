@@ -45,6 +45,10 @@ public class WalletTransaction {
 
     private String description;
 
+    /** Impide registrar dos veces la misma operación. NULL en los movimientos que no la necesitan. */
+    @Column(name = "idempotency_key", unique = true, length = 80)
+    private String idempotencyKey;
+
     @Column(name = "created_at", nullable = false, updatable = false, insertable = false)
     private LocalDateTime createdAt;
 }
