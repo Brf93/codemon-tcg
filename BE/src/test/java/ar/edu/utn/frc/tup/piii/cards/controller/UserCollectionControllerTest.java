@@ -107,7 +107,7 @@ class UserCollectionControllerTest {
                         .param("size", "20"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].card.id").value("xy1-42"))
-                .andExpect(header().string("Cache-Control", "public, max-age=31536000"));
+                .andExpect(header().doesNotExist("Cache-Control"));
     }
 
     @Test

@@ -10,7 +10,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -50,9 +49,8 @@ public class UserCollectionController {
         int safeSize = Math.min(size, MAX_PAGE_SIZE);
         Pageable pageable = PageRequest.of(page, safeSize, Sort.by("name").ascending());
         Page<CollectionItemResponse> result = userCollectionService.getMyCollectionPage(userId, filter, pageable);
-        return ResponseEntity.ok()
-                .header(HttpHeaders.CACHE_CONTROL, "public, max-age=31536000")
-                .body(result);
+        // Per-user data: keep the default no-store headers set by Spring Security.
+        return ResponseEntity.ok(result);
     }
 
     @GetMapping("/collection/stats")
