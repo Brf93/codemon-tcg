@@ -6,12 +6,13 @@ import ar.edu.utn.frc.tup.piii.shop.entity.BoosterPack;
 import ar.edu.utn.frc.tup.piii.shop.entity.BoosterPackCard;
 import ar.edu.utn.frc.tup.piii.shop.repository.BoosterPackCardRepository;
 import com.fasterxml.jackson.databind.JsonNode;
+import ar.edu.utn.frc.tup.piii.game.engine.port.RandomizerPort;
+import ar.edu.utn.frc.tup.piii.shared.util.SecureRandomizer;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
@@ -25,6 +26,7 @@ public class CardGenerationService {
 
     private final BoosterPackCardRepository boosterPackCardRepository;
     private final CardRepository cardRepository;
+    private RandomizerPort randomizer = new SecureRandomizer();
 
     public List<Card> generate(BoosterPack pack) {
         JsonNode dist = pack.getRarityDistribution();
@@ -52,7 +54,7 @@ public class CardGenerationService {
                 pool = pool.stream().filter(bpc -> !selectedIds.contains(bpc.getCardId())).collect(Collectors.toList());
             }
 
-            Collections.shuffle(pool);
+            randomizer.shuffle(pool);
             for (int i = 0; i < Math.min(count, pool.size()); i++) {
                 cardRepository.findById(pool.get(i).getCardId()).ifPresent(result::add);
             }
@@ -63,7 +65,7 @@ public class CardGenerationService {
             List<BoosterPackCard> all = boosterPackCardRepository.findAll().stream()
                     .filter(bpc -> bpc.getBoosterPackId().equals(pack.getId()))
                     .collect(java.util.stream.Collectors.toList());
-            Collections.shuffle(all);
+            randomizer.shuffle(all);
             all.stream()
                     .limit(pack.getCardsPerPack())
                     .forEach(bpc -> cardRepository.findById(bpc.getCardId()).ifPresent(result::add));

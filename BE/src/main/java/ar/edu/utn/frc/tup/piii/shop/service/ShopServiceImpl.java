@@ -29,6 +29,8 @@ import ar.edu.utn.frc.tup.piii.shop.repository.WalletTransactionRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import com.fasterxml.jackson.databind.JsonNode;
+import ar.edu.utn.frc.tup.piii.game.engine.port.RandomizerPort;
+import ar.edu.utn.frc.tup.piii.shared.util.SecureRandomizer;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -38,7 +40,6 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
@@ -64,6 +65,7 @@ public class ShopServiceImpl implements ShopService {
     private final MpPaymentRepository mpPaymentRepository;
     private final CoinPackageRepository coinPackageRepository;
     private final CodemonMetrics metrics;
+    private RandomizerPort randomizer = new SecureRandomizer();
 
     @Override
     public List<BoosterPackResponse> getPacks() {
@@ -276,7 +278,7 @@ public class ShopServiceImpl implements ShopService {
                     "Not enough cards for element: " + elementType);
         }
 
-        Collections.shuffle(pool);
+        randomizer.shuffle(pool);
         return pool.stream()
                 .limit(pack.getCardsPerPack())
                 .map(this::toCardResponse)
@@ -297,7 +299,7 @@ public class ShopServiceImpl implements ShopService {
             List<BoosterPackCard> pool = boosterPackCardRepository.findByBoosterPackIdAndRarity(pack.getId(), rarity);
             if (pool.isEmpty()) continue;
 
-            Collections.shuffle(pool);
+            randomizer.shuffle(pool);
             for (int i = 0; i < Math.min(count, pool.size()); i++) {
                 cardRepository.findById(pool.get(i).getCardId())
                         .map(this::toCardResponse)
@@ -309,7 +311,7 @@ public class ShopServiceImpl implements ShopService {
             List<BoosterPackCard> all = boosterPackCardRepository.findAll().stream()
                     .filter(bpc -> bpc.getBoosterPackId().equals(pack.getId()))
                     .toList();
-            Collections.shuffle(new ArrayList<>(all));
+            randomizer.shuffle(new ArrayList<>(all));
             all.stream().limit(pack.getCardsPerPack())
                     .forEach(bpc -> cardRepository.findById(bpc.getCardId())
                             .map(this::toCardResponse)
