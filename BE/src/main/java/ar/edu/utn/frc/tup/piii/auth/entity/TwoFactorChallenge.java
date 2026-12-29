@@ -50,6 +50,10 @@ public class TwoFactorChallenge {
     @Column(name = "client_ip", length = 45)
     private String clientIp;
 
+    @Column(name = "remember_me", nullable = false)
+    @Builder.Default
+    private boolean rememberMe = true;
+
     @Column(name = "blocked_until")
     private LocalDateTime blockedUntil;
 

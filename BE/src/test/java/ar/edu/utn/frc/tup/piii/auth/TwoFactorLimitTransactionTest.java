@@ -54,6 +54,22 @@ class TwoFactorLimitTransactionTest {
         return authService.login(new LoginRequest("ash", PASSWORD, true), IP, "UA", "es").verificationToken();
     }
 
+    @Test
+    void sessionLengthFollowsTheRememberMeChoice() {
+        var tokens = context.getBean(ar.edu.utn.frc.tup.piii.auth.repository.RefreshTokenRepository.class);
+        for (boolean rememberMe : new boolean[]{false, true}) {
+            String token = authService.login(new LoginRequest("ash", PASSWORD, rememberMe), IP, "UA", "es")
+                    .verificationToken();
+            String refresh = authService.verify2FA(token, lastCode(), IP, "UA", "es").refreshToken();
+
+            var stored = tokens.findByTokenHash(context
+                    .getBean(ar.edu.utn.frc.tup.piii.auth.service.AuthTokenService.class).hashToken(refresh))
+                    .orElseThrow();
+            assertThat(stored.getExpiresAt().isAfter(java.time.LocalDateTime.now().plusDays(1)))
+                    .isEqualTo(rememberMe);
+        }
+    }
+
     private String lastCode() {
         ArgumentCaptor<String> code = ArgumentCaptor.forClass(String.class);
         Mockito.verify(emailService, Mockito.atLeastOnce()).send2FACode(eq("ash@example.invalid"), code.capture());

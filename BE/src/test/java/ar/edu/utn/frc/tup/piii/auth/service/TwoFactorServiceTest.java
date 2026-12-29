@@ -52,7 +52,7 @@ class TwoFactorServiceTest {
         when(passwordEncoder.encode(anyString())).thenReturn("hashed-code");
 
         // When
-        String rawToken = twoFactorService.initiateChallenge(user, "1.1.1.1");
+        String rawToken = twoFactorService.initiateChallenge(user, "1.1.1.1", true);
 
         // Then
         verify(challengeRepository).deleteByUserId(1L);
@@ -73,7 +73,7 @@ class TwoFactorServiceTest {
         when(passwordEncoder.encode(anyString())).thenReturn("hashed-code");
 
         // When
-        twoFactorService.initiateChallenge(user, "1.1.1.1");
+        twoFactorService.initiateChallenge(user, "1.1.1.1", true);
 
         // Then
         ArgumentCaptor<String> codeCaptor = ArgumentCaptor.forClass(String.class);
@@ -92,7 +92,7 @@ class TwoFactorServiceTest {
         when(passwordEncoder.matches("123456", "hashed-code")).thenReturn(true);
 
         // When
-        User result = twoFactorService.verifyChallenge("raw-token", "123456", "1.1.1.1");
+        User result = twoFactorService.verifyChallenge("raw-token", "123456", "1.1.1.1").user();
 
         // Then
         assertThat(result).isEqualTo(user);

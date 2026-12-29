@@ -109,7 +109,7 @@ class SessionDisplacementTest {
         User user = buildUser();
         RefreshToken activeToken = buildActiveToken(user, "jti-2fa");
 
-        when(twoFactorService.verifyChallenge(eq("token"), eq("123456"), anyString())).thenReturn(user);
+        when(twoFactorService.verifyChallenge(eq("token"), eq("123456"), anyString())).thenReturn(new ar.edu.utn.frc.tup.piii.auth.service.TwoFactorService.VerifiedChallenge(user, true));
         when(trustedIpRepository.findActiveByUserIdAndIpAddress(eq(1L), eq("5.5.5.5"), any()))
                 .thenReturn(Optional.empty());
         when(trustedIpRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));

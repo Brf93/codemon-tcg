@@ -353,7 +353,7 @@ class AuthServiceTest {
         when(passwordEncoder.matches("Test123!", "hashed")).thenReturn(true);
         when(trustedIpRepository.findActiveByUserIdAndIpAddress(eq(1L), anyString(), any()))
                 .thenReturn(Optional.empty());
-        when(twoFactorService.initiateChallenge(eq(user), anyString())).thenReturn("challenge-token");
+        when(twoFactorService.initiateChallenge(eq(user), anyString(), anyBoolean())).thenReturn("challenge-token");
 
         // When
         LoginResponse response = authService.login(request, "9.9.9.9", "Mozilla/5.0", null);
@@ -361,7 +361,7 @@ class AuthServiceTest {
         // Then
         assertThat(response.requires2FA()).isTrue();
         assertThat(response.verificationToken()).isEqualTo("challenge-token");
-        verify(twoFactorService).initiateChallenge(eq(user), anyString());
+        verify(twoFactorService).initiateChallenge(eq(user), anyString(), anyBoolean());
     }
 
     @Test
@@ -381,7 +381,7 @@ class AuthServiceTest {
         // Then
         assertThat(response.requires2FA()).isFalse();
         assertThat(response.accessToken()).isEqualTo("access.token");
-        verify(twoFactorService, never()).initiateChallenge(any(), any());
+        verify(twoFactorService, never()).initiateChallenge(any(), any(), anyBoolean());
     }
 
     @Test
@@ -396,21 +396,21 @@ class AuthServiceTest {
         when(passwordEncoder.matches("Test123!", "hashed")).thenReturn(true);
         when(trustedIpRepository.findActiveByUserIdAndIpAddress(eq(1L), anyString(), any()))
                 .thenReturn(Optional.of(buildTrustedIp(user)));
-        when(twoFactorService.initiateChallenge(eq(user), anyString())).thenReturn("challenge-token");
+        when(twoFactorService.initiateChallenge(eq(user), anyString(), anyBoolean())).thenReturn("challenge-token");
 
         // When
         LoginResponse response = authService.login(request, "1.2.3.4", "Mozilla/5.0", "es-AR");
 
         // Then
         assertThat(response.requires2FA()).isTrue();
-        verify(twoFactorService).initiateChallenge(eq(user), anyString());
+        verify(twoFactorService).initiateChallenge(eq(user), anyString(), anyBoolean());
     }
 
     @Test
     void verify2FA_newIp_savesNewTrustedIp() {
         // Given
         User user = buildUser();
-        when(twoFactorService.verifyChallenge(eq("token"), eq("123456"), anyString())).thenReturn(user);
+        when(twoFactorService.verifyChallenge(eq("token"), eq("123456"), anyString())).thenReturn(new ar.edu.utn.frc.tup.piii.auth.service.TwoFactorService.VerifiedChallenge(user, true));
         when(trustedIpRepository.findActiveByUserIdAndIpAddress(eq(1L), eq("5.5.5.5"), any()))
                 .thenReturn(Optional.empty());
         when(trustedIpRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
@@ -431,7 +431,7 @@ class AuthServiceTest {
         // Given
         User user = buildUser();
         TrustedIp existing = buildTrustedIp(user);
-        when(twoFactorService.verifyChallenge(eq("token"), eq("123456"), anyString())).thenReturn(user);
+        when(twoFactorService.verifyChallenge(eq("token"), eq("123456"), anyString())).thenReturn(new ar.edu.utn.frc.tup.piii.auth.service.TwoFactorService.VerifiedChallenge(user, true));
         when(trustedIpRepository.findActiveByUserIdAndIpAddress(eq(1L), eq("1.2.3.4"), any()))
                 .thenReturn(Optional.of(existing));
         when(trustedIpRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
@@ -470,7 +470,7 @@ class AuthServiceTest {
     void verify2FA_recordsLoginEvent() {
         // Given
         User user = buildUser();
-        when(twoFactorService.verifyChallenge(eq("token"), eq("123456"), anyString())).thenReturn(user);
+        when(twoFactorService.verifyChallenge(eq("token"), eq("123456"), anyString())).thenReturn(new ar.edu.utn.frc.tup.piii.auth.service.TwoFactorService.VerifiedChallenge(user, true));
         when(trustedIpRepository.findActiveByUserIdAndIpAddress(eq(1L), eq("5.5.5.5"), any()))
                 .thenReturn(Optional.empty());
         when(trustedIpRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));

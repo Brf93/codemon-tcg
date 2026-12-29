@@ -108,7 +108,7 @@ public class AuthService {
                 .isPresent();
 
         if (user.isTwoFactorEnabled() || (!ipTrusted && !skipUntrustedIp2fa)) {
-            String verificationToken = twoFactorService.initiateChallenge(user, clientIp);
+            String verificationToken = twoFactorService.initiateChallenge(user, clientIp, request.rememberMe());
             log.info("2FA challenge issued for user: {} (ip trusted: {})", user.getUsername(), ipTrusted);
             return LoginResponse.challenge(verificationToken);
         }
@@ -182,11 +182,12 @@ public class AuthService {
     // El mismo noRollbackFor que TwoFactorService: el intento fallido tiene que quedar contado.
     @Transactional(noRollbackFor = {BadCredentialsException.class, TooManyVerificationAttemptsException.class})
     public AuthResponse verify2FA(String rawToken, String rawCode, String clientIp, String userAgent, String acceptLanguage) {
-        User user = twoFactorService.verifyChallenge(rawToken, rawCode, clientIp);
+        TwoFactorService.VerifiedChallenge verified = twoFactorService.verifyChallenge(rawToken, rawCode, clientIp);
+        User user = verified.user();
         saveTrustedIp(user, clientIp);
         loginEventService.record(user, clientIp, METHOD_PASSWORD, userAgent, acceptLanguage);
         displaceExistingSessions(user);
-        return authTokenService.issueTokens(user, true);
+        return authTokenService.issueTokens(user, verified.rememberMe());
     }
 
     @Transactional
@@ -200,7 +201,7 @@ public class AuthService {
     @Transactional
     public LoginResponse loginWithProvider(User user, String clientIp, String userAgent, String acceptLanguage) {
         if (user.isTwoFactorEnabled()) {
-            return LoginResponse.challenge(twoFactorService.initiateChallenge(user, clientIp));
+            return LoginResponse.challenge(twoFactorService.initiateChallenge(user, clientIp, true));
         }
         return LoginResponse.tokens(issueTokensAndTrustIp(user, clientIp, userAgent, acceptLanguage));
     }

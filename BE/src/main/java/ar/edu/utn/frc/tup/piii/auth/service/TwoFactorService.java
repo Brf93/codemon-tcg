@@ -37,8 +37,12 @@ public class TwoFactorService {
     private final EmailService emailService;
     private final UserRepository userRepository;
 
+    /** Cuenta que paso el segundo factor y lo que habia elegido al ingresar. */
+    public record VerifiedChallenge(User user, boolean rememberMe) {
+    }
+
     @Transactional
-    public String initiateChallenge(User user, String clientIp) {
+    public String initiateChallenge(User user, String clientIp, boolean rememberMe) {
         // El bloqueo de la fila del usuario ordena los pedidos simultaneos de una misma cuenta.
         userRepository.findByIdForUpdate(user.getId());
         int previousAttempts = carriedAttempts(challengeRepository.findByUserId(user.getId()));
@@ -54,6 +58,7 @@ public class TwoFactorService {
                 .expiresAt(LocalDateTime.now().plusMinutes(CODE_EXPIRY_MINUTES))
                 .attemptsCount(previousAttempts)
                 .clientIp(clientIp)
+                .rememberMe(rememberMe)
                 .build();
         challengeRepository.save(challenge);
 
@@ -63,7 +68,7 @@ public class TwoFactorService {
     }
 
     @Transactional(noRollbackFor = {BadCredentialsException.class, TooManyVerificationAttemptsException.class})
-    public User verifyChallenge(String rawToken, String rawCode, String clientIp) {
+    public VerifiedChallenge verifyChallenge(String rawToken, String rawCode, String clientIp) {
         String tokenHash = hashToken(rawToken);
         Long userId = challengeRepository.findUserIdByTokenHash(tokenHash)
                 .orElseThrow(TwoFactorService::invalidToken);
@@ -94,7 +99,7 @@ public class TwoFactorService {
         User user = challenge.getUser();
         challengeRepository.deleteByUserId(user.getId());
         log.info("2FA verified for user id={}", user.getId());
-        return user;
+        return new VerifiedChallenge(user, challenge.isRememberMe());
     }
 
     /** Los intentos fallidos se conservan entre ingresos hasta acertar o cumplir un bloqueo. */
