@@ -34,7 +34,7 @@ MinIO dentro de la red Docker del proyecto, sin depender de infraestructura exte
 |---|---|
 | `docker-compose.yml` | Stack base (api, front, monitoreo). |
 | `docker-compose.server.yml` | **Overlay de producción**: agrega postgres/redis/minio propios, expone el front en el puerto 80 y conecta la API a esos servicios por nombre de red. |
-| `FE/nginx.server.conf` | Configuración Nginx del gateway de producción (proxy a `api:8080`, `/ws`, y `/minio/*` al contenedor MinIO). |
+| `FE/nginx.server.conf` | Configuración Nginx del gateway de producción (proxy a `api:8080`, `/ws`, y solo las imágenes de `/minio/codemon-cards/` al contenedor MinIO). |
 | `.env.server` | Variables de entorno de producción (no versionado). Ver `.env.example` para las claves. |
 
 ---
@@ -70,7 +70,20 @@ docker compose \
   up -d --build
 
 # 4. Verificar el estado de los contenedores
-docker compose -f docker-compose.yml -f docker-compose.server.yml ps
+docker compose -f docker-compose.yml -f docker-compose.server.yml --env-file .env.server ps
+```
+
+El servicio `check_credentials` corta el arranque si `DB_PASSWORD`, `MINIO_PASSWORD`
+o `GRAFANA_PASSWORD` están vacías o son las de ejemplo; la API hace lo mismo con
+`JWT_SECRET`. El motivo aparece en los logs del contenedor que falló. Todos los
+comandos `docker compose` del servidor necesitan `--env-file .env.server`.
+
+**Si la instalación ya tenía datos** con las credenciales de ejemplo, cambiarlas
+también donde quedaron guardadas (la base y Grafana solo las leen la primera vez):
+
+```bash
+docker exec -it codemon_prod_postgres psql -U codemon_user -d codemon_db -c '\password codemon_user'
+docker exec -it codemon_grafana grafana cli admin reset-admin-password '<nueva>'
 ```
 
 El overlay levanta, además de `api` y `front`:
@@ -90,7 +103,7 @@ aplican automáticamente al arrancar la API.
 # Salud de la API a través del gateway
 curl -I http://servidor.example.com
 
-# Endpoint de health
+# Endpoint de health (en el servidor responde solo el estado, sin detalle)
 curl http://servidor.example.com/actuator/health
 
 # Catálogo de cartas (debe devolver datos)
@@ -115,7 +128,7 @@ docker compose -f docker-compose.yml -f docker-compose.server.yml \
   --env-file .env.server up -d --build api
 
 # Detener el stack (conserva volúmenes de datos)
-docker compose -f docker-compose.yml -f docker-compose.server.yml down
+docker compose -f docker-compose.yml -f docker-compose.server.yml --env-file .env.server down
 ```
 
 Los datos persisten en los volúmenes `postgres_prod_data`, `redis_prod_data` y
@@ -139,3 +152,19 @@ El paso a HTTPS (dominio + Let's Encrypt/Certbot, redirección 80→443, `wss://
 está especificado en [GATEWAY_PRODUCCION_HTTPS.md](GATEWAY_PRODUCCION_HTTPS.md).
 Requiere agregar un overlay con los puertos 443 y los certificados montados, y
 ajustar `MINIO_PUBLIC_URL` / `CORS_ALLOWED_ORIGINS` al dominio con `https://`.
+
+---
+
+## 9. Configuración para un servidor en internet
+
+El overlay de servidor exige credenciales propias, no publica Swagger, `/v3/api-docs`
+ni el detalle de salud, y las cuentas de la demo (`master`, `e2e_tester`) con la
+contraseña publicada no pueden ingresar. Al instalarlo, configurar también:
+
+- **HTTPS.** Dominio y certificados, con `FE/nginx.prod.conf` como base. Pasos en la
+  [guía HTTPS](GATEWAY_PRODUCCION_HTTPS.md).
+- **Paneles de monitoreo.** Grafana, Prometheus, Tempo y cadvisor son de uso interno:
+  dejar `BIND_ADDR=127.0.0.1` y entrar por un túnel SSH.
+- **Otro proxy o túnel delante de Nginx.** Nginx toma la IP de la conexión
+  (`$remote_addr`). Configurar `set_real_ip_from <IP del proxy>` y
+  `real_ip_header X-Forwarded-For`, solo para ese proxy.
