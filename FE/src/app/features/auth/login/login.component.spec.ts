@@ -461,7 +461,7 @@ describe('LoginComponent', () => {
 
   // ── ngOnInit con queryParams ───────────────────────────────────────────────
 
-  it('ngOnInit_con_oauthError_setea_errorMessage', async () => {
+  it('ngOnInit_con_oauthError_desconocido_no_muestra_el_texto_recibido', async () => {
     authServiceSpy = jasmine.createSpyObj('AuthService', ['login', 'register', 'getCurrentUser', 'getRememberedUsername']);
     authServiceSpy.getCurrentUser.and.returnValue(null);
     authServiceSpy.getRememberedUsername.and.returnValue(null);
@@ -479,14 +479,43 @@ describe('LoginComponent', () => {
         { provide: BackgroundCanvasService, useValue: canvasSpy },
         { provide: ActivatedRoute, useValue: {
           queryParamMap: of({ get: () => null }),
-          snapshot: { queryParams: { error: 'OAuth%20failed', returnUrl: null, passwordReset: null } },
+          snapshot: { queryParams: { error: 'Texto%20de%20un%20enlace', returnUrl: null, passwordReset: null } },
         }},
       ],
     }).compileComponents();
 
     const f2 = TestBed.createComponent(LoginComponent);
     f2.detectChanges();
-    expect(f2.componentInstance.errorMessage()).toBe('OAuth failed');
+    expect(f2.componentInstance.errorMessage()).toBe('Invalid credentials. Please try again.');
+    f2.componentInstance.ngOnDestroy();
+  });
+
+  it('ngOnInit_con_oauthError_conocido_muestra_su_texto', async () => {
+    authServiceSpy = jasmine.createSpyObj('AuthService', ['login', 'register', 'getCurrentUser', 'getRememberedUsername']);
+    authServiceSpy.getCurrentUser.and.returnValue(null);
+    authServiceSpy.getRememberedUsername.and.returnValue(null);
+    canvasSpy = jasmine.createSpyObj('BackgroundCanvasService', ['init', 'destroy', 'onResize']);
+
+    await TestBed.resetTestingModule();
+    await TestBed.configureTestingModule({
+      imports: [LoginComponent, TranslateModule.forRoot()],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideAnimations(),
+        provideRouter([]),
+        { provide: AuthService, useValue: authServiceSpy },
+        { provide: BackgroundCanvasService, useValue: canvasSpy },
+        { provide: ActivatedRoute, useValue: {
+          queryParamMap: of({ get: () => null }),
+          snapshot: { queryParams: { error: '2fa_blocked', returnUrl: null, passwordReset: null } },
+        }},
+      ],
+    }).compileComponents();
+
+    const f2 = TestBed.createComponent(LoginComponent);
+    f2.detectChanges();
+    expect(f2.componentInstance.errorMessage()).toBe('2FA.ERROR_BLOCKED');
     f2.componentInstance.ngOnDestroy();
   });
 

@@ -45,6 +45,17 @@ import { LoginRequest, LoginResponse, RegisterRequest } from '../shared/auth.mod
 
 const NARRATIVE_COUNT = 5;
 
+// Lo que llega en ?error= y el texto que se muestra por cada uno; nunca el valor recibido.
+const OAUTH_ERRORS = new Map<string, string>([
+  ['2fa_blocked', '2FA.ERROR_BLOCKED'],
+  ['Email not verified', 'Email not verified'],
+  ['Could not retrieve email from provider.', 'Could not retrieve email from provider.'],
+  [
+    'GitHub account has no public email. Please add a public email in your GitHub settings.',
+    'GitHub account has no public email. Please add a public email in your GitHub settings.',
+  ],
+]);
+
 export function randomNarrativeIndex(random = Math.random): number {
   return Math.floor(random() * NARRATIVE_COUNT);
 }
@@ -194,7 +205,9 @@ export class LoginComponent implements OnInit, AfterViewInit, OnDestroy {
 
     const oauthError = this.route.snapshot.queryParams['error'];
     if (oauthError) {
-      this.errorMessage.set(decodeURIComponent(oauthError));
+      // instant() devuelve tal cual lo que no es una clave de traducción.
+      this.errorMessage.set(this.translate.instant(
+        OAUTH_ERRORS.get(oauthError) ?? 'Invalid credentials. Please try again.'));
     }
 
     const passwordReset = this.route.snapshot.queryParams['passwordReset'];
