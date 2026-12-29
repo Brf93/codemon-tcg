@@ -5,12 +5,18 @@ import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.config.YamlPropertiesFactoryBean;
+import org.springframework.core.io.ClassPathResource;
 
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class JwtTokenProviderTest {
 
@@ -204,5 +210,31 @@ class JwtTokenProviderTest {
     @Test
     void getExpiryMs_returnsConfiguredValue() {
         assertThat(provider.getExpiryMs()).isEqualTo(EXPIRY_MS);
+    }
+
+    // ── clave de sesiones ───────────────────────────────────────────────
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {
+            "                                        ",
+            "corta",
+            "dev_secret_cambiar_en_prod_min32chars",
+            "CHANGE_ME_RANDOM_SECRET_MIN_32_CHARS",
+            "TODO_cambiar_por_secreto_aleatorio_min32chars",
+            "  dev_secret_cambiar_en_prod_min32chars  "
+    })
+    void constructor_rejectsMissingShortOrExampleSecret(String secret) {
+        assertThatThrownBy(() -> new JwtTokenProvider(secret, EXPIRY_MS))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("JWT_SECRET");
+    }
+
+    @Test
+    void applicationYml_hasNoDefaultSecret() {
+        YamlPropertiesFactoryBean yaml = new YamlPropertiesFactoryBean();
+        yaml.setResources(new ClassPathResource("application.yml"));
+
+        assertThat(yaml.getObject().getProperty("codemon.jwt.secret")).isEqualTo("${JWT_SECRET:}");
     }
 }

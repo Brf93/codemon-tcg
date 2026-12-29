@@ -130,7 +130,8 @@ codemon:
   matchmaking:
     timeout-seconds: ${MATCHMAKING_TIMEOUT_SECONDS:300}
   jwt:
-    secret: ${JWT_SECRET:dev_secret_cambiar_en_prod_min32chars}
+    # Sin valor por defecto: el servidor no arranca sin una clave propia (ver JwtTokenProvider).
+    secret: ${JWT_SECRET:}
     expiry-ms: ${JWT_EXPIRY_MS:900000}
     refresh-expiry-ms: ${REFRESH_TOKEN_EXPIRY_MS:604800000}
   minio:

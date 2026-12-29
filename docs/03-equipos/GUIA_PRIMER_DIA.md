@@ -65,6 +65,7 @@ cd codemon
 cp .env.example .env
 # Abrir .env y completar los valores que digan <completar>
 # En desarrollo local, la mayoria de valores por defecto ya funcionan
+# Excepcion: JWT_SECRET es obligatorio, pegar la salida de `openssl rand -hex 32`
 
 # 3. Levantar todos los servicios
 docker compose up -d

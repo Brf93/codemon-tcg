@@ -79,7 +79,7 @@ Comandos frecuentes:
 
 ```bash
 cd ~/codemon/api && ./mvnw test
-cd ~/codemon/api && ./mvnw spring-boot:run
+cd ~/codemon/api && JWT_SECRET="$(openssl rand -hex 32)" ./mvnw spring-boot:run
 curl http://localhost:8080/actuator/health
 ```
 

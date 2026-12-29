@@ -28,7 +28,8 @@ services:
       MINIO_PASSWORD: ${MINIO_PASSWORD:-codemon123}
       MINIO_BUCKET: ${MINIO_BUCKET:-codemon-cards}
       MINIO_PUBLIC_URL: ${MINIO_PUBLIC_URL:-http://localhost:8088/minio}
-      JWT_SECRET: ${JWT_SECRET:-dev_secret_cambiar_en_prod_min32chars}
+      # Sin valor por defecto: la API no arranca sin una clave propia en el .env.
+      JWT_SECRET: ${JWT_SECRET:-}
       JWT_EXPIRY_MS: ${JWT_EXPIRY_MS:-900000}
       REFRESH_TOKEN_EXPIRY_MS: ${REFRESH_TOKEN_EXPIRY_MS:-604800000}
       EMAIL_SMTP_HOST: ${EMAIL_SMTP_HOST:-smtp.gmail.com}

@@ -43,6 +43,7 @@ Lectura recomendada:
 # 1. Variables de entorno
 cp .env.example .env
 # Editar .env: completar MP_ACCESS_TOKEN, EMAIL_USERNAME, EMAIL_PASSWORD
+# JWT_SECRET es obligatorio: pegar la salida de `openssl rand -hex 32`
 
 # 2. Levantar el stack completo
 docker compose up -d --build

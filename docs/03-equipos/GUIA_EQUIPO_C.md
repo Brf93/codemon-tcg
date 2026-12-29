@@ -176,7 +176,7 @@ cp /ruta/docs/07-infraestructura/.env.example ~/codemon/.env
 # DB_PASSWORD=codemon_pass
 # REDIS_HOST=localhost
 # REDIS_PORT=6379
-# JWT_SECRET=dev_secret_cambiar_en_prod_min32chars
+# JWT_SECRET=<salida de openssl rand -hex 32>   (obligatorio)
 # MP_ACCESS_TOKEN=TEST-xxxx (obtener del panel sandbox de MP)
 # MP_SANDBOX=true
 # EMAIL_SMTP_HOST=smtp.gmail.com (o MailHog para desarrollo)

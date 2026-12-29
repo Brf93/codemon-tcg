@@ -201,7 +201,7 @@ cd ~/codemon/api && ./mvnw clean compile
 # Esperado: BUILD SUCCESS
 ```
 
-**⚠️ ALERTA:** `JWT_SECRET` debe tener al menos 32 caracteres. Valor por defecto en desarrollo: `dev_secret_cambiar_en_prod_min32chars`
+**⚠️ ALERTA:** `JWT_SECRET` es obligatorio y no tiene valor por defecto: al menos 32 caracteres, propio (`export JWT_SECRET="$(openssl rand -hex 32)"` antes de `./mvnw spring-boot:run`).
 
 ---
 
@@ -611,7 +611,7 @@ cd ~/codemon
 docker compose up postgres redis minio minio_setup prometheus grafana -d
 
 # Correr la API en modo desarrollo (hot reload)
-cd ~/codemon/api && ./mvnw spring-boot:run
+cd ~/codemon/api && JWT_SECRET="$(openssl rand -hex 32)" ./mvnw spring-boot:run
 
 # Correr todos los tests
 cd ~/codemon/api && ./mvnw test
@@ -657,5 +657,5 @@ docker compose down -v && docker compose up postgres redis minio minio_setup -d
 | Daño de Pokémon-EX no da 2 premios | No verificar `isPokemonEX()` en `CheckKnockoutHandler` | Agregar verificación por `subtypes` |
 | WebSocket funciona en dev pero no en Docker | URL hardcodeada en lugar de `environment.wsUrl` | Usar variable de entorno en el cliente |
 | `Migration checksum mismatch` | Editaste un SQL ya ejecutado | `docker compose down -v` + nueva migración |
-| `JWT_SECRET too short` al iniciar | Secret menor a 32 chars | Cambiar en `.env` o `application.yml` |
+| `JWT_SECRET ...` al iniciar | Falta, es corto o es un valor de ejemplo | Definir uno propio (`openssl rand -hex 32`) en `.env` o en la variable de entorno |
 | Confusión: el Pokémon atacó al oponente en vez de a sí mismo | Bug en `ValidateAttackHandler` | Releer lógica de confusión en `03-combat.md` |

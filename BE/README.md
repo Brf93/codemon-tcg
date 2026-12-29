@@ -24,6 +24,8 @@ src/main/java/ar/edu/utn/frc/tup/piii/
 docker compose up postgres redis minio minio_setup -d
 
 # 2. Correr la API en modo dev
+# La clave de sesiones es obligatoria (la API no lee el .env fuera de Docker)
+export JWT_SECRET="$(openssl rand -hex 32)"
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
 # API disponible en http://localhost:8080
 # Swagger: http://localhost:8080/swagger-ui.html

@@ -2,6 +2,8 @@
 
 ## Comando único de arranque
 
+Antes, una sola vez: el `.env` necesita `JWT_SECRET` (ver [Variables de entorno clave](#variables-de-entorno-clave)).
+
 ```bash
 docker --context colima compose up -d --build
 ```
@@ -42,7 +44,7 @@ Este gateway local **no usa TLS**. Produccion se documenta por separado y debe u
 |---|---|---|
 | `MINIO_PUBLIC_URL` | `http://localhost:8088/minio` | Prefijo de URLs de imágenes en BD |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:8088` | Origin permitido por Spring Security |
-| `JWT_SECRET` | `dev_secret_cambiar_en_prod_min32chars` | **Cambiar en producción** |
+| `JWT_SECRET` | _(sin valor por defecto)_ | **Obligatorio**: clave de sesiones propia, 32 caracteres o más (`openssl rand -hex 32`) |
 | `MP_ACCESS_TOKEN` | _(vacío)_ | Token sandbox Mercado Pago |
 
 Para sobreescribir sin tocar el compose, crear `~/codemon/.env`:
@@ -138,7 +140,7 @@ Solo cuando se necesita hot-reload en la API o el frontend:
 docker --context colima compose up postgres redis minio minio_setup -d
 
 # Terminal 2: API con hot-reload (usa environment.development.ts)
-cd ~/codemon/api && CORS_ALLOWED_ORIGINS=http://localhost:4200 ./mvnw spring-boot:run
+cd ~/codemon/api && JWT_SECRET="$(openssl rand -hex 32)" CORS_ALLOWED_ORIGINS=http://localhost:4200 ./mvnw spring-boot:run
 
 # Terminal 3: Angular con hot-reload
 # Usa environment.development.ts: apiUrl='http://localhost:8080/api'
