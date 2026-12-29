@@ -41,11 +41,7 @@ public class DeckServiceImpl implements DeckService {
     @Transactional
     public DeckResponse createDeck(Long userId, DeckCreateRequest request) {
         log.debug("createDeck userId={} name={}", userId, request.name());
-        long userDeckCount = deckRepository.findByUserId(userId).size();
-        if (userDeckCount >= MAX_DECKS_PER_USER) {
-            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,
-                "DECK_LIMIT_REACHED: user cannot have more than " + MAX_DECKS_PER_USER + " decks");
-        }
+        requireDeckSlot(userId);
         Deck deck = Deck.builder()
             .userId(userId)
             .name(request.name())
@@ -179,7 +175,7 @@ public class DeckServiceImpl implements DeckService {
     @Override
     public List<DeckResponse> getStarters() {
         log.debug("getStarters");
-        return deckRepository.findByIsStarterTrue().stream()
+        return deckRepository.findByIsStarterTrueAndUserIdIsNull().stream()
             .map(deck -> {
                 List<DeckCard> deckCards = deckCardRepository.findByDeckId(deck.getId());
                 Map<String, Card> cardMap = loadCardMap(deckCards);
@@ -199,6 +195,7 @@ public class DeckServiceImpl implements DeckService {
         if (!starter.isStarter()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "DECK_IS_NOT_STARTER");
         }
+        requireDeckSlot(userId);
 
         Deck copy = Deck.builder()
             .userId(userId)
@@ -238,6 +235,13 @@ public class DeckServiceImpl implements DeckService {
     }
 
     // --- helpers ---
+
+    private void requireDeckSlot(Long userId) {
+        if (deckRepository.findByUserId(userId).size() >= MAX_DECKS_PER_USER) {
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,
+                "DECK_LIMIT_REACHED: user cannot have more than " + MAX_DECKS_PER_USER + " decks");
+        }
+    }
 
     private Deck requireDeckExists(Long deckId) {
         return deckRepository.findById(deckId)

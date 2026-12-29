@@ -27,6 +27,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyMap;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -131,7 +133,7 @@ class DeckServiceAdditionalTest {
     @Test
     void getStarters_returnsStarterDecks() {
         Deck starter = stubDeck(1L, null, "Fire Starter", false, true);
-        when(deckRepository.findByIsStarterTrue()).thenReturn(List.of(starter));
+        when(deckRepository.findByIsStarterTrueAndUserIdIsNull()).thenReturn(List.of(starter));
         when(deckCardRepository.findByDeckId(1L)).thenReturn(List.of());
         when(deckValidationService.validate(anyList(), anyMap()))
                 .thenReturn(new ValidationResponse(true, List.of()));
@@ -140,6 +142,19 @@ class DeckServiceAdditionalTest {
 
         assertThat(result).hasSize(1);
         assertThat(result.get(0).isStarter()).isTrue();
+    }
+
+    @Test
+    void copyStarter_throwsWhenDeckLimitReached() {
+        Long userId = 1L;
+        when(deckRepository.findById(5L)).thenReturn(Optional.of(stubDeck(5L, null, "Starter", false, true)));
+        when(deckRepository.findByUserId(userId))
+                .thenReturn(Collections.nCopies(20, stubDeck(1L, userId, "d", false, false)));
+
+        assertThatThrownBy(() -> deckService.copyStarter(5L, userId))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        ex -> assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY));
+        verify(deckRepository, never()).save(any(Deck.class));
     }
 
     @Test
