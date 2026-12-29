@@ -28,6 +28,8 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.verify;
@@ -61,6 +63,7 @@ class MpPaymentControllerAdditionalTest {
         var userDetails = User.withUsername("1").password("").roles("USER").build();
         var auth = new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
         SecurityContextHolder.getContext().setAuthentication(auth);
+        when(rateLimitService.isAllowed(anyString(), anyString(), anyInt(), anyInt())).thenReturn(true);
     }
 
     @AfterEach
