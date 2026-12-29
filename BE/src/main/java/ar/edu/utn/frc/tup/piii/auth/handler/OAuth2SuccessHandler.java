@@ -1,9 +1,10 @@
 package ar.edu.utn.frc.tup.piii.auth.handler;
 
-import ar.edu.utn.frc.tup.piii.auth.dto.AuthResponse;
+import ar.edu.utn.frc.tup.piii.auth.dto.LoginResponse;
 import ar.edu.utn.frc.tup.piii.auth.service.AuthService;
 import ar.edu.utn.frc.tup.piii.auth.service.CustomOAuth2User;
 import ar.edu.utn.frc.tup.piii.auth.service.LoginEventService;
+import ar.edu.utn.frc.tup.piii.shared.exception.TooManyVerificationAttemptsException;
 import ar.edu.utn.frc.tup.piii.shared.net.ClientIp;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -38,18 +39,26 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
         String acceptLanguage = extractAcceptLanguage(request);
         String provider      = principal.getProvider();
 
-        AuthResponse tokens = authService.issueTokensAndTrustIp(principal.getUser(), clientIp, userAgent, acceptLanguage);
-        loginEventService.record(principal.getUser(), clientIp, provider, userAgent, acceptLanguage);
+        LoginResponse login;
+        try {
+            login = authService.loginWithProvider(principal.getUser(), clientIp, userAgent, acceptLanguage);
+        } catch (TooManyVerificationAttemptsException e) {
+            response.sendRedirect(frontendUrl + "/auth/login?error=2fa_blocked");
+            return;
+        }
 
-        String redirectUrl = UriComponentsBuilder
-                .fromUriString(frontendUrl + "/auth/callback")
-                .queryParam("token", tokens.accessToken())
-                .queryParam("refreshToken", tokens.refreshToken())
-                .build().toUriString();
+        UriComponentsBuilder redirect = UriComponentsBuilder.fromUriString(frontendUrl + "/auth/callback");
+        if (login.requires2FA()) {
+            redirect.fragment("2fa=" + login.verificationToken());
+        } else {
+            loginEventService.record(principal.getUser(), clientIp, provider, userAgent, acceptLanguage);
+            redirect.queryParam("token", login.accessToken())
+                    .queryParam("refreshToken", login.refreshToken());
+        }
 
-        log.info("OAuth2 login success for user id={} provider={}, redirecting to callback",
-                principal.getUser().getId(), provider);
-        response.sendRedirect(redirectUrl);
+        log.info("OAuth2 login for user id={} provider={} (second factor pending: {}), redirecting to callback",
+                principal.getUser().getId(), provider, login.requires2FA());
+        response.sendRedirect(redirect.build().toUriString());
     }
 
     private String extractUserAgent(HttpServletRequest request) {

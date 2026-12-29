@@ -1,12 +1,12 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { OAuthCallbackComponent } from './oauth-callback.component';
-import { AuthService, ACCESS_TOKEN_KEY, REFRESH_TOKEN_KEY, LAUNCHER_ENTRY_KEY } from '../shared/auth.service';
+import { AuthService, ACCESS_TOKEN_KEY, REFRESH_TOKEN_KEY, LAUNCHER_ENTRY_KEY, PENDING_2FA_TOKEN_KEY } from '../shared/auth.service';
 import { ActivatedRoute, Router, provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { of, throwError } from 'rxjs';
 
-function makeRoute(params: Record<string, string>) {
-  return { snapshot: { queryParams: params } };
+function makeRoute(params: Record<string, string>, fragment: string | null = null) {
+  return { snapshot: { queryParams: params, fragment } };
 }
 
 describe('OAuthCallbackComponent', () => {
@@ -14,7 +14,7 @@ describe('OAuthCallbackComponent', () => {
   let authSpy: jasmine.SpyObj<AuthService>;
   let router: Router;
 
-  function setup(queryParams: Record<string, string>) {
+  function setup(queryParams: Record<string, string>, fragment: string | null = null) {
     authSpy = jasmine.createSpyObj<AuthService>('AuthService', ['getMe', 'setCurrentUser', 'logout']);
     authSpy.getMe.and.returnValue(of({ id: 1, username: 'ash' } as any));
 
@@ -24,7 +24,7 @@ describe('OAuthCallbackComponent', () => {
         provideRouter([]),
         provideTranslateService(),
         { provide: AuthService, useValue: authSpy },
-        { provide: ActivatedRoute, useValue: makeRoute(queryParams) },
+        { provide: ActivatedRoute, useValue: makeRoute(queryParams, fragment) },
       ],
     });
 
@@ -51,6 +51,15 @@ describe('OAuthCallbackComponent', () => {
     setup({});
     fixture.detectChanges();
     expect(router.navigate).toHaveBeenCalledWith(['/auth/login']);
+  });
+
+  it('sends accounts with second factor to the code screen without a session', () => {
+    setup({}, '2fa=challenge-token');
+    fixture.detectChanges();
+    expect(sessionStorage.getItem(PENDING_2FA_TOKEN_KEY)).toBe('challenge-token');
+    expect(localStorage.getItem(ACCESS_TOKEN_KEY)).toBeNull();
+    expect(router.navigate).toHaveBeenCalledWith(['/auth/2fa'], { replaceUrl: true });
+    sessionStorage.removeItem(PENDING_2FA_TOKEN_KEY);
   });
 
   it('stores tokens and navigates to launcher on success', () => {

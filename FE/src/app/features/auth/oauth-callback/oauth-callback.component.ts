@@ -6,6 +6,7 @@ import {
   ACCESS_TOKEN_KEY,
   AuthService,
   LAUNCHER_ENTRY_KEY,
+  PENDING_2FA_TOKEN_KEY,
   REFRESH_TOKEN_KEY,
 } from '../shared/auth.service';
 
@@ -27,12 +28,20 @@ export class OAuthCallbackComponent implements OnInit {
 
   ngOnInit(): void {
     const params = this.route.snapshot.queryParams;
+    const verificationToken = new URLSearchParams(this.route.snapshot.fragment ?? '').get('2fa');
     const token = params['token'];
     const refreshToken = params['refreshToken'];
     const error = params['error'];
 
     if (error) {
       this.router.navigate(['/auth/login'], { queryParams: { error } });
+      return;
+    }
+
+    if (verificationToken) {
+      // La cuenta tiene segundo factor: falta el código en la pantalla de siempre.
+      sessionStorage.setItem(PENDING_2FA_TOKEN_KEY, verificationToken);
+      void this.router.navigate(['/auth/2fa'], { replaceUrl: true });
       return;
     }
 

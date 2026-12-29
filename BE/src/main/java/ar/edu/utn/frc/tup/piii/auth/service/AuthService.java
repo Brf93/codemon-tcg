@@ -196,6 +196,15 @@ public class AuthService {
         return authTokenService.issueTokens(user, true);
     }
 
+    /** Ingreso con Google o GitHub: si la cuenta tiene el segundo factor activado, todavia falta el codigo. */
+    @Transactional
+    public LoginResponse loginWithProvider(User user, String clientIp, String userAgent, String acceptLanguage) {
+        if (user.isTwoFactorEnabled()) {
+            return LoginResponse.challenge(twoFactorService.initiateChallenge(user, clientIp));
+        }
+        return LoginResponse.tokens(issueTokensAndTrustIp(user, clientIp, userAgent, acceptLanguage));
+    }
+
     @Transactional
     public void trustClientIp(User user, String clientIp) {
         saveTrustedIp(user, clientIp);
