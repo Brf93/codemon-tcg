@@ -5,6 +5,7 @@ import ar.edu.utn.frc.tup.piii.shop.entity.CoinPackage;
 import ar.edu.utn.frc.tup.piii.shop.entity.MpPayment;
 import ar.edu.utn.frc.tup.piii.shop.repository.CoinPackageRepository;
 import ar.edu.utn.frc.tup.piii.shop.repository.MpPaymentRepository;
+import ar.edu.utn.frc.tup.piii.shop.service.MercadoPagoGateway;
 import ar.edu.utn.frc.tup.piii.shop.service.MpPaymentServiceImpl;
 import ar.edu.utn.frc.tup.piii.shop.service.ShopService;
 import org.junit.jupiter.api.Test;
@@ -49,6 +50,9 @@ class MpPaymentServiceTest {
 
     @Mock
     private CodemonMetrics metrics;
+
+    @Mock
+    private MercadoPagoGateway gateway;
 
     @InjectMocks
     private MpPaymentServiceImpl mpPaymentService;

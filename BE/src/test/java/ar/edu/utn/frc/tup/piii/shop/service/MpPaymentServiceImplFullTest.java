@@ -54,12 +54,14 @@ class MpPaymentServiceImplFullTest {
     @Mock
     private CodemonMetrics metrics;
 
+    @Mock
+    private MercadoPagoGateway gateway;
+
     @InjectMocks
     private MpPaymentServiceImpl service;
 
     @BeforeEach
     void setAccessToken() {
-        ReflectionTestUtils.setField(service, "accessToken", "TEST-TOKEN");
         ReflectionTestUtils.setField(service, "sandbox", true);
         ReflectionTestUtils.setField(service, "backUrlBase", "http://localhost:4200");
     }

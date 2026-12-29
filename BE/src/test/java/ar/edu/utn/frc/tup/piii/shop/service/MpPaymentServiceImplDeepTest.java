@@ -32,6 +32,8 @@ class MpPaymentServiceImplDeepTest {
     @Mock private ShopService shopService;
     @Mock private CodemonMetrics metrics;
 
+    @Mock private MercadoPagoGateway gateway;
+
     @InjectMocks private MpPaymentServiceImpl service;
 
     // -- confirmByExternalRef: delegates to handleWebhook when mpPaymentId present --

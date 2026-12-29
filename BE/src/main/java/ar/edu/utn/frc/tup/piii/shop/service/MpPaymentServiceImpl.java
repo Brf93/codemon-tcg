@@ -8,12 +8,9 @@ import ar.edu.utn.frc.tup.piii.shop.entity.MpPayment;
 import ar.edu.utn.frc.tup.piii.shop.repository.CoinPackageRepository;
 import ar.edu.utn.frc.tup.piii.shared.metrics.CodemonMetrics;
 import ar.edu.utn.frc.tup.piii.shop.repository.MpPaymentRepository;
-import com.mercadopago.client.payment.PaymentClient;
 import com.mercadopago.client.preference.PreferenceBackUrlsRequest;
-import com.mercadopago.client.preference.PreferenceClient;
 import com.mercadopago.client.preference.PreferenceItemRequest;
 import com.mercadopago.client.preference.PreferenceRequest;
-import com.mercadopago.core.MPRequestOptions;
 import com.mercadopago.exceptions.MPApiException;
 import com.mercadopago.exceptions.MPException;
 import com.mercadopago.resources.payment.Payment;
@@ -31,10 +28,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.util.List;
 
 @Service
@@ -51,9 +44,7 @@ public class MpPaymentServiceImpl implements MpPaymentService {
     private final MpPaymentRepository mpPaymentRepository;
     private final ShopService shopService;
     private final CodemonMetrics metrics;
-
-    @Value("${codemon.mercadopago.access-token}")
-    private String accessToken;
+    private final MercadoPagoGateway gateway;
 
     @Value("${codemon.mercadopago.sandbox:true}")
     private boolean sandbox;
@@ -87,10 +78,6 @@ public class MpPaymentServiceImpl implements MpPaymentService {
                 .build());
 
         try {
-            MPRequestOptions options = MPRequestOptions.builder()
-                    .accessToken(accessToken)
-                    .build();
-
             PreferenceItemRequest item = PreferenceItemRequest.builder()
                     .title(pkg.getName() + " — " + pkg.getCoins() + " coins")
                     .quantity(1)
@@ -110,8 +97,7 @@ public class MpPaymentServiceImpl implements MpPaymentService {
                     .externalReference(pending.getId().toString())
                     .build();
 
-            PreferenceClient client = new PreferenceClient();
-            Preference preference = client.create(request, options);
+            Preference preference = gateway.createPreference(request);
 
             pending.setMpPreferenceId(preference.getId());
             mpPaymentRepository.save(pending);
@@ -150,12 +136,7 @@ public class MpPaymentServiceImpl implements MpPaymentService {
         }
 
         try {
-            MPRequestOptions options = MPRequestOptions.builder()
-                    .accessToken(accessToken)
-                    .build();
-
-            PaymentClient paymentClient = new PaymentClient();
-            Payment payment = paymentClient.get(mpPaymentId, options);
+            Payment payment = gateway.getPayment(mpPaymentId);
 
             if (payment == null) {
                 log.warn("Webhook received for unknown MP payment id={}", mpPaymentId);
@@ -235,16 +216,9 @@ public class MpPaymentServiceImpl implements MpPaymentService {
         }
 
         try {
-            String url = "https://api.mercadopago.com/v1/payments/search?external_reference=" + localPaymentId;
-            HttpClient httpClient = HttpClient.newHttpClient();
-            HttpRequest req = HttpRequest.newBuilder()
-                    .uri(URI.create(url))
-                    .header("Authorization", "Bearer " + accessToken)
-                    .GET()
-                    .build();
-            HttpResponse<String> response = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
+            String body = gateway.searchPayments(localPaymentId.toString());
 
-            JsonNode root = new ObjectMapper().readTree(response.body());
+            JsonNode root = new ObjectMapper().readTree(body);
             JsonNode results = root.get("results");
 
             if (results == null || results.isEmpty()) {

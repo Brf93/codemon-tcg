@@ -47,6 +47,9 @@ class MpPaymentServiceImplTest {
     @Mock
     private CodemonMetrics metrics;
 
+    @Mock
+    private MercadoPagoGateway gateway;
+
     @InjectMocks
     private MpPaymentServiceImpl service;
 
