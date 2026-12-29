@@ -4,6 +4,7 @@ import ar.edu.utn.frc.tup.piii.game.engine.bot.BotEasyStrategy;
 import ar.edu.utn.frc.tup.piii.game.engine.bot.BotHardStrategy;
 import ar.edu.utn.frc.tup.piii.game.engine.bot.BotMediumStrategy;
 import ar.edu.utn.frc.tup.piii.game.engine.bot.BotStrategyRouter;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyProfileMapper;
 import ar.edu.utn.frc.tup.piii.game.engine.bot.BotTurnService;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.CardHandlerRegistry;
@@ -62,6 +63,8 @@ public class GameEngine {
     public static final int TURN_LIMIT_SECONDS = 120;
     /** Visible hard cap for a player turn. Expiry counts toward auto-concede. */
     public static final int TURN_ACTION_LIMIT_SECONDS = 90;
+    /** How many cards from the top of the deck a Great Ball looks at. */
+    private static final int GREAT_BALL_PEEK = 7;
 
     /**
      * After this many consecutive turn timeouts a player is auto-CONCEDED.
@@ -963,12 +966,13 @@ public class GameEngine {
             dto.getPlayer1().setHand(null);
             dto.getPlayer1().setHandCount(count);
         }
-        // Deck: own deck visible to the owner (needed by Evosoda/Great Ball/Professor's
-        // Letter browser); always hidden for the opponent. Prizes always hidden.
+        // Deck: the owner gets its contents without the draw order (needed by the
+        // Evosoda/Great Ball/Professor's Letter browsers); hidden for the opponent.
+        // Prizes always hidden.
         if (ctx.getBoard() != null && ctx.getPlayer1Id() != null) {
-            if (!ctx.getPlayer1Id().equals(viewerId)) {
-                dto.getPlayer1().setDeck(null);
-            }
+            dto.getPlayer1().setDeck(ctx.getPlayer1Id().equals(viewerId)
+                ? deckContentsFor(ctx, viewerId)
+                : null);
             dto.getPlayer1().setDeckSize(ctx.getBoard().getBoard(ctx.getPlayer1Id()).getDeck().size());
             dto.getPlayer1().setPrizes(null);
             dto.getPlayer1().setPrizesCount(ctx.getBoard().getBoard(ctx.getPlayer1Id()).getPrizes().size());
@@ -981,9 +985,9 @@ public class GameEngine {
             dto.getPlayer2().setHandCount(count);
         }
         if (ctx.getBoard() != null && ctx.getPlayer2Id() != null) {
-            if (!ctx.getPlayer2Id().equals(viewerId)) {
-                dto.getPlayer2().setDeck(null);
-            }
+            dto.getPlayer2().setDeck(ctx.getPlayer2Id().equals(viewerId)
+                ? deckContentsFor(ctx, viewerId)
+                : null);
             dto.getPlayer2().setDeckSize(ctx.getBoard().getBoard(ctx.getPlayer2Id()).getDeck().size());
             dto.getPlayer2().setPrizes(null);
             dto.getPlayer2().setPrizesCount(ctx.getBoard().getBoard(ctx.getPlayer2Id()).getPrizes().size());
@@ -1023,6 +1027,32 @@ public class GameEngine {
         }
 
         return dto;
+    }
+
+    /**
+     * The owner's deck as a new list sorted by card id, so it says which cards are left
+     * but not in which order they will be drawn. While the owner can play a Great Ball,
+     * the cards it looks at (the top ones) come first, also sorted among themselves.
+     */
+    private List<String> deckContentsFor(GameContext ctx, Long ownerId) {
+        PlayerBoard board = ctx.getBoard().getBoard(ownerId);
+        List<String> deck = board.getDeck();
+        int top = canPlayGreatBall(ctx, board, ownerId)
+            ? Math.min(GREAT_BALL_PEEK, deck.size())
+            : 0;
+        List<String> contents = new java.util.ArrayList<>(deck.size());
+        deck.subList(0, top).stream().sorted().forEach(contents::add);
+        deck.subList(top, deck.size()).stream().sorted().forEach(contents::add);
+        return contents;
+    }
+
+    private boolean canPlayGreatBall(GameContext ctx, PlayerBoard board, Long ownerId) {
+        if (!ownerId.equals(ctx.getCurrentTurnPlayerId()) || ctx.getCardLookup() == null) {
+            return false;
+        }
+        return board.getHand().stream()
+            .map(ctx.getCardLookup()::get)
+            .anyMatch(card -> card != null && "Great Ball".equalsIgnoreCase(card.getName()));
     }
 
     private void enrichTurnTimeoutState(GameStateDTO dto, GameContext ctx) {

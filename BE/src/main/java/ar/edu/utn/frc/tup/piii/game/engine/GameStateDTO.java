@@ -152,7 +152,10 @@ public class GameStateDTO {
         private List<String> hand;
         private int handCount;
 
-        /** Always null — deck order is never revealed. Only deckSize is sent. */
+        /**
+         * Null for the opponent. The owner gets the cards left in the deck without the
+         * draw order (see GameEngine#sanitizeForPlayer).
+         */
         private List<String> deck;
         private int deckSize;
 
