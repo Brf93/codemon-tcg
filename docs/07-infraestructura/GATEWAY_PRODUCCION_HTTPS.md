@@ -133,8 +133,8 @@ curl -I http://<dominio>
 ```bash
 curl -I https://<dominio>/
 curl https://<dominio>/actuator/health
-curl -I https://<dominio>/swagger-ui.html
-curl -I https://<dominio>/minio/minio/health/live
+curl -I https://<dominio>/swagger-ui.html   # 404: la documentacion de la API no se publica
+curl -I https://<dominio>/minio/codemon-cards/xy1/small/xy1-1.png
 ```
 
 ### WebSocket
@@ -169,6 +169,7 @@ Produccion queda lista para HTTPS cuando:
 - `docker-compose.prod.yml` expone solo `80` y `443`.
 - `front/nginx.prod.conf` redirige HTTP a HTTPS.
 - `front/nginx.prod.conf` sirve TLS con certificados montados.
-- `/api`, `/ws`, `/minio`, `/actuator`, Swagger y la SPA funcionan por HTTPS.
+- `/api`, `/ws`, las imagenes de `/minio/codemon-cards`, `/actuator/health` y la SPA funcionan por HTTPS.
+- Swagger y `/v3/api-docs` responden 404.
 - Las variables productivas no contienen `localhost`.
 - No hay certificados ni secretos reales versionados.

@@ -26,7 +26,7 @@ Este gateway local **no usa TLS**. Produccion se documenta por separado y debe u
 | `http://localhost:8088/actuator/*` | `http://api:8080/actuator/*` | Health, métricas Spring |
 | `http://localhost:8088/swagger-ui.html` | `http://api:8080/swagger-ui.html` | Swagger UI |
 | `http://localhost:8088/v3/api-docs` | `http://api:8080/v3/api-docs` | OpenAPI JSON |
-| `http://localhost:8088/minio/*` | `http://minio:9000/*` | Imágenes de cartas |
+| `http://localhost:8088/minio/codemon-cards/*` | `http://minio:9000/codemon-cards/*` | Imágenes de cartas (solo GET y HEAD; lo demás bajo `/minio/` da 403 o 404) |
 
 ### Accesos de admin (no pasan por el gateway)
 
@@ -74,8 +74,8 @@ curl -s http://localhost:8088/actuator/health
 # Swagger
 curl -I http://localhost:8088/swagger-ui.html
 
-# MinIO vía gateway
-curl -I http://localhost:8088/minio/minio/health/live
+# MinIO vía gateway (una imagen ya cargada)
+curl -I http://localhost:8088/minio/codemon-cards/xy1/small/xy1-1.png
 
 # Auth de prueba
 curl -X POST http://localhost:8088/api/auth/register \
