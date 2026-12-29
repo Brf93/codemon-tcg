@@ -42,19 +42,21 @@ public class PasswordResetService {
         PasswordReset existing = passwordResetRepository.findByUserId(user.getId()).orElse(null);
         if (existing != null && existing.getLastResendAt() != null &&
                 existing.getLastResendAt().plusSeconds(RESEND_COOLDOWN_SECONDS).isAfter(LocalDateTime.now())) {
-            throw new IllegalStateException("Please wait before requesting another code.");
+            // Misma respuesta que para un correo sin cuenta.
+            return;
         }
-
-        passwordResetRepository.deleteByUserId(user.getId());
 
         String rawCode = String.format("%06d", SECURE_RANDOM.nextInt(1_000_000));
 
-        PasswordReset reset = PasswordReset.builder()
-                .user(user)
-                .codeHash(passwordEncoder.encode(rawCode))
-                .codeExpiresAt(LocalDateTime.now().plusMinutes(CODE_EXPIRY_MINUTES))
-                .lastResendAt(LocalDateTime.now())
-                .build();
+        // Se reutiliza el registro: un codigo nuevo no levanta un bloqueo ni reinicia los intentos.
+        PasswordReset reset = existing != null ? existing : PasswordReset.builder().user(user).build();
+        if (reset.getBlockedUntil() != null && !reset.isBlocked()) {
+            reset.setAttemptsCount(0);
+            reset.setBlockedUntil(null);
+        }
+        reset.setCodeHash(passwordEncoder.encode(rawCode));
+        reset.setCodeExpiresAt(LocalDateTime.now().plusMinutes(CODE_EXPIRY_MINUTES));
+        reset.setLastResendAt(LocalDateTime.now());
         passwordResetRepository.save(reset);
 
         emailService.sendPasswordResetCode(user.getEmail(), user.getUsername(), rawCode);
@@ -65,6 +67,7 @@ public class PasswordResetService {
     public void verifyCode(String email, String rawCode) {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new BadCredentialsException("Invalid reset request"));
+        userRepository.findByIdForUpdate(user.getId());
 
         PasswordReset reset = passwordResetRepository.findByUserId(user.getId())
                 .orElseThrow(() -> new BadCredentialsException("Invalid reset request"));
@@ -96,6 +99,7 @@ public class PasswordResetService {
     public User resetPassword(String email, String rawCode, String newPassword) {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new BadCredentialsException("Invalid reset request"));
+        userRepository.findByIdForUpdate(user.getId());
 
         PasswordReset reset = passwordResetRepository.findByUserId(user.getId())
                 .orElseThrow(() -> new BadCredentialsException("Invalid reset request"));

@@ -21,13 +21,14 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.BadCredentialsException;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 @Slf4j
 @Service
@@ -53,6 +54,8 @@ public class AuthService {
     // Default false (seguro). Los usuarios con 2FA explicito siguen protegidos igual.
     @Value("${codemon.auth.skip-untrusted-ip-2fa:false}")
     private boolean skipUntrustedIp2fa;
+
+    private volatile String placeholderHash;
 
     @Transactional
     public AuthResponse register(RegisterRequest request, String registrationIp, String userAgent, String acceptLanguage) {
@@ -87,12 +90,12 @@ public class AuthService {
 
     @Transactional
     public LoginResponse login(LoginRequest request, String clientIp, String userAgent, String acceptLanguage) {
-        User user = resolveUser(request.usernameOrEmail());
-
-        if (user.getPasswordHash() == null) {
-            throw new BadCredentialsException("This account uses social login. Please sign in with Google or GitHub.");
-        }
-        if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
+        // Cuenta inexistente, sin contrasena o contrasena equivocada: misma respuesta y mismo trabajo.
+        User user = resolveUser(request.usernameOrEmail()).orElse(null);
+        String storedHash = user != null ? user.getPasswordHash() : null;
+        boolean matches = passwordEncoder.matches(request.password(),
+                storedHash != null ? storedHash : placeholderHash());
+        if (storedHash == null || !matches) {
             throw new BadCredentialsException("Invalid credentials");
         }
         if (!user.isEmailVerified()) {
@@ -155,13 +158,17 @@ public class AuthService {
         }
     }
 
-    private User resolveUser(String usernameOrEmail) {
-        if (usernameOrEmail.contains("@")) {
-            return userRepository.findByEmail(usernameOrEmail)
-                    .orElseThrow(() -> new UsernameNotFoundException("User not found: " + usernameOrEmail));
+    private Optional<User> resolveUser(String usernameOrEmail) {
+        return usernameOrEmail.contains("@")
+                ? userRepository.findByEmail(usernameOrEmail)
+                : userRepository.findByUsername(usernameOrEmail);
+    }
+
+    private String placeholderHash() {
+        if (placeholderHash == null) {
+            placeholderHash = passwordEncoder.encode(UUID.randomUUID().toString());
         }
-        return userRepository.findByUsername(usernameOrEmail)
-                .orElseThrow(() -> new UsernameNotFoundException("User not found: " + usernameOrEmail));
+        return placeholderHash;
     }
 
     // El mismo noRollbackFor que TwoFactorService: el intento fallido tiene que quedar contado.

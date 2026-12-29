@@ -188,7 +188,7 @@ class EmailVerificationServiceTest {
     // --- resendCode ---
 
     @Test
-    void resendCode_validUser_resetsAndSendsNewCode() {
+    void resendCode_validUser_sendsNewCodeKeepingBlock() {
         // Given
         User user = buildUser();
         user.setEmailVerified(false);
@@ -203,8 +203,8 @@ class EmailVerificationServiceTest {
         emailVerificationService.resendCode("ash@test.com");
 
         // Then
-        assertThat(ev.getAttemptsCount()).isZero();
-        assertThat(ev.getBlockedUntil()).isNull();
+        assertThat(ev.getAttemptsCount()).isEqualTo(3);
+        assertThat(ev.getBlockedUntil()).isNotNull();
         assertThat(ev.getCodeHash()).isEqualTo("new-hashed-code");
         verify(emailVerificationRepository).save(ev);
         verify(emailService).sendVerificationCode(eq("ash@test.com"), anyString());
@@ -253,7 +253,7 @@ class EmailVerificationServiceTest {
     }
 
     @Test
-    void resendCode_withinCooldown_throwsIllegalState() {
+    void resendCode_withinCooldown_sendsNothing() {
         // Given
         User user = buildUser();
         user.setEmailVerified(false);
@@ -263,8 +263,8 @@ class EmailVerificationServiceTest {
         when(emailVerificationRepository.findByUserId(1L)).thenReturn(Optional.of(ev));
 
         // When / Then
-        assertThatThrownBy(() -> emailVerificationService.resendCode("ash@test.com"))
-                .isInstanceOf(IllegalStateException.class);
+        emailVerificationService.resendCode("ash@test.com");
+        verify(emailService, never()).sendVerificationCode(anyString(), anyString());
     }
 
     // --- helpers ---

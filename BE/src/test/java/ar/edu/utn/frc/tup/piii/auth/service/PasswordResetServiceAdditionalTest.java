@@ -166,7 +166,7 @@ class PasswordResetServiceAdditionalTest {
         assertThatCode(() -> service.initiateReset("ash@test.com"))
                 .doesNotThrowAnyException();
 
-        verify(passwordResetRepository).deleteByUserId(1L);
+        verify(passwordResetRepository).save(existing);
         verify(emailService).sendPasswordResetCode(anyString(), anyString(), anyString());
     }
 

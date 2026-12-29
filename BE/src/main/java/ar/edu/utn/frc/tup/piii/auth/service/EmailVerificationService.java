@@ -53,6 +53,8 @@ public class EmailVerificationService {
     public User verifyCode(String email, String rawCode) {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new BadCredentialsException("Invalid verification request"));
+        // Ordena los pedidos simultaneos de una cuenta: cada intento queda contado.
+        userRepository.findByIdForUpdate(user.getId());
 
         EmailVerification ev = emailVerificationRepository.findByUserId(user.getId())
                 .orElseThrow(() -> new BadCredentialsException("Invalid verification request"));
@@ -100,14 +102,18 @@ public class EmailVerificationService {
 
         if (ev.getLastResendAt() != null &&
                 ev.getLastResendAt().plusSeconds(RESEND_COOLDOWN_SECONDS).isAfter(LocalDateTime.now())) {
-            throw new IllegalStateException("Please wait before requesting another code.");
+            // Misma respuesta que para un correo sin cuenta.
+            return;
         }
 
         String rawCode = String.format("%06d", SECURE_RANDOM.nextInt(1_000_000));
         ev.setCodeHash(passwordEncoder.encode(rawCode));
         ev.setCodeExpiresAt(LocalDateTime.now().plusMinutes(CODE_EXPIRY_MINUTES));
-        ev.setAttemptsCount(0);
-        ev.setBlockedUntil(null);
+        // Un codigo nuevo no levanta un bloqueo ni reinicia los intentos.
+        if (ev.getBlockedUntil() != null && !ev.isBlocked()) {
+            ev.setAttemptsCount(0);
+            ev.setBlockedUntil(null);
+        }
         ev.setLastResendAt(LocalDateTime.now());
         emailVerificationRepository.save(ev);
 

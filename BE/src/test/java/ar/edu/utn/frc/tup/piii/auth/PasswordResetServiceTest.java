@@ -71,7 +71,7 @@ class PasswordResetServiceTest {
     }
 
     @Test
-    void initiateReset_withRecentResend_throwsIllegalState() {
+    void initiateReset_withRecentResend_sendsNothing() {
         User user = buildUser(1L, "ash", "ash@test.com");
         PasswordReset existing = PasswordReset.builder()
                 .user(user)
@@ -83,9 +83,8 @@ class PasswordResetServiceTest {
         when(userRepository.findByEmail("ash@test.com")).thenReturn(Optional.of(user));
         when(passwordResetRepository.findByUserId(1L)).thenReturn(Optional.of(existing));
 
-        assertThatThrownBy(() -> passwordResetService.initiateReset("ash@test.com"))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Please wait");
+        passwordResetService.initiateReset("ash@test.com");
+        verify(passwordResetRepository, never()).save(any());
     }
 
     // ── resetPassword ────────────────────────────────────────────────────────

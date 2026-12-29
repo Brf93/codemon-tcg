@@ -176,4 +176,34 @@ class JwtAuthenticationFilterTest {
         verify(filterChain).doFilter(request, response);
         assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
     }
+
+    // ── Correo sin verificar ─────────────────────────────────────────────
+
+    @Test
+    void unverifiedUser_canOnlyQueryItsOwnAccountAndUseOpenPaths() throws ServletException, IOException {
+        User user = User.builder().id(7L).username("new").email("new@pokemon.com")
+                .emailVerified(false).build();
+        when(jwtTokenProvider.validateToken("new.token")).thenReturn(true);
+        when(jwtTokenProvider.extractJti("new.token")).thenReturn("jti-new");
+        when(jwtTokenProvider.extractUserId("new.token")).thenReturn(7L);
+        when(userRepository.findById(7L)).thenReturn(Optional.of(user));
+
+        assertThat(run("GET", "/api/users/me")).isEqualTo("authenticated");
+        assertThat(run("GET", "/api/cards/xy1-1")).isEqualTo("anonymous");
+        assertThat(run("POST", "/api/auth/logout")).isEqualTo("anonymous");
+        assertThat(run("GET", "/api/users/me/profile")).isEqualTo("403");
+        assertThat(run("PATCH", "/api/users/me/avatar")).isEqualTo("403");
+        assertThat(run("POST", "/api/games")).isEqualTo("403");
+    }
+
+    private String run(String method, String uri) throws ServletException, IOException {
+        SecurityContextHolder.clearContext();
+        var req = new org.springframework.mock.web.MockHttpServletRequest(method, uri);
+        req.addHeader("Authorization", "Bearer new.token");
+        var res = new org.springframework.mock.web.MockHttpServletResponse();
+        var chain = new org.springframework.mock.web.MockFilterChain();
+        filter.doFilter(req, res, chain);
+        if (chain.getRequest() == null) return String.valueOf(res.getStatus());
+        return SecurityContextHolder.getContext().getAuthentication() == null ? "anonymous" : "authenticated";
+    }
 }

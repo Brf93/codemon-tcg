@@ -19,7 +19,6 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.authentication.BadCredentialsException;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -71,7 +70,7 @@ class AuthServiceAdditionalTest {
         assertThatThrownBy(() -> authService.login(
                 new LoginRequest("ash@test.com", "pass", false), "1.2.3.4", "UA", "en"))
                 .isInstanceOf(BadCredentialsException.class)
-                .hasMessageContaining("social login");
+                .hasMessage("Invalid credentials");
     }
 
     // -- login: email not verified --
@@ -235,23 +234,25 @@ class AuthServiceAdditionalTest {
     // -- resolveUser: usuario no encontrado (email) --
 
     @Test
-    void login_userNotFoundByEmail_throwsUsernameNotFound() {
+    void login_userNotFoundByEmail_throwsBadCredentials() {
         when(userRepository.findByEmail("ghost@test.com")).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> authService.login(
                 new LoginRequest("ghost@test.com", "pass", false), "1.2.3.4", "UA", "en"))
-                .isInstanceOf(UsernameNotFoundException.class);
+                .isInstanceOf(BadCredentialsException.class)
+                .hasMessage("Invalid credentials");
     }
 
     // -- resolveUser: usuario no encontrado (username) --
 
     @Test
-    void login_userNotFoundByUsername_throwsUsernameNotFound() {
+    void login_userNotFoundByUsername_throwsBadCredentials() {
         when(userRepository.findByUsername("ghost")).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> authService.login(
                 new LoginRequest("ghost", "pass", false), "1.2.3.4", "UA", "en"))
-                .isInstanceOf(UsernameNotFoundException.class);
+                .isInstanceOf(BadCredentialsException.class)
+                .hasMessage("Invalid credentials");
     }
 
     // -- login con skipUntrustedIp2fa=true: IP nueva pero bypass activo --
