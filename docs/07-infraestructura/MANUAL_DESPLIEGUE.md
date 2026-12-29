@@ -57,8 +57,10 @@ git clone <repo-url> codemon && cd codemon
 
 # 2. Crear el archivo de entorno de producción a partir de la plantilla
 cp .env.example .env.server
-# Editar .env.server: completar JWT_SECRET (>=32 chars), credenciales de DB,
-# MinIO, EMAIL_* y MP_ACCESS_TOKEN con los valores reales de producción.
+# Editar .env.server: completar EMAIL_* y MP_ACCESS_TOKEN, y definir valores
+# propios (no los de la plantilla) para JWT_SECRET, DB_PASSWORD, MINIO_PASSWORD y
+# GRAFANA_PASSWORD. Para cada uno sirve la salida de: openssl rand -hex 32
+# Sin eso el stack no arranca (ver abajo).
 
 # 3. Levantar el stack productivo (base + overlay de servidor)
 docker compose \

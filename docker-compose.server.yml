@@ -16,11 +16,29 @@
 #   - api: conecta a los servicios de esta red (postgres:5432, redis:6379,
 #     minio:9000) en vez de host.docker.internal
 #   - exporters: conectan a postgres/redis de esta red
+#   - DB_PASSWORD, MINIO_PASSWORD y GRAFANA_PASSWORD obligatorias y propias
+#     (check_credentials corta el arranque si son las de ejemplo)
+#   - api: documentación de la API y detalle de salud cerrados al público
 #
 # El postgres/redis/minio de ~/codemon/ (compañeros) NO se toca.
 # ═══════════════════════════════════════════════════════════════════
 
 services:
+
+  # ─────────────────────────────────────────
+  # Sin credenciales por defecto en el servidor
+  # ─────────────────────────────────────────
+  check_credentials:
+    image: postgres:16-alpine
+    entrypoint: ["sh", "/check-server-credentials.sh"]
+    environment:
+      DB_PASSWORD: ${DB_PASSWORD:?definir DB_PASSWORD en .env.server}
+      MINIO_PASSWORD: ${MINIO_PASSWORD:?definir MINIO_PASSWORD en .env.server}
+      GRAFANA_PASSWORD: ${GRAFANA_PASSWORD:?definir GRAFANA_PASSWORD en .env.server}
+    volumes:
+      - ./infra/check-server-credentials.sh:/check-server-credentials.sh:ro
+    restart: "no"
+    network_mode: none
 
   # ─────────────────────────────────────────
   # Override del API: conectar a servicios
@@ -34,7 +52,14 @@ services:
       REDIS_PORT: "6379"
       MINIO_HOST: minio
       MINIO_PORT: "9000"
+      DB_PASSWORD: ${DB_PASSWORD:?definir DB_PASSWORD en .env.server}
+      MINIO_PASSWORD: ${MINIO_PASSWORD:?definir MINIO_PASSWORD en .env.server}
+      SPRINGDOC_API_DOCS_ENABLED: "false"
+      SPRINGDOC_SWAGGER_UI_ENABLED: "false"
+      MANAGEMENT_ENDPOINT_HEALTH_SHOW_DETAILS: never
     depends_on:
+      check_credentials:
+        condition: service_completed_successfully
       postgres:
         condition: service_healthy
       redis:
@@ -56,8 +81,18 @@ services:
   # infra de esta red, no host.docker.internal
   # ─────────────────────────────────────────
   postgres_exporter:
+    depends_on:
+      check_credentials:
+        condition: service_completed_successfully
     environment:
-      DATA_SOURCE_NAME: "postgresql://${DB_USER:-codemon_user}:${DB_PASSWORD:-codemon_pass}@postgres:5432/${DB_NAME:-codemon_db}?sslmode=disable"
+      DATA_SOURCE_NAME: "postgresql://${DB_USER:-codemon_user}:${DB_PASSWORD:?definir DB_PASSWORD en .env.server}@postgres:5432/${DB_NAME:-codemon_db}?sslmode=disable"
+
+  grafana:
+    depends_on:
+      check_credentials:
+        condition: service_completed_successfully
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?definir GRAFANA_PASSWORD en .env.server}
 
   redis_exporter:
     environment:
@@ -75,8 +110,11 @@ services:
     environment:
       POSTGRES_DB: ${DB_NAME:-codemon_db}
       POSTGRES_USER: ${DB_USER:-codemon_user}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-codemon_pass}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?definir DB_PASSWORD en .env.server}
     # No expuesto al host — solo accesible desde la red Docker de este stack
+    depends_on:
+      check_credentials:
+        condition: service_completed_successfully
     volumes:
       - postgres_prod_data:/var/lib/postgresql/data
     healthcheck:
@@ -123,8 +161,11 @@ services:
     command: server /data --console-address ":9001"
     environment:
       MINIO_ROOT_USER: ${MINIO_USER:-codemon}
-      MINIO_ROOT_PASSWORD: ${MINIO_PASSWORD:-codemon123}
+      MINIO_ROOT_PASSWORD: ${MINIO_PASSWORD:?definir MINIO_PASSWORD en .env.server}
     # No expuesto al host — imágenes accesibles vía nginx en /minio/*
+    depends_on:
+      check_credentials:
+        condition: service_completed_successfully
     volumes:
       - minio_prod_data:/data
     healthcheck:
@@ -141,9 +182,11 @@ services:
     depends_on:
       minio:
         condition: service_healthy
+      check_credentials:
+        condition: service_completed_successfully
     entrypoint: >
       /bin/sh -c "
-      /usr/bin/mc alias set local http://minio:9000 ${MINIO_USER:-codemon} ${MINIO_PASSWORD:-codemon123};
+      /usr/bin/mc alias set local http://minio:9000 ${MINIO_USER:-codemon} ${MINIO_PASSWORD:?definir MINIO_PASSWORD en .env.server};
       /usr/bin/mc mb --ignore-existing local/codemon-cards;
       /usr/bin/mc anonymous set download local/codemon-cards;
       echo 'Buckets listos.';
