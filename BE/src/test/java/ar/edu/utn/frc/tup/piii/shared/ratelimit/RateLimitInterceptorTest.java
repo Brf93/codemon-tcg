@@ -7,6 +7,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.web.servlet.HandlerMapping;
 
 import java.io.PrintWriter;
 import java.io.StringWriter;
@@ -31,7 +32,7 @@ class RateLimitInterceptorTest {
         RateLimitInterceptor interceptor = new RateLimitInterceptor(rateLimitService);
         HttpServletRequest request = mock(HttpServletRequest.class);
         HttpServletResponse response = mock(HttpServletResponse.class);
-        when(request.getRequestURI()).thenReturn("/api/some-other-path");
+        when(request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE)).thenReturn("/api/some-other-path");
 
         boolean result = interceptor.preHandle(request, response, new Object());
 
@@ -44,7 +45,7 @@ class RateLimitInterceptorTest {
         RateLimitInterceptor interceptor = new RateLimitInterceptor(rateLimitService);
         HttpServletRequest request = mock(HttpServletRequest.class);
         HttpServletResponse response = mock(HttpServletResponse.class);
-        when(request.getRequestURI()).thenReturn("/api/auth/login");
+        when(request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE)).thenReturn("/api/auth/login");
         when(request.getRemoteAddr()).thenReturn("1.2.3.4");
         when(rateLimitService.isAllowed("login", "1.2.3.4", 10, 60)).thenReturn(true);
 
@@ -60,7 +61,7 @@ class RateLimitInterceptorTest {
         HttpServletResponse response = mock(HttpServletResponse.class);
         StringWriter sw = new StringWriter();
         PrintWriter pw = new PrintWriter(sw);
-        when(request.getRequestURI()).thenReturn("/api/auth/login");
+        when(request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE)).thenReturn("/api/auth/login");
         when(request.getRemoteAddr()).thenReturn("5.6.7.8");
         when(rateLimitService.isAllowed("login", "5.6.7.8", 10, 60)).thenReturn(false);
         when(response.getWriter()).thenReturn(pw);
@@ -75,6 +76,7 @@ class RateLimitInterceptorTest {
     void preHandle_ignores_client_supplied_forwarded_headers() throws Exception {
         RateLimitInterceptor interceptor = new RateLimitInterceptor(rateLimitService);
         MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/auth/register");
+        request.setAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE, "/api/auth/register");
         request.setRemoteAddr("9.8.7.6");
         request.addHeader("X-Forwarded-For", "10.0.0.1, 10.0.0.2");
         request.addHeader("X-Real-IP", "10.0.0.3");

@@ -15,10 +15,7 @@ public class WebMvcConfig implements WebMvcConfigurer {
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(rateLimitInterceptor)
-                .addPathPatterns(
-                    "/api/auth/login",
-                    "/api/auth/register",
-                    "/api/payments/create"
-                );
+                // El interceptor decide que rutas tienen limite.
+                .addPathPatterns("/api/**");
     }
 }
