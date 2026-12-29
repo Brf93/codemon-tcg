@@ -23,14 +23,24 @@ import org.springframework.transaction.event.TransactionalEventListener;
 @RequiredArgsConstructor
 public class GameLogEventListener {
 
+    /** El estado completo ya queda en game_state_snapshots: no se repite en el registro. */
+    private static final String STATE_SYNC = "STATE_SYNC";
+
     private final GameEventLogRepository gameEventLogRepository;
     private final ObjectMapper objectMapper;
 
+    /**
+     * Al crear la partida espera a que se confirme la transaccion. Las jugadas no abren una:
+     * con fallbackExecution el evento se guarda enseguida.
+     */
     @Async
-    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void onGameEvent(GameEventApplicationEvent applicationEvent) {
         GameEvent event = applicationEvent.getGameEvent();
+        if (STATE_SYNC.equals(event.getEventType())) {
+            return;
+        }
         try {
             String payloadJson = objectMapper.writeValueAsString(event.getPayload());
             GameEventLog logEntry = GameEventLog.builder()
