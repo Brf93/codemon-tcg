@@ -104,6 +104,7 @@ class WebSocketBrokerSecurityTest {
         UserRepository userRepository() {
             UserRepository users = mock(UserRepository.class);
             User user = mock(User.class);
+            when(user.isEnabled()).thenReturn(true);
             when(users.findById(PLAYER)).thenReturn(Optional.of(user));
             when(users.findById(OUTSIDER)).thenReturn(Optional.of(user));
             return users;

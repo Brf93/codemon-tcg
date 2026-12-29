@@ -153,6 +153,9 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
         Long userId = jwtTokenProvider.extractUserId(token);
         User user = userRepository.findById(userId)
             .orElseThrow(() -> new MessagingException("STOMP user not found"));
+        if (!user.isEnabled()) {
+            throw new MessagingException("Email not verified");
+        }
         Authentication authentication = new UsernamePasswordAuthenticationToken(
             user, null, user.getAuthorities());
         UserIdPrincipal principal = new UserIdPrincipal(userId.toString(), authentication);

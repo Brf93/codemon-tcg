@@ -32,9 +32,12 @@ request; las rutas públicas se definen en `SecurityConfig` (`/api/auth/**`,
 Flujo (`AuthService.login`):
 
 1. Resuelve el usuario por **email** (si contiene `@`) o **username**.
-2. Si la cuenta es solo social (sin `passwordHash`) → error pidiendo login con Google/GitHub.
-3. Valida la contraseña con BCrypt. Credenciales inválidas → `400/401`.
-4. Exige **email verificado** (`EmailNotVerifiedException` si no).
+2. Valida la contraseña con BCrypt.
+3. Cuenta inexistente, cuenta solo social (sin `passwordHash`) o contraseña equivocada → la misma
+   respuesta: `Invalid credentials`.
+4. Exige **email verificado** (`EmailNotVerifiedException` si no). Hasta verificarlo, la cuenta solo
+   puede verificarse, salir, consultar `GET /api/users/me` y usar las rutas públicas
+   (`JwtAuthenticationFilter`); tampoco abre el canal WebSocket.
 5. Evalúa si requiere segundo factor (ver §4).
 6. Si no requiere 2FA: marca la IP como confiable, registra el evento de login,
    **desplaza sesiones previas** (§5) y emite tokens.
@@ -87,6 +90,10 @@ Verificación: `POST /api/auth/2fa/verify` con `{ token, code }` →
 `AuthService.verify2FA` valida el código, confía la IP, registra el evento,
 desplaza sesiones previas y emite tokens.
 
+El código vale 5 minutos, sirve una sola vez y queda atado a la IP que pasó la contraseña. Al quinto
+intento fallido se bloquea 15 minutos; volver a iniciar sesión conserva los intentos. La sesión respeta
+lo elegido en «Recordarme».
+
 ---
 
 ## 5. Sesión única (no dos sesiones a la vez)
@@ -120,7 +127,8 @@ redirige a `/auth/login?reason=session_displaced`.
 - Revoca el refresh token (marca `revokedAt`).
 - Si el access token sigue vigente, lo **blacklistea por su `jti`** durante el
   tiempo restante de vida (`JwtBlacklistService`, respaldado en Redis), evitando
-  su reutilización hasta que expire naturalmente.
+  su reutilización hasta que expire naturalmente. También anula los access token anteriores
+  de esa sesión, reemplazados por una renovación.
 
 ---
 
@@ -132,11 +140,18 @@ Configurado en `application.yml` (`spring.security.oauth2.client.registration`):
 
 Flujo (`OAuth2SuccessHandler`):
 1. El usuario se autentica con el proveedor.
-2. Al volver, el handler emite tokens (`issueTokensAndTrustIp`) y confía la IP.
-3. Redirige al frontend: `{frontendUrl}/auth/callback?token=<accessToken>`.
+2. Si la cuenta tiene el segundo factor activado, redirige a
+   `{frontendUrl}/auth/callback#2fa=<token>` y falta el código.
+3. Si no, emite tokens, confía la IP y redirige a
+   `{frontendUrl}/auth/callback#token=<accessToken>&refreshToken=<refreshToken>`. Van en el
+   fragmento, que el navegador no envía al servidor, y la pantalla los quita de la dirección.
+
+Una cuenta existente se vincula solo si el proveedor confirma el correo (`email_verified`). GitHub no
+envía ese dato: permite crear una cuenta nueva, no vincular una existente. Si la cuenta local nunca
+había verificado el correo, se descartan su contraseña, sesiones e IP de confianza.
 
 Las cuentas creadas por login social no tienen `passwordHash`; por eso el login con
-contraseña las rechaza pidiendo usar el proveedor social.
+contraseña las rechaza con `Invalid credentials`.
 
 ---
 
@@ -145,10 +160,16 @@ contraseña las rechaza pidiendo usar el proveedor social.
 | Acción | Endpoint | Servicio |
 |---|---|---|
 | Verificar email | `POST /api/auth/verify-email` | `EmailVerificationService` |
-| Reenviar verificación | `POST /api/auth/resend-verification` | `EmailVerificationService` |
-| Solicitar/confirmar reset de contraseña | `/api/auth/password-reset*` | `PasswordResetService` |
+| Reenviar verificación | `POST /api/auth/resend-code` | `EmailVerificationService` |
+| Solicitar, comprobar y usar el código de recuperación | `POST /api/auth/forgot-password`, `/verify-reset-code` y `/reset-password` | `PasswordResetService` |
 
 El email se envía vía `EmailService` (SMTP configurado con `EMAIL_*`).
+
+Pedir otro código no levanta un bloqueo ni reinicia los intentos, y responde igual exista o no la
+cuenta. Restablecer la contraseña cierra todas las sesiones y borra las IP de confianza.
+
+`RateLimitInterceptor` limita por IP los pedidos de ingreso, registro, códigos, recuperación y
+creación de pagos. Al superarlo responde `429`.
 
 ---
 

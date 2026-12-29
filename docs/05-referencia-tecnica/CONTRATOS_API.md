@@ -925,10 +925,12 @@ GET /oauth2/authorization/github   → redirige a GitHub
 
 Tras la autenticación exitosa, Spring redirige a:
 ```
-GET /oauth2/callback?token=<accessToken>&refreshToken=<refreshToken>
+GET /auth/callback#token=<accessToken>&refreshToken=<refreshToken>
 ```
 
-El frontend captura los tokens de los query params y los guarda en localStorage.
+Si la cuenta tiene el segundo factor activado, llega a `/auth/callback#2fa=<token>` y falta el código.
+
+El frontend captura los tokens del fragmento, los quita de la dirección y los guarda en localStorage.
 
 ---
 

@@ -522,8 +522,8 @@ loginWithGithub(): void {
   window.location.href = `${environment.apiUrl}/oauth2/authorization/github`;
 }
 
-// En la ruta de callback: capturar tokens de los query params
-// /oauth2/callback?token=xxx&refreshToken=yyy
+// En la ruta de callback: capturar tokens del fragmento
+// /auth/callback#token=xxx&refreshToken=yyy
 ```
 
 ---

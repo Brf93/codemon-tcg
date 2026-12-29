@@ -10,6 +10,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.DynamicUpdate;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -18,7 +19,9 @@ import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 
+// Solo se escriben las columnas que cambiaron: editar el perfil no pisa el saldo de una compra simultanea.
 @Entity
+@DynamicUpdate
 @Table(name = "users")
 @Data
 @Builder

@@ -69,7 +69,9 @@ class WebSocketSecurityInterceptorTest {
 
         when(jwt.validateToken("ok")).thenReturn(true);
         when(jwt.extractUserId("ok")).thenReturn(PLAYER);
-        when(users.findById(PLAYER)).thenReturn(Optional.of(mock(User.class)));
+        User player = mock(User.class);
+        when(player.isEnabled()).thenReturn(true);
+        when(users.findById(PLAYER)).thenReturn(Optional.of(player));
 
         when(games.findById(1L)).thenReturn(Optional.of(
             Game.builder().player1Id(PLAYER).player2Id(8L).build()));
@@ -100,6 +102,13 @@ class WebSocketSecurityInterceptorTest {
     @EnumSource(value = StompCommand.class, names = {"CONNECT", "STOMP"})
     void connectionWithoutTokenIsRejected(StompCommand command) {
         assertThatThrownBy(() -> send(command, null, null, null)).isInstanceOf(MessagingException.class);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = StompCommand.class, names = {"CONNECT", "STOMP"})
+    void accountWithoutVerifiedEmailIsRejected(StompCommand command) {
+        when(users.findById(PLAYER)).thenReturn(Optional.of(User.builder().id(PLAYER).emailVerified(false).build()));
+        assertThatThrownBy(() -> send(command, null, "ok", null)).isInstanceOf(MessagingException.class);
     }
 
     @Test

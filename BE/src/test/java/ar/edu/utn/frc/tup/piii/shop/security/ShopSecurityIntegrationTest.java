@@ -46,6 +46,9 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
 import javax.crypto.Mac;
@@ -100,6 +103,7 @@ class ShopSecurityIntegrationTest {
     @Autowired private MpPaymentRepository mpPaymentRepository;
     @Autowired private CoinPackageRepository coinPackageRepository;
     @Autowired private JdbcTemplate jdbc;
+    @Autowired private PlatformTransactionManager transactionManager;
 
     @SpyBean private UserRepository userRepository;
     @MockBean private MercadoPagoGateway gateway;
@@ -184,6 +188,24 @@ class ShopSecurityIntegrationTest {
 
         assertThat(errors).isEmpty();
         assertThat(balance()).isEqualTo(150);
+    }
+
+    @Test
+    void profileChangeDuringAPurchase_keepsTheBalance() {
+        TransactionTemplate profileChange = new TransactionTemplate(transactionManager);
+        TransactionTemplate purchase = new TransactionTemplate(transactionManager);
+        purchase.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+
+        profileChange.executeWithoutResult(tx -> {
+            User loaded = userRepository.findById(user.getId()).orElseThrow();
+            purchase.executeWithoutResult(inner -> shopService.openPacks(1L, user.getId(), 1));
+            loaded.setAvatarUrl("nuevo-avatar");
+            userRepository.save(loaded);
+        });
+
+        assertThat(balance()).isZero();
+        assertThat(jdbc.queryForObject("select avatar_url from users where id = ?", String.class, user.getId()))
+                .isEqualTo("nuevo-avatar");
     }
 
     @Test
