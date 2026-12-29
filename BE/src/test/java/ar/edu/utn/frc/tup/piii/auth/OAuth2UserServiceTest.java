@@ -147,6 +147,7 @@ class OAuth2UserServiceTest {
         Map<String, Object> attrs = new HashMap<>();
         attrs.put("sub", sub);
         attrs.put("email", email);
+        attrs.put("email_verified", true);
         attrs.put("name", name);
         return attrs;
     }

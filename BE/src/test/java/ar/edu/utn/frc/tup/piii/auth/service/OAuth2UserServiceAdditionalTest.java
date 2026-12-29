@@ -106,6 +106,7 @@ class OAuth2UserServiceAdditionalTest {
         Map<String, Object> attrs = new HashMap<>();
         attrs.put("sub", "google-new");
         attrs.put("email", "trainer42@gmail.com");
+        attrs.put("email_verified", true);
         // no "name" attribute
         mockSuperLoadUser(spyService, attrs, "sub");
 
@@ -131,6 +132,7 @@ class OAuth2UserServiceAdditionalTest {
         Map<String, Object> attrs = new HashMap<>();
         attrs.put("sub", "google-short");
         attrs.put("email", "ab@gmail.com");
+        attrs.put("email_verified", true);
         attrs.put("name", "A!"); // sanitized to "a" which is < 3 chars
         mockSuperLoadUser(spyService, attrs, "sub");
 
@@ -156,6 +158,7 @@ class OAuth2UserServiceAdditionalTest {
         Map<String, Object> attrs = new HashMap<>();
         attrs.put("sub", "google-collision");
         attrs.put("email", "brock@gmail.com");
+        attrs.put("email_verified", true);
         attrs.put("name", "Brock");
         mockSuperLoadUser(spyService, attrs, "sub");
 
@@ -186,6 +189,7 @@ class OAuth2UserServiceAdditionalTest {
         Map<String, Object> attrs = new HashMap<>();
         attrs.put("sub", "google-deck-fail");
         attrs.put("email", "deckfail@gmail.com");
+        attrs.put("email_verified", true);
         attrs.put("name", "DeckFail");
         mockSuperLoadUser(spyService, attrs, "sub");
 

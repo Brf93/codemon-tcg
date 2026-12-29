@@ -3,6 +3,8 @@ package ar.edu.utn.frc.tup.piii.auth.service;
 import ar.edu.utn.frc.tup.piii.auth.DefaultAvatars;
 import ar.edu.utn.frc.tup.piii.auth.entity.User;
 import ar.edu.utn.frc.tup.piii.auth.entity.UserOAuthAccount;
+import ar.edu.utn.frc.tup.piii.auth.repository.EmailVerificationRepository;
+import ar.edu.utn.frc.tup.piii.auth.repository.PasswordResetRepository;
 import ar.edu.utn.frc.tup.piii.auth.repository.UserOAuthAccountRepository;
 import ar.edu.utn.frc.tup.piii.auth.repository.UserRepository;
 import ar.edu.utn.frc.tup.piii.decks.service.DeckService;
@@ -20,6 +22,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Map;
+import java.util.Optional;
 import java.util.Random;
 
 @Slf4j
@@ -33,6 +36,9 @@ public class OAuth2UserService extends DefaultOAuth2UserService {
     private final UserRepository userRepository;
     private final UserOAuthAccountRepository oAuthAccountRepository;
     private final DeckService deckService;
+    private final EmailVerificationRepository emailVerificationRepository;
+    private final PasswordResetRepository passwordResetRepository;
+    private final AccountSessionService accountSessionService;
     private final OidcUserService oidcUserService = new OidcUserService();
 
     public OAuth2User fetchFromProvider(OAuth2UserRequest request) {
@@ -93,12 +99,38 @@ public class OAuth2UserService extends DefaultOAuth2UserService {
 
     private User linkOrCreateUser(String provider, String providerId,
                                    String email, Map<String, Object> attributes) {
-        return userRepository.findByEmail(email)
-                .map(existing -> linkAccount(existing, provider, providerId))
+        boolean verified = isEmailVerifiedByProvider(attributes);
+        Optional<User> existing = userRepository.findByEmail(email);
+        // Unir cuentas exige que el proveedor confirme el correo; Google ademas, para crear una.
+        if (!verified && (existing.isPresent() || PROVIDER_GOOGLE.equals(provider))) {
+            throw new OAuth2AuthenticationException(new OAuth2Error("email_not_verified"), "Email not verified");
+        }
+        return existing
+                .map(user -> linkAccount(user, provider, providerId))
                 .orElseGet(() -> createUser(provider, providerId, email, attributes));
     }
 
+    private boolean isEmailVerifiedByProvider(Map<String, Object> attributes) {
+        return Boolean.parseBoolean(String.valueOf(attributes.get("email_verified")));
+    }
+
+    /**
+     * La cuenta local nunca confirmo el correo: pasa a ser de quien lo acaba de demostrar, sin la
+     * contrasena, las sesiones ni los codigos anteriores.
+     */
+    private void claimUnverifiedAccount(User user) {
+        accountSessionService.closeAll(user);
+        emailVerificationRepository.deleteByUserId(user.getId());
+        passwordResetRepository.deleteByUserId(user.getId());
+        user.setPasswordHash(null);
+        user.setEmailVerified(true);
+        userRepository.save(user);
+    }
+
     private User linkAccount(User existing, String provider, String providerId) {
+        if (!existing.isEmailVerified()) {
+            claimUnverifiedAccount(existing);
+        }
         UserOAuthAccount account = UserOAuthAccount.builder()
                 .user(existing)
                 .provider(provider)
