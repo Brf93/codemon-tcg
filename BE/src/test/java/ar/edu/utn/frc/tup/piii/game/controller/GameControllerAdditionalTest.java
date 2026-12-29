@@ -75,6 +75,20 @@ class GameControllerAdditionalTest {
         assertThat(result).isSameAs(expected);
     }
 
+    @Test
+    void createGame_rejectsMatchesAgainstAnotherPlayer() {
+        User user = new User();
+        user.setId(10L);
+        for (String matchType : List.of("QUEUE", "ROOM")) {
+            CreateGameRequest request = new CreateGameRequest(1L, matchType, null, 20L, 2L, "ABC123", null);
+
+            assertThatThrownBy(() -> controller().createGame(user, request))
+                    .isInstanceOfSatisfying(ResponseStatusException.class,
+                            ex -> assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN));
+        }
+        verifyNoInteractions(gameCreationService);
+    }
+
     // ── getMyActiveGame ─────────────────────────────────────────────────
 
     @Test

@@ -29,7 +29,7 @@ import java.util.Map;
 
 /**
  * REST controller for game actions and state queries.
- * POST /api/games     — stub (501) until full game-creation service is implemented
+ * POST /api/games     — creates a match against the bot
  * POST /api/games/{id}/action — delegates to GameEngine.processAction()
  * GET  /api/games/{id}/state  — delegates to GameEngine.getState()
  */
@@ -43,7 +43,8 @@ public class GameController {
     private final GameRepository gameRepository;
 
     /**
-     * Creates a new game (PVE only in this version).
+     * Creates a match against the bot. Matches between two players are created
+     * only by the server, from the matchmaking queue and from private rooms.
      * Body: {@code { "deckId": <id>, "matchType": "PVE", "botDifficulty": "EASY" }}
      */
     @PostMapping
@@ -51,6 +52,10 @@ public class GameController {
     @PreAuthorize("isAuthenticated()")
     public CreateGameResponse createGame(@AuthenticationPrincipal UserDetails principal,
                                          @RequestBody CreateGameRequest request) {
+        if (request.matchType() != null && !"PVE".equals(request.matchType())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                "Only PVE matches can be created from this endpoint");
+        }
         return gameCreationService.createGame(extractUserId(principal), request);
     }
 
