@@ -63,6 +63,24 @@ class OAuthSecondFactorTransactionTest {
     }
 
     @Test
+    void tokensTravelInTheFragmentAndTheHttpSessionEnds() throws IOException {
+        user.setTwoFactorEnabled(false);
+        context.getBean(UserRepository.class).save(user);
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setRemoteAddr("10.0.0.1");
+        var session = (org.springframework.mock.web.MockHttpSession) request.getSession();
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        handler.onAuthenticationSuccess(request, response, new TestingAuthenticationToken(
+                new CustomOAuth2User(user, Map.of(), "google"), null));
+
+        java.net.URI url = java.net.URI.create(response.getRedirectedUrl());
+        assertThat(url.getQuery()).isNull();
+        assertThat(url.getFragment()).startsWith("token=").contains("&refreshToken=");
+        assertThat(session.isInvalid()).isTrue();
+    }
+
+    @Test
     void blockedSecondFactorReturnsToLoginWithACode() throws IOException {
         redirect();
         TwoFactorChallengeRepository challenges = context.getBean(TwoFactorChallengeRepository.class);

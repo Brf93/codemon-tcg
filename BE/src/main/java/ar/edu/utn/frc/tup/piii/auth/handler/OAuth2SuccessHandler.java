@@ -8,10 +8,12 @@ import ar.edu.utn.frc.tup.piii.shared.exception.TooManyVerificationAttemptsExcep
 import ar.edu.utn.frc.tup.piii.shared.net.ClientIp;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.stereotype.Component;
 import org.springframework.web.util.UriComponentsBuilder;
@@ -39,6 +41,13 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
         String acceptLanguage = extractAcceptLanguage(request);
         String provider      = principal.getProvider();
 
+        // El ingreso termina en los tokens propios: la sesion HTTP del intercambio no sigue viva.
+        HttpSession session = request.getSession(false);
+        if (session != null) {
+            session.invalidate();
+        }
+        SecurityContextHolder.clearContext();
+
         LoginResponse login;
         try {
             login = authService.loginWithProvider(principal.getUser(), clientIp, userAgent, acceptLanguage);
@@ -52,8 +61,8 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
             redirect.fragment("2fa=" + login.verificationToken());
         } else {
             loginEventService.record(principal.getUser(), clientIp, provider, userAgent, acceptLanguage);
-            redirect.queryParam("token", login.accessToken())
-                    .queryParam("refreshToken", login.refreshToken());
+            // En el fragmento: el navegador no lo manda a ningun servidor.
+            redirect.fragment("token=" + login.accessToken() + "&refreshToken=" + login.refreshToken());
         }
 
         log.info("OAuth2 login for user id={} provider={} (second factor pending: {}), redirecting to callback",

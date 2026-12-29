@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { OAuthCallbackComponent } from './oauth-callback.component';
 import { AuthService, ACCESS_TOKEN_KEY, REFRESH_TOKEN_KEY, LAUNCHER_ENTRY_KEY, PENDING_2FA_TOKEN_KEY } from '../shared/auth.service';
@@ -63,17 +64,25 @@ describe('OAuthCallbackComponent', () => {
   });
 
   it('stores tokens and navigates to launcher on success', () => {
-    setup({ token: 'acc', refreshToken: 'ref' });
+    setup({}, 'token=acc&refreshToken=ref');
     fixture.detectChanges();
     expect(localStorage.getItem(ACCESS_TOKEN_KEY)).toBe('acc');
     expect(authSpy.setCurrentUser).toHaveBeenCalled();
-    expect(router.navigate).toHaveBeenCalledWith(['/launcher/play']);
+    expect(router.navigate).toHaveBeenCalledWith(['/launcher/play'], { replaceUrl: true });
+  });
+
+  it('removes the tokens from the address and history', () => {
+    setup({}, 'token=acc&refreshToken=ref');
+    const location = TestBed.inject(Location);
+    const replaceState = spyOn(location, 'replaceState');
+    fixture.detectChanges();
+    expect(replaceState).toHaveBeenCalledWith('/auth/callback');
   });
 
   it('still navigates to launcher when getMe errors', () => {
-    setup({ token: 'acc', refreshToken: 'ref' });
+    setup({}, 'token=acc&refreshToken=ref');
     authSpy.getMe.and.returnValue(throwError(() => new Error('fail')));
     fixture.detectChanges();
-    expect(router.navigate).toHaveBeenCalledWith(['/launcher/play']);
+    expect(router.navigate).toHaveBeenCalledWith(['/launcher/play'], { replaceUrl: true });
   });
 });

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
+import { Location } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { catchError, of, tap } from 'rxjs';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -23,15 +24,22 @@ import {
 })
 export class OAuthCallbackComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
+  private readonly location = inject(Location);
   private readonly router = inject(Router);
   private readonly authService = inject(AuthService);
 
   ngOnInit(): void {
-    const params = this.route.snapshot.queryParams;
-    const verificationToken = new URLSearchParams(this.route.snapshot.fragment ?? '').get('2fa');
-    const token = params['token'];
-    const refreshToken = params['refreshToken'];
-    const error = params['error'];
+    const error = this.route.snapshot.queryParams['error'];
+    const rawFragment = this.route.snapshot.fragment;
+    const fragment = new URLSearchParams(rawFragment ?? '');
+    const verificationToken = fragment.get('2fa');
+    const token = fragment.get('token');
+    const refreshToken = fragment.get('refreshToken');
+
+    // Los tokens salen de la barra de direcciones y del historial apenas se leen.
+    if (rawFragment) {
+      this.location.replaceState('/auth/callback');
+    }
 
     if (error) {
       this.router.navigate(['/auth/login'], { queryParams: { error } });
@@ -61,7 +69,7 @@ export class OAuthCallbackComponent implements OnInit {
       )
       .subscribe(() => {
         sessionStorage.setItem(LAUNCHER_ENTRY_KEY, 'true');
-        void this.router.navigate(['/launcher/play']);
+        void this.router.navigate(['/launcher/play'], { replaceUrl: true });
       });
   }
 }
