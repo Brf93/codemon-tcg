@@ -1,5 +1,6 @@
 package ar.edu.utn.frc.tup.piii.booster.service;
 
+import ar.edu.utn.frc.tup.piii.auth.repository.UserRepository;
 import ar.edu.utn.frc.tup.piii.booster.dto.CooldownStatusResponse;
 import ar.edu.utn.frc.tup.piii.booster.dto.OpenBoosterResult;
 import ar.edu.utn.frc.tup.piii.cards.dto.CardResponse;
@@ -42,6 +43,7 @@ public class BoosterPackService {
     private final RedisTemplate<String, String> redisTemplate;
     private final RedisKeyBuilder redisKeyBuilder;
     private final CodemonMetrics metrics;
+    private final UserRepository userRepository;
 
     public List<BoosterPackResponse> listPacks() {
         return boosterPackRepository.findAll().stream()
@@ -53,6 +55,9 @@ public class BoosterPackService {
     public OpenBoosterResult openBoosterPack(Long userId, Long packId) {
         BoosterPack pack = boosterPackRepository.findById(packId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Booster pack not found: " + packId));
+
+        // Un solo sobre diario en curso por usuario: el segundo pedido espera y ya ve la espera cargada.
+        userRepository.findByIdForUpdate(userId);
 
         String cooldownKey = redisKeyBuilder.build("booster", "cooldown", userId.toString());
         if (Boolean.TRUE.equals(redisTemplate.hasKey(cooldownKey))) {

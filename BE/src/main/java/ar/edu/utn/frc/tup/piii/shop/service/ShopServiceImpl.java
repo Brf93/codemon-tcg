@@ -78,8 +78,7 @@ public class ShopServiceImpl implements ShopService {
         BoosterPack pack = boosterPackRepository.findById(packId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Pack not found: " + packId));
 
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found: " + userId));
+        User user = lockUser(userId);
 
         if (user.getVirtualCurrencyBalance() < pack.getPriceCoins()) {
             throw new ResponseStatusException(HttpStatus.PAYMENT_REQUIRED, "Insufficient coins");
@@ -124,8 +123,7 @@ public class ShopServiceImpl implements ShopService {
         BoosterPack pack = boosterPackRepository.findById(packId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Pack not found: " + packId));
 
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found: " + userId));
+        User user = lockUser(userId);
 
         long totalCost = (long) pack.getPriceCoins() * quantity;
         if (user.getVirtualCurrencyBalance() < totalCost) {
@@ -174,8 +172,7 @@ public class ShopServiceImpl implements ShopService {
     @Override
     @Transactional
     public long addMpCoins(Long userId, long amount, Long mpPaymentId) {
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found: " + userId));
+        User user = lockUser(userId);
 
         long newBalance = user.getVirtualCurrencyBalance() + amount;
         user.setVirtualCurrencyBalance(newBalance);
@@ -252,6 +249,12 @@ public class ShopServiceImpl implements ShopService {
         return userRepository.findById(userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found: " + userId))
                 .getVirtualCurrencyBalance();
+    }
+
+    /** Bloquea la fila hasta el final de la transacción para que el saldo no cambie entre leerlo y escribirlo. */
+    private User lockUser(Long userId) {
+        return userRepository.findByIdForUpdate(userId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found: " + userId));
     }
 
     private List<CardResponse> selectElementCards(BoosterPack pack) {

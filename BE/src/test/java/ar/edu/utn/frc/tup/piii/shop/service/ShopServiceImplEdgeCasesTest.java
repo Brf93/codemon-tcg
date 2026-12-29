@@ -84,7 +84,7 @@ class ShopServiceImplEdgeCasesTest {
                 .supertype("Energy").types(List.of("Fire")).build();
 
         when(boosterPackRepository.findById(1L)).thenReturn(Optional.of(pack));
-        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(userRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(user));
         when(cardRepository.findAll()).thenReturn(List.of(pokemon, energy));
 
         assertThatThrownBy(() -> shopService.openPack(1L, 1L))
@@ -111,7 +111,7 @@ class ShopServiceImplEdgeCasesTest {
                 .supertype("Stadium").types(List.of("Fire")).build();
 
         when(boosterPackRepository.findById(1L)).thenReturn(Optional.of(pack));
-        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(userRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(user));
         when(cardRepository.findAll()).thenReturn(List.of(pokemon, trainer, special));
         when(userCollectionRepository.findByUserId(1L)).thenReturn(List.of());
 
@@ -139,7 +139,7 @@ class ShopServiceImplEdgeCasesTest {
                 .supertype("Trainer").build();
 
         when(boosterPackRepository.findById(1L)).thenReturn(Optional.of(pack));
-        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(userRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(user));
         when(cardRepository.findAll()).thenReturn(List.of(waterPokemon, trainer));
         when(userCollectionRepository.findByUserId(1L)).thenReturn(List.of());
 
@@ -164,7 +164,7 @@ class ShopServiceImplEdgeCasesTest {
                 .supertype("Trainer").build();
 
         when(boosterPackRepository.findById(1L)).thenReturn(Optional.of(pack));
-        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(userRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(user));
         when(cardRepository.findAll()).thenReturn(List.of(noTypePokemon, trainer));
         when(userCollectionRepository.findByUserId(1L)).thenReturn(List.of());
 
@@ -193,7 +193,7 @@ class ShopServiceImplEdgeCasesTest {
                 .supertype("Pokémon").build();
 
         when(boosterPackRepository.findById(2L)).thenReturn(Optional.of(pack));
-        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(userRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(user));
         when(boosterPackCardRepository.findByBoosterPackIdAndRarity(2L, "Rare"))
                 .thenReturn(new ArrayList<>(List.of(rareCard)));
         when(cardRepository.findById("xy1-5")).thenReturn(Optional.of(card));
@@ -220,7 +220,7 @@ class ShopServiceImplEdgeCasesTest {
         User user = User.builder().id(1L).virtualCurrencyBalance(300L).build();
 
         when(boosterPackRepository.findById(2L)).thenReturn(Optional.of(pack));
-        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(userRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(user));
         // Pool vacío para Rare → pool.isEmpty() → continue → result vacío → fallback
         when(boosterPackCardRepository.findByBoosterPackIdAndRarity(2L, "Rare"))
                 .thenReturn(List.of());
@@ -255,7 +255,7 @@ class ShopServiceImplEdgeCasesTest {
                 .supertype("Pokémon").build();
 
         when(boosterPackRepository.findById(2L)).thenReturn(Optional.of(pack));
-        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(userRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(user));
         when(boosterPackCardRepository.findAll()).thenReturn(List.of(bpc));
         when(cardRepository.findById("xy1-1")).thenReturn(Optional.of(card));
         when(userCollectionRepository.findByUserId(1L)).thenReturn(List.of());
@@ -284,7 +284,7 @@ class ShopServiceImplEdgeCasesTest {
     void openPacks_userNotFound_throwsNotFound() {
         BoosterPack pack = BoosterPack.builder().id(1L).priceCoins(100).build();
         when(boosterPackRepository.findById(1L)).thenReturn(Optional.of(pack));
-        when(userRepository.findById(99L)).thenReturn(Optional.empty());
+        when(userRepository.findByIdForUpdate(99L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> shopService.openPacks(1L, 99L, 3))
                 .isInstanceOf(ResponseStatusException.class)
@@ -298,7 +298,7 @@ class ShopServiceImplEdgeCasesTest {
         // 3 * 500 = 1500, el usuario solo tiene 800
         User user = User.builder().id(1L).virtualCurrencyBalance(800L).build();
         when(boosterPackRepository.findById(1L)).thenReturn(Optional.of(pack));
-        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(userRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(user));
 
         assertThatThrownBy(() -> shopService.openPacks(1L, 1L, 3))
                 .isInstanceOf(ResponseStatusException.class)
@@ -319,7 +319,7 @@ class ShopServiceImplEdgeCasesTest {
                 .supertype("Pokémon").types(List.of("Fire")).build();
 
         when(boosterPackRepository.findById(1L)).thenReturn(Optional.of(pack));
-        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(userRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(user));
         when(cardRepository.findAll()).thenReturn(List.of(pokemon));
         when(userCollectionRepository.findByUserId(1L)).thenReturn(List.of());
 
@@ -350,7 +350,7 @@ class ShopServiceImplEdgeCasesTest {
                 .supertype("Pokémon").build();
 
         when(boosterPackRepository.findById(2L)).thenReturn(Optional.of(pack));
-        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(userRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(user));
         when(boosterPackCardRepository.findByBoosterPackIdAndRarity(2L, "Common"))
                 .thenReturn(new ArrayList<>(List.of(bpc)));
         when(cardRepository.findById("xy1-1")).thenReturn(Optional.of(card));
@@ -407,7 +407,7 @@ class ShopServiceImplEdgeCasesTest {
                 .supertype("Pokemon").types(List.of("Fire")).build();
 
         when(boosterPackRepository.findById(1L)).thenReturn(Optional.of(pack));
-        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(userRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(user));
         when(cardRepository.findAll()).thenReturn(List.of(pokemon));
         when(userCollectionRepository.findByUserId(1L)).thenReturn(List.of());
 

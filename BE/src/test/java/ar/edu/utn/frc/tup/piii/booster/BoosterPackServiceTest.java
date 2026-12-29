@@ -1,5 +1,6 @@
 package ar.edu.utn.frc.tup.piii.booster;
 
+import ar.edu.utn.frc.tup.piii.auth.repository.UserRepository;
 import ar.edu.utn.frc.tup.piii.booster.dto.CooldownStatusResponse;
 import ar.edu.utn.frc.tup.piii.booster.dto.OpenBoosterResult;
 import ar.edu.utn.frc.tup.piii.booster.service.BoosterPackService;
@@ -49,6 +50,8 @@ class BoosterPackServiceTest {
     @Mock private ValueOperations<String, String> valueOps;
     @Mock private RedisKeyBuilder redisKeyBuilder;
     @Mock private CodemonMetrics metrics;
+
+    @Mock private UserRepository userRepository;
 
     @InjectMocks private BoosterPackService boosterPackService;
 

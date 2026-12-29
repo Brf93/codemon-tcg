@@ -135,7 +135,7 @@ class ShopServiceImplTest {
     void openPack_userNotFound_throwsNotFound() {
         BoosterPack pack = BoosterPack.builder().id(1L).priceCoins(100).build();
         when(boosterPackRepository.findById(1L)).thenReturn(Optional.of(pack));
-        when(userRepository.findById(99L)).thenReturn(Optional.empty());
+        when(userRepository.findByIdForUpdate(99L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> shopService.openPack(1L, 99L))
                 .isInstanceOf(ResponseStatusException.class)
@@ -148,7 +148,7 @@ class ShopServiceImplTest {
         BoosterPack pack = BoosterPack.builder().id(1L).priceCoins(1000).build();
         User user = User.builder().id(1L).virtualCurrencyBalance(500L).build();
         when(boosterPackRepository.findById(1L)).thenReturn(Optional.of(pack));
-        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(userRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(user));
 
         assertThatThrownBy(() -> shopService.openPack(1L, 1L))
                 .isInstanceOf(ResponseStatusException.class)
@@ -171,7 +171,7 @@ class ShopServiceImplTest {
                 .supertype("Energy").types(List.of("Fire")).build();
 
         when(boosterPackRepository.findById(1L)).thenReturn(Optional.of(pack));
-        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(userRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(user));
         when(cardRepository.findAll()).thenReturn(List.of(pokemon, trainer, energy));
         when(userCollectionRepository.findByUserId(1L)).thenReturn(List.of());
 
@@ -208,7 +208,7 @@ class ShopServiceImplTest {
                 .supertype("Pokémon").build();
 
         when(boosterPackRepository.findById(2L)).thenReturn(Optional.of(pack));
-        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(userRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(user));
         when(boosterPackCardRepository.findByBoosterPackIdAndRarity(2L, "Common"))
                 .thenReturn(new java.util.ArrayList<>(List.of(bpc1, bpc2)));
         when(cardRepository.findById("xy1-1")).thenReturn(Optional.of(card1));
@@ -236,7 +236,7 @@ class ShopServiceImplTest {
                 .id(1L).userId(1L).cardId("xy1-10").quantity(2).build();
 
         when(boosterPackRepository.findById(1L)).thenReturn(Optional.of(pack));
-        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(userRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(user));
         when(cardRepository.findAll()).thenReturn(List.of(pokemon));
         when(userCollectionRepository.findByUserId(1L)).thenReturn(List.of(existing));
 
@@ -252,7 +252,7 @@ class ShopServiceImplTest {
     @Test
     void addMpCoins_validUser_creditsCoinsAndSavesTransaction() {
         User user = User.builder().id(1L).virtualCurrencyBalance(100L).build();
-        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(userRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(user));
 
         long newBalance = shopService.addMpCoins(1L, 500L, 42L);
 
@@ -270,7 +270,7 @@ class ShopServiceImplTest {
 
     @Test
     void addMpCoins_userNotFound_throwsNotFound() {
-        when(userRepository.findById(99L)).thenReturn(Optional.empty());
+        when(userRepository.findByIdForUpdate(99L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> shopService.addMpCoins(99L, 500L, 1L))
                 .isInstanceOf(ResponseStatusException.class)
