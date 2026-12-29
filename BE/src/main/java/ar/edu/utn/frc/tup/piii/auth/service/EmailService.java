@@ -33,9 +33,9 @@ public class EmailService {
                     "If you did not attempt to log in, please change your password immediately."
             );
             mailSender.send(message);
-            log.info("2FA email sent to {}", toEmail);
+            log.info("2FA email sent to {}", mask(toEmail));
         } catch (MailException e) {
-            log.error("Failed to send 2FA email to {}: {}", toEmail, e.getMessage());
+            log.error("Failed to send 2FA email to {}: {}", mask(toEmail), mask(e.getMessage(), toEmail));
         }
     }
 
@@ -53,9 +53,9 @@ public class EmailService {
                     "If you did not request this, please ignore this email."
             );
             mailSender.send(message);
-            log.info("Password reset email sent to {}", toEmail);
+            log.info("Password reset email sent to {}", mask(toEmail));
         } catch (MailException e) {
-            log.error("Failed to send password reset email to {}: {}", toEmail, e.getMessage());
+            log.error("Failed to send password reset email to {}: {}", mask(toEmail), mask(e.getMessage(), toEmail));
         }
     }
 
@@ -73,9 +73,20 @@ public class EmailService {
                     "If you did not create an account, please ignore this email."
             );
             mailSender.send(message);
-            log.info("Verification email sent to {}", toEmail);
+            log.info("Verification email sent to {}", mask(toEmail));
         } catch (MailException e) {
-            log.error("Failed to send verification email to {}: {}", toEmail, e.getMessage());
+            log.error("Failed to send verification email to {}: {}", mask(toEmail), mask(e.getMessage(), toEmail));
         }
+    }
+
+    /** Deja la primera letra y el dominio: alcanza para diagnosticar sin registrar el correo. */
+    private static String mask(String email) {
+        int at = email.indexOf('@');
+        return at < 1 ? "***" : email.charAt(0) + "***" + email.substring(at);
+    }
+
+    /** El error del servidor de correo puede repetir la dirección. */
+    private static String mask(String errorMessage, String email) {
+        return errorMessage == null ? null : errorMessage.replace(email, mask(email));
     }
 }
