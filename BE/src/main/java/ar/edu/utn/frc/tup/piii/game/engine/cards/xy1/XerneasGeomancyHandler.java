@@ -1,5 +1,6 @@
 package ar.edu.utn.frc.tup.piii.game.engine.cards.xy1;
 
+import ar.edu.utn.frc.tup.piii.game.engine.SecureShuffle;
 import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
 import ar.edu.utn.frc.tup.piii.game.engine.GameEvent;
 import ar.edu.utn.frc.tup.piii.game.engine.model.AttackRequest;
@@ -9,7 +10,6 @@ import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyProfile;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -65,7 +65,7 @@ public class XerneasGeomancyHandler extends Xy1CardHandler {
             && profile.provides() != null && profile.provides().contains("Fairy");
     }
 
-    private void shuffle(PlayerBoard board) { if (board != null) Collections.shuffle(board.getDeck()); }
+    private void shuffle(PlayerBoard board) { if (board != null) SecureShuffle.shuffle(board.getDeck()); }
 
     private void publishSkipped(GameContext ctx, AttackRequest request, String reason) {
         ctx.enqueueEvent(GameEvent.builder().eventType("GEOMANCY_SKIPPED").gameId(ctx.getGameId())

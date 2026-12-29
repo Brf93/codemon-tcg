@@ -1,5 +1,6 @@
 package ar.edu.utn.frc.tup.piii.game.engine.state;
 
+import ar.edu.utn.frc.tup.piii.game.engine.SecureShuffle;
 import ar.edu.utn.frc.tup.piii.cards.entity.Card;
 import ar.edu.utn.frc.tup.piii.game.engine.ActionType;
 import ar.edu.utn.frc.tup.piii.game.engine.ActivePokemonEventFactory;
@@ -748,7 +749,7 @@ public class MainPhaseState extends AbstractEmptyState {
     private void applyEvosoda(GameContext ctx, PlayerBoard pb, List<String> selectedIds) {
         if (selectedIds.isEmpty()) {
             // Player chose to skip — just shuffle and return.
-            java.util.Collections.shuffle(pb.getDeck());
+            SecureShuffle.shuffle(pb.getDeck());
             return;
         }
         String cardId = selectedIds.get(0);
@@ -756,7 +757,7 @@ public class MainPhaseState extends AbstractEmptyState {
         if (card == null || !isEvolutionPokemon(card)) return;
         if (!pb.getDeck().remove(cardId)) return;
         pb.getHand().add(cardId);
-        java.util.Collections.shuffle(pb.getDeck());
+        SecureShuffle.shuffle(pb.getDeck());
         emitCardSearched(ctx, pb, cardId, "DECK", card.getName());
     }
 
@@ -780,7 +781,7 @@ public class MainPhaseState extends AbstractEmptyState {
         }
         // Everything else goes back to deck and shuffled.
         pb.getDeck().addAll(top7);
-        java.util.Collections.shuffle(pb.getDeck());
+        SecureShuffle.shuffle(pb.getDeck());
     }
 
     private void applyProfessorsLetter(GameContext ctx, PlayerBoard pb, List<String> selectedIds) {
@@ -793,7 +794,7 @@ public class MainPhaseState extends AbstractEmptyState {
             pb.getHand().add(cardId);
             taken++;
         }
-        java.util.Collections.shuffle(pb.getDeck());
+        SecureShuffle.shuffle(pb.getDeck());
         if (taken > 0) {
             ctx.enqueueEvent(GameEvent.builder()
                 .eventType("CARDS_DRAWN")
@@ -874,7 +875,7 @@ public class MainPhaseState extends AbstractEmptyState {
         }
 
         pb.getDeck().addAll(toShuffle);
-        java.util.Collections.shuffle(pb.getDeck());
+        SecureShuffle.shuffle(pb.getDeck());
 
         if (wasActive) {
             if (pb.getBench().isEmpty()) {
@@ -934,7 +935,7 @@ public class MainPhaseState extends AbstractEmptyState {
         PlayerBoard opponent = ctx.getOpponentBoard(playerId);
         opponent.getDeck().addAll(opponent.getHand());
         opponent.getHand().clear();
-        java.util.Collections.shuffle(opponent.getDeck());
+        SecureShuffle.shuffle(opponent.getDeck());
         drawCards(opponent, 4);
         ctx.enqueueEvent(GameEvent.builder()
             .eventType("CARDS_DRAWN")
@@ -1047,7 +1048,7 @@ public class MainPhaseState extends AbstractEmptyState {
     private void applyShauna(GameContext ctx, PlayerBoard pb, Long playerId) {
         pb.getDeck().addAll(pb.getHand());
         pb.getHand().clear();
-        java.util.Collections.shuffle(pb.getDeck());
+        SecureShuffle.shuffle(pb.getDeck());
         drawCards(pb, 5);
     }
 

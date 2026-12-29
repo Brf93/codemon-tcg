@@ -1,5 +1,6 @@
 package ar.edu.utn.frc.tup.piii.game.engine.service.strategy;
 
+import ar.edu.utn.frc.tup.piii.game.engine.SecureShuffle;
 import ar.edu.utn.frc.tup.piii.cards.entity.Card;
 import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
 import ar.edu.utn.frc.tup.piii.game.engine.GameEvent;
@@ -8,7 +9,6 @@ import ar.edu.utn.frc.tup.piii.game.engine.model.PendingDeckSearch;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -64,7 +64,7 @@ public class SearchDeckPokemonStrategy implements AttackEffectStrategy {
             // Even without a pick the official text says "Shuffle your deck
             // afterward" — the search action itself counts, so shuffle now.
             if (shuffleAfter && board.getDeck() != null) {
-                Collections.shuffle(board.getDeck());
+                SecureShuffle.shuffle(board.getDeck());
             }
             return;
         }

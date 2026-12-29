@@ -1,5 +1,6 @@
 package ar.edu.utn.frc.tup.piii.game.engine.state;
 
+import ar.edu.utn.frc.tup.piii.game.engine.SecureShuffle;
 import ar.edu.utn.frc.tup.piii.game.engine.ActionType;
 import ar.edu.utn.frc.tup.piii.game.engine.ActivePokemonEventFactory;
 import ar.edu.utn.frc.tup.piii.game.engine.GameAction;
@@ -438,7 +439,7 @@ public class AttackPhaseState extends AbstractEmptyState {
         ctx.setPendingDiscardEnergyAttach(null);
 
         if ("DECK".equals(pending.getSourceZone())) {
-            java.util.Collections.shuffle(board.getDeck());
+            SecureShuffle.shuffle(board.getDeck());
         }
 
         ctx.enqueueEvent(GameEvent.builder()
@@ -489,7 +490,7 @@ public class AttackPhaseState extends AbstractEmptyState {
         }
 
         if (pending.isShuffleAfter() && board.getDeck() != null) {
-            java.util.Collections.shuffle(board.getDeck());
+            SecureShuffle.shuffle(board.getDeck());
         }
 
         ctx.setAwaitingDeckSearchSelection(false);

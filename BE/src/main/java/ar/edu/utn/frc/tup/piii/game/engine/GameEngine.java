@@ -1404,7 +1404,7 @@ public class GameEngine {
             int count = ctxSnapshot.getPendingBenchDamage().getCount();
             List<ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon> shuffled =
                 new java.util.ArrayList<>(bench);
-            java.util.Collections.shuffle(shuffled);
+            SecureShuffle.shuffle(shuffled);
             List<String> picks = shuffled.stream()
                 .limit(count)
                 .map(ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon::getInstanceId)
@@ -1428,7 +1428,7 @@ public class GameEngine {
             if (ownBench != null && !ownBench.isEmpty() && count > 0) {
                 List<ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon> shuffled =
                     new java.util.ArrayList<>(ownBench);
-                java.util.Collections.shuffle(shuffled);
+                SecureShuffle.shuffle(shuffled);
                 List<String> picks = new java.util.ArrayList<>(count);
                 for (int i = 0; i < count; i++) {
                     picks.add(shuffled.get(i % shuffled.size()).getInstanceId());
@@ -1454,7 +1454,7 @@ public class GameEngine {
                 if (p != null && p.getCurrentHp() > 0) alive.add(p);
             }
             if (!alive.isEmpty()) {
-                java.util.Collections.shuffle(alive);
+                SecureShuffle.shuffle(alive);
                 String picked = alive.get(0).getInstanceId();
                 log.info("{}: auto-picking switch target for game={} player={}",
                     antiStallTimeout ? "Turn timeout" : "Turn deadline", gameId, currentPlayerId);
