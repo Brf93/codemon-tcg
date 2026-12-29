@@ -16,6 +16,7 @@ import ar.edu.utn.frc.tup.piii.decks.service.DeckService;
 import ar.edu.utn.frc.tup.piii.shared.exception.EmailNotVerifiedException;
 import ar.edu.utn.frc.tup.piii.shared.metrics.CodemonMetrics;
 import ar.edu.utn.frc.tup.piii.shared.exception.SessionDisplacedException;
+import ar.edu.utn.frc.tup.piii.shared.exception.TooManyVerificationAttemptsException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -103,7 +104,7 @@ public class AuthService {
                 .isPresent();
 
         if (user.isTwoFactorEnabled() || (!ipTrusted && !skipUntrustedIp2fa)) {
-            String verificationToken = twoFactorService.initiateChallenge(user);
+            String verificationToken = twoFactorService.initiateChallenge(user, clientIp);
             log.info("2FA challenge issued for user: {} (ip trusted: {})", user.getUsername(), ipTrusted);
             return LoginResponse.challenge(verificationToken);
         }
@@ -163,9 +164,10 @@ public class AuthService {
                 .orElseThrow(() -> new UsernameNotFoundException("User not found: " + usernameOrEmail));
     }
 
-    @Transactional
+    // El mismo noRollbackFor que TwoFactorService: el intento fallido tiene que quedar contado.
+    @Transactional(noRollbackFor = {BadCredentialsException.class, TooManyVerificationAttemptsException.class})
     public AuthResponse verify2FA(String rawToken, String rawCode, String clientIp, String userAgent, String acceptLanguage) {
-        User user = twoFactorService.verifyChallenge(rawToken, rawCode);
+        User user = twoFactorService.verifyChallenge(rawToken, rawCode, clientIp);
         saveTrustedIp(user, clientIp);
         loginEventService.record(user, clientIp, METHOD_PASSWORD, userAgent, acceptLanguage);
         displaceExistingSessions(user);

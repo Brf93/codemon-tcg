@@ -3,6 +3,7 @@ package ar.edu.utn.frc.tup.piii.auth.service;
 import ar.edu.utn.frc.tup.piii.auth.entity.TwoFactorChallenge;
 import ar.edu.utn.frc.tup.piii.auth.entity.User;
 import ar.edu.utn.frc.tup.piii.auth.repository.TwoFactorChallengeRepository;
+import ar.edu.utn.frc.tup.piii.auth.repository.UserRepository;
 import ar.edu.utn.frc.tup.piii.shared.exception.EmailCodeExpiredException;
 import ar.edu.utn.frc.tup.piii.shared.exception.TooManyVerificationAttemptsException;
 import org.junit.jupiter.api.Test;
@@ -36,6 +37,9 @@ class TwoFactorServiceTest {
     @Mock
     private EmailService emailService;
 
+    @Mock
+    private UserRepository userRepository;
+
     @InjectMocks
     private TwoFactorService twoFactorService;
 
@@ -48,7 +52,7 @@ class TwoFactorServiceTest {
         when(passwordEncoder.encode(anyString())).thenReturn("hashed-code");
 
         // When
-        String rawToken = twoFactorService.initiateChallenge(user);
+        String rawToken = twoFactorService.initiateChallenge(user, "1.1.1.1");
 
         // Then
         verify(challengeRepository).deleteByUserId(1L);
@@ -69,7 +73,7 @@ class TwoFactorServiceTest {
         when(passwordEncoder.encode(anyString())).thenReturn("hashed-code");
 
         // When
-        twoFactorService.initiateChallenge(user);
+        twoFactorService.initiateChallenge(user, "1.1.1.1");
 
         // Then
         ArgumentCaptor<String> codeCaptor = ArgumentCaptor.forClass(String.class);
@@ -84,11 +88,11 @@ class TwoFactorServiceTest {
         // Given
         User user = buildUser();
         TwoFactorChallenge challenge = buildChallenge(user, "token-hash");
-        when(challengeRepository.findByTokenHash(anyString())).thenReturn(Optional.of(challenge));
+        stubChallenge(challenge);
         when(passwordEncoder.matches("123456", "hashed-code")).thenReturn(true);
 
         // When
-        User result = twoFactorService.verifyChallenge("raw-token", "123456");
+        User result = twoFactorService.verifyChallenge("raw-token", "123456", "1.1.1.1");
 
         // Then
         assertThat(result).isEqualTo(user);
@@ -98,10 +102,10 @@ class TwoFactorServiceTest {
     @Test
     void verifyChallenge_invalidToken_throwsBadCredentials() {
         // Given
-        when(challengeRepository.findByTokenHash(anyString())).thenReturn(Optional.empty());
+        when(challengeRepository.findUserIdByTokenHash(anyString())).thenReturn(Optional.empty());
 
         // When / Then
-        assertThatThrownBy(() -> twoFactorService.verifyChallenge("invalid-token", "123456"))
+        assertThatThrownBy(() -> twoFactorService.verifyChallenge("invalid-token", "123456", "1.1.1.1"))
                 .isInstanceOf(BadCredentialsException.class);
     }
 
@@ -111,10 +115,10 @@ class TwoFactorServiceTest {
         User user = buildUser();
         TwoFactorChallenge challenge = buildChallenge(user, "token-hash");
         challenge.setBlockedUntil(LocalDateTime.now().plusMinutes(10));
-        when(challengeRepository.findByTokenHash(anyString())).thenReturn(Optional.of(challenge));
+        stubChallenge(challenge);
 
         // When / Then
-        assertThatThrownBy(() -> twoFactorService.verifyChallenge("raw-token", "123456"))
+        assertThatThrownBy(() -> twoFactorService.verifyChallenge("raw-token", "123456", "1.1.1.1"))
                 .isInstanceOf(TooManyVerificationAttemptsException.class);
     }
 
@@ -124,10 +128,10 @@ class TwoFactorServiceTest {
         User user = buildUser();
         TwoFactorChallenge challenge = buildChallenge(user, "token-hash");
         challenge.setExpiresAt(LocalDateTime.now().minusMinutes(1));
-        when(challengeRepository.findByTokenHash(anyString())).thenReturn(Optional.of(challenge));
+        stubChallenge(challenge);
 
         // When / Then
-        assertThatThrownBy(() -> twoFactorService.verifyChallenge("raw-token", "123456"))
+        assertThatThrownBy(() -> twoFactorService.verifyChallenge("raw-token", "123456", "1.1.1.1"))
                 .isInstanceOf(EmailCodeExpiredException.class);
     }
 
@@ -137,11 +141,11 @@ class TwoFactorServiceTest {
         User user = buildUser();
         TwoFactorChallenge challenge = buildChallenge(user, "token-hash");
         challenge.setAttemptsCount(0);
-        when(challengeRepository.findByTokenHash(anyString())).thenReturn(Optional.of(challenge));
+        stubChallenge(challenge);
         when(passwordEncoder.matches("999999", "hashed-code")).thenReturn(false);
 
         // When / Then
-        assertThatThrownBy(() -> twoFactorService.verifyChallenge("raw-token", "999999"))
+        assertThatThrownBy(() -> twoFactorService.verifyChallenge("raw-token", "999999", "1.1.1.1"))
                 .isInstanceOf(BadCredentialsException.class);
         assertThat(challenge.getAttemptsCount()).isEqualTo(1);
         verify(challengeRepository).save(challenge);
@@ -153,17 +157,22 @@ class TwoFactorServiceTest {
         User user = buildUser();
         TwoFactorChallenge challenge = buildChallenge(user, "token-hash");
         challenge.setAttemptsCount(4);
-        when(challengeRepository.findByTokenHash(anyString())).thenReturn(Optional.of(challenge));
+        stubChallenge(challenge);
         when(passwordEncoder.matches("999999", "hashed-code")).thenReturn(false);
 
         // When / Then
-        assertThatThrownBy(() -> twoFactorService.verifyChallenge("raw-token", "999999"))
+        assertThatThrownBy(() -> twoFactorService.verifyChallenge("raw-token", "999999", "1.1.1.1"))
                 .isInstanceOf(TooManyVerificationAttemptsException.class);
         assertThat(challenge.getAttemptsCount()).isEqualTo(5);
         assertThat(challenge.getBlockedUntil()).isAfter(LocalDateTime.now());
     }
 
     // --- helpers ---
+
+    private void stubChallenge(TwoFactorChallenge challenge) {
+        when(challengeRepository.findUserIdByTokenHash(anyString())).thenReturn(Optional.of(1L));
+        when(challengeRepository.findByTokenHash(anyString())).thenReturn(Optional.of(challenge));
+    }
 
     private User buildUser() {
         return User.builder()
@@ -183,6 +192,7 @@ class TwoFactorServiceTest {
                 .codeHash("hashed-code")
                 .expiresAt(LocalDateTime.now().plusMinutes(5))
                 .attemptsCount(0)
+                .clientIp("1.1.1.1")
                 .build();
     }
 }

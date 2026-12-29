@@ -196,7 +196,7 @@ class AuthServiceAdditionalTest {
     @Test
     void verify2FA_delegatesAndTrustsIp() {
         User user = buildUser();
-        when(twoFactorService.verifyChallenge("token", "123456")).thenReturn(user);
+        when(twoFactorService.verifyChallenge(eq("token"), eq("123456"), anyString())).thenReturn(user);
         when(trustedIpRepository.findByUserIdAndIpAddress(1L, "6.6.6.6"))
                 .thenReturn(Optional.empty());
         when(refreshTokenRepository.findActiveByUserId(eq(1L), any())).thenReturn(List.of());
@@ -278,7 +278,7 @@ class AuthServiceAdditionalTest {
         // No debe emitir challenge, debe ir directo a tokens
         assertThat(response.requires2FA()).isFalse();
         assertThat(response.accessToken()).isEqualTo("access.token");
-        verify(twoFactorService, never()).initiateChallenge(any());
+        verify(twoFactorService, never()).initiateChallenge(any(), any());
     }
 
     // -- logout: refresh token encontrado + access token válido → revoca Y blacklistea --

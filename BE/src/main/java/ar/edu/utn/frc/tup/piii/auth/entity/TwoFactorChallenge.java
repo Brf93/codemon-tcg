@@ -47,6 +47,9 @@ public class TwoFactorChallenge {
     @Builder.Default
     private int attemptsCount = 0;
 
+    @Column(name = "client_ip", length = 45)
+    private String clientIp;
+
     @Column(name = "blocked_until")
     private LocalDateTime blockedUntil;
 
