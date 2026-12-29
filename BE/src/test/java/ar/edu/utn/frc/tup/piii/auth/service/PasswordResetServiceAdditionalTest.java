@@ -33,6 +33,9 @@ class PasswordResetServiceAdditionalTest {
     @Mock private PasswordEncoder passwordEncoder;
     @Mock private EmailService emailService;
 
+    @Mock
+    private ar.edu.utn.frc.tup.piii.auth.service.AccountSessionService accountSessionService;
+
     @InjectMocks private PasswordResetService service;
 
     // -- verifyCode --

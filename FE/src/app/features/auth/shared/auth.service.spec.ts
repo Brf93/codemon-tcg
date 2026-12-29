@@ -309,6 +309,7 @@ describe('AuthService', () => {
 
     const req = httpMock.expectOne('/api/auth/logout');
     expect(req.request.method).toBe('POST');
+    expect(req.request.headers.get('Authorization')).toMatch(/^Bearer /);
     req.flush(null);
     tick();
 

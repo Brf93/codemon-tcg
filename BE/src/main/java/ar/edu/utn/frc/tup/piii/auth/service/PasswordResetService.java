@@ -31,6 +31,7 @@ public class PasswordResetService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final EmailService emailService;
+    private final AccountSessionService accountSessionService;
 
     @Transactional
     public void initiateReset(String email) {
@@ -126,6 +127,7 @@ public class PasswordResetService {
 
         user.setPasswordHash(passwordEncoder.encode(newPassword));
         userRepository.save(user);
+        accountSessionService.closeAll(user);
 
         passwordResetRepository.deleteByUserId(user.getId());
         log.info("Password reset completed for user id={}", user.getId());

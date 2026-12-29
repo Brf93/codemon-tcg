@@ -1,6 +1,7 @@
 package ar.edu.utn.frc.tup.piii.auth;
 
 import ar.edu.utn.frc.tup.piii.auth.repository.UserRepository;
+import ar.edu.utn.frc.tup.piii.auth.service.AccountSessionService;
 import ar.edu.utn.frc.tup.piii.auth.service.AuthService;
 import ar.edu.utn.frc.tup.piii.auth.service.AuthTokenService;
 import ar.edu.utn.frc.tup.piii.auth.service.EmailService;
@@ -47,7 +48,7 @@ final class AuthTransactionContext {
                 "codemon.jwt.expiry-ms", "900000",
                 "codemon.jwt.refresh-expiry-ms", "604800000",
                 "spring.mail.username", "juego@example.invalid")));
-        context.register(Config.class, AuthService.class, AuthTokenService.class, TwoFactorService.class,
+        context.register(Config.class, AccountSessionService.class, AuthService.class, AuthTokenService.class, TwoFactorService.class,
                 EmailVerificationService.class, PasswordResetService.class, LoginEventService.class,
                 JwtTokenProvider.class);
         context.registerBean(EmailService.class, () -> Mockito.mock(EmailService.class));

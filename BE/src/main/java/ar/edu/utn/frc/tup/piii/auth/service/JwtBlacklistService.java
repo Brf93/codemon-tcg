@@ -7,6 +7,7 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
+import java.util.Set;
 
 @Slf4j
 @Service
@@ -25,6 +26,25 @@ public class JwtBlacklistService {
 
     public void blacklist(String jti, long remainingMs) {
         blacklist(jti, remainingMs, "REVOKED");
+    }
+
+    /** Recuerda el token de acceso que una renovacion reemplazo, para poder anularlo al cerrar. */
+    public void trackSuperseded(Long sessionId, String jti, long ttlMs) {
+        String key = supersededKey(sessionId);
+        redisTemplate.opsForSet().add(key, jti);
+        redisTemplate.expire(key, Duration.ofMillis(ttlMs));
+    }
+
+    public void revokeSuperseded(Long sessionId, long ttlMs, String reason) {
+        String key = supersededKey(sessionId);
+        Set<String> jtis = redisTemplate.opsForSet().members(key);
+        if (jtis == null || jtis.isEmpty()) return;
+        jtis.forEach(jti -> blacklist(jti, ttlMs, reason));
+        redisTemplate.delete(key);
+    }
+
+    private String supersededKey(Long sessionId) {
+        return keyBuilder.build("superseded", "jwt", String.valueOf(sessionId));
     }
 
     public boolean isBlacklisted(String jti) {

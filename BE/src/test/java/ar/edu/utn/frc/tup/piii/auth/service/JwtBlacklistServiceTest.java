@@ -149,4 +149,25 @@ class JwtBlacklistServiceTest {
         // Then
         assertThat(reason).isNull();
     }
+
+    // --- tokens reemplazados por una renovacion ---
+
+    @Test
+    void revokeSuperseded_blacklistsEveryRememberedToken() {
+        @SuppressWarnings("unchecked")
+        org.springframework.data.redis.core.SetOperations<String, String> sets =
+                org.mockito.Mockito.mock(org.springframework.data.redis.core.SetOperations.class);
+        when(keyBuilder.build("superseded", "jwt", "5")).thenReturn("dev:superseded:jwt:5");
+        when(keyBuilder.build("blacklist", "jwt", "old-jti")).thenReturn("dev:blacklist:jwt:old-jti");
+        when(redisTemplate.opsForSet()).thenReturn(sets);
+        when(redisTemplate.opsForValue()).thenReturn(valueOperations);
+        when(sets.members("dev:superseded:jwt:5")).thenReturn(java.util.Set.of("old-jti"));
+
+        jwtBlacklistService.trackSuperseded(5L, "old-jti", 1000L);
+        jwtBlacklistService.revokeSuperseded(5L, 1000L, "REVOKED");
+
+        verify(sets).add("dev:superseded:jwt:5", "old-jti");
+        verify(valueOperations).set("dev:blacklist:jwt:old-jti", "REVOKED", Duration.ofMillis(1000L));
+        verify(redisTemplate).delete("dev:superseded:jwt:5");
+    }
 }

@@ -456,9 +456,11 @@ export class AuthService implements OnDestroy {
   logout(): void {
     const refreshToken = localStorage.getItem(REFRESH_TOKEN_KEY);
     if (refreshToken) {
-      // Fire-and-forget: revoke refresh token in DB.
+      // Fire-and-forget: revoke refresh token in DB and the access token in use.
+      const accessToken = localStorage.getItem(ACCESS_TOKEN_KEY);
+      const headers: Record<string, string> = accessToken ? { Authorization: `Bearer ${accessToken}` } : {};
       this.http
-        .post(`${environment.apiUrl}/auth/logout`, { refreshToken })
+        .post(`${environment.apiUrl}/auth/logout`, { refreshToken }, { headers })
         .subscribe({ error: () => {} });
     }
     this.clearSessionState();

@@ -25,6 +25,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -136,6 +137,9 @@ public class AuthService {
         }
 
         String newAccessToken = jwtTokenProvider.generateAccessToken(stored.getUser());
+        if (stored.getAccessJti() != null) {
+            jwtBlacklistService.trackSuperseded(stored.getId(), stored.getAccessJti(), jwtTokenProvider.getExpiryMs());
+        }
         stored.setAccessJti(jwtTokenProvider.extractJti(newAccessToken));
         refreshTokenRepository.save(stored);
         return new AuthResponse(newAccessToken, rawRefreshToken,
@@ -148,6 +152,10 @@ public class AuthService {
         refreshTokenRepository.findByTokenHash(tokenHash).ifPresent(token -> {
             token.setRevokedAt(LocalDateTime.now());
             refreshTokenRepository.save(token);
+            if (token.getAccessJti() != null) {
+                jwtBlacklistService.blacklist(token.getAccessJti(), jwtTokenProvider.getExpiryMs());
+            }
+            jwtBlacklistService.revokeSuperseded(token.getId(), jwtTokenProvider.getExpiryMs(), "REVOKED");
             log.info("Revoked refresh token for user id: {}", token.getUser().getId());
         });
 
@@ -199,7 +207,9 @@ public class AuthService {
     }
 
     private void displaceExistingSessions(User user) {
-        List<RefreshToken> active = refreshTokenRepository.findActiveByUserId(user.getId(), LocalDateTime.now());
+        // Incluye las renovaciones recien vencidas, cuyo token de acceso puede seguir vivo.
+        List<RefreshToken> active = refreshTokenRepository.findActiveByUserId(user.getId(),
+                LocalDateTime.now().minus(Duration.ofMillis(jwtTokenProvider.getExpiryMs())));
         if (active.isEmpty()) return;
         LocalDateTime now = LocalDateTime.now();
         for (RefreshToken token : active) {
@@ -209,6 +219,7 @@ public class AuthService {
             if (token.getAccessJti() != null) {
                 jwtBlacklistService.blacklist(token.getAccessJti(), jwtTokenProvider.getExpiryMs(), "DISPLACED");
             }
+            jwtBlacklistService.revokeSuperseded(token.getId(), jwtTokenProvider.getExpiryMs(), "DISPLACED");
         }
         log.info("Displaced {} active session(s) for user id={}", active.size(), user.getId());
     }

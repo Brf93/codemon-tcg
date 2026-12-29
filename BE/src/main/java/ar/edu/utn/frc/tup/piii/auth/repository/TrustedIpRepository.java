@@ -20,6 +20,10 @@ public interface TrustedIpRepository extends JpaRepository<TrustedIp, Long> {
             @Param("now") LocalDateTime now);
 
     @Modifying
+    @Query("DELETE FROM TrustedIp t WHERE t.user.id = :userId")
+    void deleteByUserId(@Param("userId") Long userId);
+
+    @Modifying
     @Query("DELETE FROM TrustedIp t WHERE t.expiresAt < :now")
     void deleteAllExpired(@Param("now") LocalDateTime now);
 }
