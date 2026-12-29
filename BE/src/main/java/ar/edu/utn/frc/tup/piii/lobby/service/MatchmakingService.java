@@ -317,9 +317,14 @@ public class MatchmakingService {
     /** Returns false, leaving both players queued, if the game could not be created. */
     private boolean createMatch(Long user1Id, Long user2Id, String queueKey) {
         QueueEntry entry1 = queueEntryRepo.findFirstByUserIdAndStatusOrderByJoinTimeAsc(user1Id, "WAITING")
-            .orElseThrow(() -> new IllegalStateException("QueueEntry not found for user " + user1Id));
+            .orElse(null);
         QueueEntry entry2 = queueEntryRepo.findFirstByUserIdAndStatusOrderByJoinTimeAsc(user2Id, "WAITING")
-            .orElseThrow(() -> new IllegalStateException("QueueEntry not found for user " + user2Id));
+            .orElse(null);
+        if (entry1 == null || entry2 == null) {
+            // Redis is written before the database commit, so a player can be visible here first.
+            log.debug("Queue entry not available yet for users {} vs {}", user1Id, user2Id);
+            return false;
+        }
 
         CreateGameResponse gameResponse;
         try {

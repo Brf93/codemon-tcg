@@ -312,6 +312,20 @@ class MatchmakingServiceTest {
         verify(messagingTemplate, never()).convertAndSendToUser(eq("1"), anyString(), any());
     }
 
+    @Test
+    void findMatches_playerWithoutQueueEntry_doesNotStopTheOthers() {
+        String queueKey = queueOf(1L, 2L, 3L);
+        when(queueEntryRepo.findFirstByUserIdAndStatusOrderByJoinTimeAsc(1L, "WAITING"))
+            .thenReturn(Optional.empty());
+        when(gameCreationService.createGame(any(Long.class), any(CreateGameRequest.class)))
+            .thenReturn(new CreateGameResponse(99L, "ACTIVE"));
+
+        service.findMatches();
+
+        verify(zSetOps).remove(queueKey, "2", "3");
+        verify(zSetOps, never()).remove(queueKey, "1");
+    }
+
     /** Puts the given users in the queue, in that order, all with compatible ratings. */
     private String queueOf(Long... userIds) {
         String queueKey = "dev:matchmaking:queue";
