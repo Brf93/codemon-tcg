@@ -38,6 +38,7 @@ services:
       EMAIL_PASSWORD: ${EMAIL_PASSWORD:-}
       MP_ACCESS_TOKEN: ${MP_ACCESS_TOKEN:-}
       MP_SANDBOX: ${MP_SANDBOX:-true}
+      MP_WEBHOOK_SECRET: ${MP_WEBHOOK_SECRET:-}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:8088}
     depends_on:
       postgres:

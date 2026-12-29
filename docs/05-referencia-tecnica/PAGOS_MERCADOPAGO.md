@@ -19,6 +19,11 @@ la tienda). Implementada en `BE/.../shop/` (`MpPaymentController`,
    al volver; el backend acredita las monedas al usuario.
 5. La compra queda registrada en la tabla `mp_payments`.
 
+Antes de acreditar, el backend consulta el pago en Mercado Pago y compara importe,
+moneda y referencia con la compra. Cada compra se acredita una sola vez. Una devolución
+o un contracargo descuenta las monedas, sin dejar el saldo en negativo, y queda como
+movimiento `REFUND`.
+
 ---
 
 ## 2. Endpoints (`/api/payments`)
@@ -28,12 +33,13 @@ la tienda). Implementada en `BE/.../shop/` (`MpPaymentController`,
 | GET | `/api/payments/coin-packages` | Lista los paquetes de monedas disponibles | JWT |
 | POST | `/api/payments/preference` | Crea una preferencia de pago en Mercado Pago y devuelve el init point | JWT |
 | POST | `/api/payments/webhook` | Webhook IPN de Mercado Pago — **público, sin JWT** | Pública |
-| POST | `/api/payments/confirm` | Confirma un pago aprobado (acredita monedas) | JWT |
+| POST | `/api/payments/confirm` | Confirma un pago propio aprobado (acredita monedas) | JWT |
 | POST | `/api/payments/confirm-pending` | Confirma un pago que quedó pendiente | JWT |
 | GET | `/api/payments/history` | Historial paginado de pagos del usuario | JWT |
 
 > El webhook debe permanecer público en `SecurityConfig` porque Mercado Pago lo
-> invoca sin las credenciales del usuario.
+> invoca sin las credenciales del usuario. Con `MP_WEBHOOK_SECRET` definida, el aviso
+> se acepta solo si su firma (`x-signature`) es válida.
 
 ---
 
@@ -53,6 +59,7 @@ Las monedas acreditadas se gastan en la tienda:
 | Tabla | Rol |
 |---|---|
 | `mp_payments` | Pagos de Mercado Pago (estado, monto, paquete, referencia externa) |
+| `mp_payment_reviews` | Pagos para revisar a mano: importe distinto, compra inexistente, pago repetido o devolución parcial |
 | `users.virtual_currency_balance` | Saldo de moneda virtual del usuario |
 
 ---
@@ -63,6 +70,7 @@ Las monedas acreditadas se gastan en la tienda:
 |---|---|
 | `MP_ACCESS_TOKEN` | Token de acceso de Mercado Pago (sandbox para pruebas) |
 | `MP_SANDBOX` | `true` para usar el entorno de pruebas |
+| `MP_WEBHOOK_SECRET` | Clave secreta para validar la firma de los avisos |
 | `MP_BACK_URL_BASE` | Base de las URLs de retorno tras el checkout |
 
 Ver plantilla en [`.env.example`](../../.env.example).
