@@ -6,6 +6,8 @@ Lo hicimos entre seis personas como trabajo práctico de Programación III (UTN 
 
 ![Pantalla para elegir el modo de juego: contra el bot, sala privada y clasificatoria](docs/media/portada-modos.gif)
 
+**[Ver el recorrido completo en video (1:47)](docs/videos/recorrido.mp4)**
+
 **Java 21 · Spring Boot 3.3 · Angular 21 · WebSocket (STOMP) · PostgreSQL 16 · Redis 7 · Docker**
 
 [El juego](#el-juego) · [Arquitectura](#arquitectura) · [Un ataque por dentro](#un-ataque-por-dentro) · [Cómo trabajamos](#cómo-trabajamos) · [Mi parte](#mi-parte) · [Levantarlo](#levantarlo)
