@@ -1731,7 +1731,7 @@
         },
         {
           "NAME": "Aguja de destello",
-          "TEXT": "Lanza 3 monedas. Este ataque causa 40 daños multiplicados por el número de cabezas. Si todos son cara, evita todos los efectos de los ataques, incluido el daño, realizados a este Pokémon durante el próximo turno de tu rival."
+          "TEXT": "Lanza 3 monedas. Este ataque causa 40 puntos de daño multiplicados por el número de caras. Si todos son cara, evita todos los efectos de los ataques, incluido el daño, realizados a este Pokémon durante el próximo turno de tu rival."
         }
       ],
       "FLAVOR": "It has three poisonous stingers on its forelegs and its tail. They are used to jab its enemy repeatedly."
@@ -1779,7 +1779,7 @@
         },
         {
           "NAME": "Ataque rápido",
-          "TEXT": "Lanza una moneda. Si sale cara, este ataque hace 20 daños más."
+          "TEXT": "Lanza una moneda. Si sale cara, este ataque hace 20 puntos de daño más."
         }
       ],
       "FLAVOR": "Its fragrance attracts a swarm of Volbeat, so they draw over 200 patterns in the night sky."
@@ -1814,7 +1814,7 @@
       "ATTACKS": [
         {
           "NAME": "Alfiler misil",
-          "TEXT": "Lanza 4 monedas. Este ataque causa 10 daños multiplicados por el número de cabezas."
+          "TEXT": "Lanza 4 monedas. Este ataque causa 10 puntos de daño multiplicados por el número de caras."
         }
       ],
       "FLAVOR": "The quills on its head are usually soft. When it flexes them, the points become so hard and sharp that they can pierce rock."
@@ -1827,7 +1827,7 @@
         },
         {
           "NAME": "Martillo de madera",
-          "TEXT": "Este Pokémon se hace 10 daños a sí mismo."
+          "TEXT": "Este Pokémon se hace 10 puntos de daño a sí mismo."
         }
       ],
       "FLAVOR": "It relies on its sturdy shell to deflect predators' attacks. It counterattacks with its sharp quills."
@@ -1904,7 +1904,7 @@
         },
         {
           "NAME": "Cargar tablero",
-          "TEXT": "Puedes hacer 20 daños más. Si lo haces, este Pokémon se hace 20 puntos de daño a sí mismo."
+          "TEXT": "Puedes hacer 20 puntos de daño más. Si lo haces, este Pokémon se hace 20 puntos de daño a sí mismo."
         }
       ],
       "FLAVOR": "It can tell how its trainer is feeling by subtle shifts in the grip on its horns. This empathetic sense lets them run as if one being."
@@ -1922,7 +1922,7 @@
       "ATTACKS": [
         {
           "NAME": "Manto magmático",
-          "TEXT": "Puedes descartar la carta superior de tu mazo. Si esa carta es una carta de Energía de Fuego, este ataque hace 50 daños más."
+          "TEXT": "Puedes descartar la carta superior de tu mazo. Si esa carta es una carta de Energía de Fuego, este ataque hace 50 puntos de daño más."
         },
         {
           "NAME": "Explosión de calor",
@@ -2029,7 +2029,7 @@
         },
         {
           "NAME": "Bomba de salpicadura",
-          "TEXT": "Lanza una moneda. Si sale cruz, este Pokémon se hace 30 daños a sí mismo."
+          "TEXT": "Lanza una moneda. Si sale cruz, este Pokémon se hace 30 puntos de daño a sí mismo."
         }
       ],
       "RULES": [
@@ -2065,7 +2065,7 @@
         },
         {
           "NAME": "Cañón de púas",
-          "TEXT": "Lanza 5 monedas. Este ataque causa 30 daños multiplicados por el número de cabezas."
+          "TEXT": "Lanza 5 monedas. Este ataque causa 30 puntos de daño multiplicados por el número de caras."
         }
       ],
       "FLAVOR": "Cloyster that live in seas with harsh tidal currents grow large, sharp spikes on their shells."
@@ -2074,7 +2074,7 @@
       "ATTACKS": [
         {
           "NAME": "Cargo imprudente",
-          "TEXT": "Este Pokémon se hace 10 daños a sí mismo."
+          "TEXT": "Este Pokémon se hace 10 puntos de daño a sí mismo."
         }
       ],
       "FLAVOR": "Even if its body is torn, it can regenerate as long as the glowing central core remains intact."
@@ -2113,7 +2113,7 @@
         },
         {
           "NAME": "fiebre espinosa",
-          "TEXT": "Lanza una moneda hasta que obtengas cruz. Este ataque hace 20 daños más por cada cabeza."
+          "TEXT": "Lanza una moneda hasta que obtengas cruz. Este ataque hace 20 puntos de daño más por cada cara."
         }
       ],
       "FLAVOR": "It continuously sheds and grows. The tip of its head is prized as a treasure because of its beauty."
@@ -2126,7 +2126,7 @@
         },
         {
           "NAME": "Salpicaduras de agua",
-          "TEXT": "Lanza una moneda. Si sale cara, este ataque hace 20 daños más."
+          "TEXT": "Lanza una moneda. Si sale cara, este ataque hace 20 puntos de daño más."
         }
       ],
       "FLAVOR": "The water stored inside the tuft on its head is full of nutrients. It waters plants with it using its tail."
@@ -2186,7 +2186,7 @@
         },
         {
           "NAME": "Ataque rápido",
-          "TEXT": "Lanza una moneda. Si sale cara, este ataque hace 10 daños más."
+          "TEXT": "Lanza una moneda. Si sale cara, este ataque hace 10 puntos de daño más."
         }
       ],
       "FLAVOR": "It raises its tail to check its surroundings. The tail is sometimes struck by lightning in this pose."
@@ -2241,7 +2241,7 @@
         },
         {
           "NAME": "Aplastamiento de electrones",
-          "TEXT": "Puedes descartar una Energía unida a este Pokémon. Si lo haces, este ataque hace 30 daños más."
+          "TEXT": "Puedes descartar una Energía unida a este Pokémon. Si lo haces, este ataque hace 30 puntos de daño más."
         }
       ],
       "RULES": [
@@ -2305,7 +2305,7 @@
       "ATTACKS": [
         {
           "NAME": "Caída continua",
-          "TEXT": "Lanza una moneda hasta que obtengas cruz. Este ataque causa 30 daños multiplicados por el número de cabezas."
+          "TEXT": "Lanza una moneda hasta que obtengas cruz. Este ataque causa 30 puntos de daño multiplicados por el número de caras."
         }
       ],
       "FLAVOR": "Protected by a hard shell, it spins its body like a wheel and crashes furiously into its enemies."
@@ -2314,7 +2314,7 @@
       "ATTACKS": [
         {
           "NAME": "picoteo aleatorio",
-          "TEXT": "Lanza 2 monedas. Este ataque hace 20 daños más por cada cabeza."
+          "TEXT": "Lanza 2 monedas. Este ataque hace 20 puntos de daño más por cada cara."
         },
         {
           "NAME": "Anillo venenoso",
@@ -2430,7 +2430,7 @@
       "ATTACKS": [
         {
           "NAME": "Explosión de roca",
-          "TEXT": "Lanza una moneda por cada Energía de Lucha unida a este Pokémon. Este ataque causa 50 daños multiplicados por el número de cabezas."
+          "TEXT": "Lanza una moneda por cada Energía de Lucha unida a este Pokémon. Este ataque causa 50 puntos de daño multiplicados por el número de caras."
         },
         {
           "NAME": "Destructor de rocas",
@@ -2456,7 +2456,7 @@
       "ATTACKS": [
         {
           "NAME": "Giro cósmico",
-          "TEXT": "Si Lunatone está en tu Banca, este ataque hace 30 daños más."
+          "TEXT": "Si Lunatone está en tu Banca, este ataque hace 30 puntos de daño más."
         },
         {
           "NAME": "Haz solar",
@@ -2469,7 +2469,7 @@
       "ATTACKS": [
         {
           "NAME": "Aporrear",
-          "TEXT": "Lanza una moneda. Si sale cara, este ataque hace 20 daños más."
+          "TEXT": "Lanza una moneda. Si sale cara, este ataque hace 20 puntos de daño más."
         }
       ],
       "FLAVOR": "These Pokémon appear at building sites and help out with construction. They always carry squared logs."
@@ -2478,7 +2478,7 @@
       "ATTACKS": [
         {
           "NAME": "Aporrear",
-          "TEXT": "Lanza una moneda. Si sale cara, este ataque hace 20 daños más."
+          "TEXT": "Lanza una moneda. Si sale cara, este ataque hace 20 puntos de daño más."
         },
         {
           "NAME": "Brazo de martillo",
@@ -2650,7 +2650,7 @@
       "ATTACKS": [
         {
           "NAME": "bola malvada",
-          "TEXT": "Este ataque hace 20 daños más por la cantidad de Energía unida a ambos Pokémon Activos."
+          "TEXT": "Este ataque hace 20 puntos de daño más por la cantidad de Energía unida a ambos Pokémon Activos."
         },
         {
           "NAME": "Y ciclón",
@@ -2715,7 +2715,7 @@
       "ATTACKS": [
         {
           "NAME": "Cuchillas dobles",
-          "TEXT": "Lanza 2 monedas. Este ataque causa 30 daños multiplicados por el número de cabezas."
+          "TEXT": "Lanza 2 monedas. Este ataque causa 30 puntos de daño multiplicados por el número de caras."
         }
       ],
       "FLAVOR": "When Honedge evolves, it divides into two swords, which cooperate via telepathy to coordinate attacks and slash their enemies to ribbons."
@@ -2791,11 +2791,11 @@
       "ATTACKS": [
         {
           "NAME": "Aluvión de globos",
-          "TEXT": "Este ataque hace 20 daños veces la cantidad de Energía unida a este Pokémon."
+          "TEXT": "Este ataque hace 20 puntos de daño multiplicados por la cantidad de Energía unida a este Pokémon."
         },
         {
           "NAME": "Doble filo",
-          "TEXT": "Este Pokémon se hace 10 daños a sí mismo."
+          "TEXT": "Este Pokémon se hace 10 puntos de daño a sí mismo."
         }
       ],
       "FLAVOR": "Their fur feels so good that if two of them snuggle together, they won't want to be separated."
@@ -2808,7 +2808,7 @@
         },
         {
           "NAME": "Bofetada",
-          "TEXT": "Lanza 2 monedas. Este ataque hace 20 daños más por cada cabeza."
+          "TEXT": "Lanza 2 monedas. Este ataque hace 20 puntos de daño más por cada cara."
         }
       ],
       "FLAVOR": "Emanations from its fingertips solidify the air into invisible walls that repel even harsh attacks."
@@ -2817,7 +2817,7 @@
       "ATTACKS": [
         {
           "NAME": "Dulce aroma",
-          "TEXT": "Cura 20 daños de 1 de tus Pokémon."
+          "TEXT": "Cura 20 puntos de daño de 1 de tus Pokémon."
         },
         {
           "NAME": "Fracaso",
@@ -2903,7 +2903,7 @@
       "ATTACKS": [
         {
           "NAME": "Doble golpe",
-          "TEXT": "Lanza 2 monedas. Este ataque causa 30 daños multiplicados por el número de cabezas."
+          "TEXT": "Lanza 2 monedas. Este ataque causa 30 puntos de daño multiplicados por el número de caras."
         }
       ],
       "FLAVOR": "A two-headed Pokémon that was discovered as a sudden mutation. It runs at a pace of over 60 miles per hour."
@@ -2912,11 +2912,11 @@
       "ATTACKS": [
         {
           "NAME": "Furia",
-          "TEXT": "Este ataque hace 10 daños más por cada contador de daño de este Pokémon."
+          "TEXT": "Este ataque hace 10 puntos de daño más por cada contador de daño de este Pokémon."
         },
         {
           "NAME": "Empeño",
-          "TEXT": "Lanza 2 monedas. Este ataque hace 20 daños más por cada cabeza."
+          "TEXT": "Lanza 2 monedas. Este ataque hace 20 puntos de daño más por cada cara."
         }
       ],
       "FLAVOR": "An enemy that takes its eyes off any of the three heads—even for a second—will get pecked severely."
@@ -2925,11 +2925,11 @@
       "ATTACKS": [
         {
           "NAME": "Derribar",
-          "TEXT": "Este Pokémon se hace 10 daños a sí mismo."
+          "TEXT": "Este Pokémon se hace 10 puntos de daño a sí mismo."
         },
         {
           "NAME": "Ira hirviente",
-          "TEXT": "Lanza una moneda por cada contador de daño de este Pokémon. Este ataque causa 30 daños multiplicados por el número de cabezas."
+          "TEXT": "Lanza una moneda por cada contador de daño de este Pokémon. Este ataque causa 30 puntos de daño multiplicados por el número de caras."
         }
       ],
       "FLAVOR": "After heightening its will to fight by whipping itself with its three tails, it charges at full speed."
@@ -2976,7 +2976,7 @@
       "ATTACKS": [
         {
           "NAME": "sanar campana",
-          "TEXT": "Cura 10 daños de cada uno de tus Pokémon."
+          "TEXT": "Cura 10 puntos de daño de cada uno de tus Pokémon."
         },
         {
           "NAME": "Golpe de cola",
@@ -3011,11 +3011,11 @@
       "ATTACKS": [
         {
           "NAME": "Doble cabezazo",
-          "TEXT": "Lanza 2 monedas. Este ataque causa 30 daños multiplicados por el número de cabezas."
+          "TEXT": "Lanza 2 monedas. Este ataque causa 30 puntos de daño multiplicados por el número de caras."
         },
         {
           "NAME": "Cabezazo hipno",
-          "TEXT": "Puedes hacer 30 daños más. Si lo haces, este Pokémon ahora estará Dormido."
+          "TEXT": "Puedes hacer 30 puntos de daño más. Si lo haces, este Pokémon ahora estará Dormido."
         }
       ],
       "FLAVOR": "It busily makes its nest with stacks of branches and roots it has cut up with its sharp incisors."
@@ -3041,7 +3041,7 @@
         },
         {
           "NAME": "Ponerse",
-          "TEXT": "Lanza una moneda. Si sale cara, este ataque hace 20 daños más."
+          "TEXT": "Lanza una moneda. Si sale cara, este ataque hace 20 puntos de daño más."
         }
       ],
       "FLAVOR": "This very loyal Pokémon helps Trainers, and it also takes care of other Pokémon."
@@ -3252,7 +3252,7 @@
         },
         {
           "NAME": "Bomba de salpicadura",
-          "TEXT": "Lanza una moneda. Si sale cruz, este Pokémon se hace 30 daños a sí mismo."
+          "TEXT": "Lanza una moneda. Si sale cruz, este Pokémon se hace 30 puntos de daño a sí mismo."
         }
       ],
       "RULES": [
@@ -3267,7 +3267,7 @@
         },
         {
           "NAME": "Aplastamiento de electrones",
-          "TEXT": "Puedes descartar una Energía unida a este Pokémon. Si lo haces, este ataque hace 30 daños más."
+          "TEXT": "Puedes descartar una Energía unida a este Pokémon. Si lo haces, este ataque hace 30 puntos de daño más."
         }
       ],
       "RULES": [
@@ -3278,7 +3278,7 @@
       "ATTACKS": [
         {
           "NAME": "bola malvada",
-          "TEXT": "Este ataque hace 20 daños más por la cantidad de Energía unida a ambos Pokémon Activos."
+          "TEXT": "Este ataque hace 20 puntos de daño más por la cantidad de Energía unida a ambos Pokémon Activos."
         },
         {
           "NAME": "Y ciclón",
