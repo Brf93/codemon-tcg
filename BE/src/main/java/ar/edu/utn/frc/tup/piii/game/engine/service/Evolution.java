@@ -14,7 +14,17 @@ import java.util.Map;
 /** Puts an evolution card onto a Pokémon in play. Shared by the hand, Evosoda and the Abilities that evolve. */
 public final class Evolution {
 
+    public static final String FIRST_TURN = "You cannot evolve on your first turn";
+
     private Evolution() {
+    }
+
+    /**
+     * Neither player can evolve, or play Evosoda, on their own first turn. Turns are counted for the whole
+     * match: 1 is the first turn of one player and 2 of the other, and sudden death starts them again.
+     */
+    public static boolean isFirstTurnOfAPlayer(int turnNumber) {
+        return turnNumber <= 2;
     }
 
     /** Puts the evolution card onto the Pokemon, which keeps its damage, Energy and Tool. */

@@ -72,6 +72,7 @@ class MainPhaseStateAdditionalTest {
             .player1Id(P1)
             .player2Id(P2)
             .currentTurnPlayerId(P1)
+            .turnNumber(3)
             .randomizer(new DeterministicRandomizer(CoinResult.HEADS))
             .board(board)
             .build();

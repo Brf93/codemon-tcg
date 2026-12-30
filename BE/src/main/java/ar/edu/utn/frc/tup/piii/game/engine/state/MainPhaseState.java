@@ -191,6 +191,10 @@ public class MainPhaseState extends AbstractEmptyState {
             fail(ctx, "Target Pokemon not in play: " + targetId);
             return;
         }
+        if (Evolution.isFirstTurnOfAPlayer(ctx.getTurnNumber())) {
+            fail(ctx, Evolution.FIRST_TURN);
+            return;
+        }
         if (target.getTurnsInPlay() < 1) {
             fail(ctx, "Pokemon must be in play for at least 1 turn before evolving");
             return;
@@ -652,7 +656,7 @@ public class MainPhaseState extends AbstractEmptyState {
     }
 
     private Playability canPlayEvosoda(GameContext ctx, PlayerBoard pb, GameAction action) {
-        if (EvosodaRules.isFirstTurnOfAPlayer(ctx.getTurnNumber())) {
+        if (Evolution.isFirstTurnOfAPlayer(ctx.getTurnNumber())) {
             return Playability.no("NO_EFFECT:Evosoda can't be used during your first turn");
         }
         List<String> selected = getSelectedCardIds(action);

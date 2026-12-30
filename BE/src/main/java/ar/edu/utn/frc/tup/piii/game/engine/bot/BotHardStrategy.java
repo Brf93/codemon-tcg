@@ -7,6 +7,7 @@ import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.CardHandlerRegistry;
 import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
+import ar.edu.utn.frc.tup.piii.game.engine.service.Evolution;
 import ar.edu.utn.frc.tup.piii.game.engine.service.EvosodaRules;
 import ar.edu.utn.frc.tup.piii.game.engine.service.EnergyRequirementValidator;
 
@@ -169,7 +170,7 @@ public class BotHardStrategy extends BotMediumStrategy implements BotTacticalStr
     private GameAction evosodaAction(GameContext ctx, PlayerBoard pb, Long playerId) {
         String cardId = findInHand(ctx, pb, "Evosoda");
         if (cardId == null) return null;
-        if (EvosodaRules.isFirstTurnOfAPlayer(ctx.getTurnNumber())) return null;
+        if (Evolution.isFirstTurnOfAPlayer(ctx.getTurnNumber())) return null;
         // Pick an evolution in deck that can evolve a Pokémon currently in play.
         String pick = pb.getDeck().stream()
             .filter(id -> {

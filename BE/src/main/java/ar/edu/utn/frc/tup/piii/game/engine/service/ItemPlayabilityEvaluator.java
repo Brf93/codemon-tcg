@@ -47,7 +47,7 @@ public final class ItemPlayabilityEvaluator {
             case "potion"       -> anyMatch(pb, p -> p.getDamage() > 0);
             case "super potion" -> anyMatch(pb, p -> p.getDamage() > 0
                                                       && !p.getAttachedEnergies().isEmpty());
-            case "evosoda"          -> !EvosodaRules.isFirstTurnOfAPlayer(turnNumber)
+            case "evosoda"          -> !Evolution.isFirstTurnOfAPlayer(turnNumber)
                                         && deckContains(pb, cardLookup, c -> isPokemon(c)
                                             && anyMatch(pb, p -> EvosodaRules.canEvolve(p, c)));
             case "great ball"       -> top7Contains(pb, cardLookup, ItemPlayabilityEvaluator::isPokemon);

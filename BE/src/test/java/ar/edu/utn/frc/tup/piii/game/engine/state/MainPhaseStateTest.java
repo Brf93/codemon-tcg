@@ -68,6 +68,7 @@ class MainPhaseStateTest {
             .player1Id(P1)
             .player2Id(P2)
             .currentTurnPlayerId(P1)
+            .turnNumber(3)
             .randomizer(new DeterministicRandomizer(CoinResult.HEADS))
             .board(board)
             .build();
@@ -193,10 +194,7 @@ class MainPhaseStateTest {
     }
 
     @Test
-    void evolve_rejected_on_first_turn_because_turnsInPlay_is_zero() {
-        // On the first turn, DrawPhaseState skips preparePokemonForTurn(), so setup
-        // pokemon keep turnsInPlay=0 — the same check that blocks evolving a pokemon
-        // just played to bench also blocks first-turn evolution.
+    void evolve_rejected_on_first_turn_whatever_the_turns_in_play() {
         Card squirtle = basicPokemon("xy1-3", "Squirtle");
         Card wartortle = stage1Pokemon("xy1-2", "Wartortle", "Squirtle");
         registerCard(squirtle);
@@ -204,6 +202,7 @@ class MainPhaseStateTest {
 
         InPlayPokemon activeSquirtle = inPlay("xy1-3", "Squirtle");
         activeSquirtle.setTurnsInPlay(0);
+        ctx.setTurnNumber(1);
         pb1.setActive(activeSquirtle);
         pb1.getHand().add("xy1-2");
 
@@ -211,7 +210,7 @@ class MainPhaseStateTest {
             ActionType.EVOLVE_POKEMON, P1, "xy1-2", activeSquirtle.getInstanceId(), null, null));
 
         assertThat(ctx.getLastResult().success()).isFalse();
-        assertThat(ctx.getLastResult().error()).contains("1 turn");
+        assertThat(ctx.getLastResult().error()).contains("first turn");
     }
 
     @Test

@@ -478,7 +478,7 @@ class GameEngineIntegrationTest {
 
         GameContext ctx = GameContext.builder()
             .gameId(GAME_ID).player1Id(PLAYER1).player2Id(PLAYER2).matchType("PVP")
-            .currentTurnPlayerId(PLAYER1)
+            .currentTurnPlayerId(PLAYER1).turnNumber(3)
             .board(GameBoard.builder().player1Board(p1Board).player2Board(p2Board).build())
             .cardLookup(lookup)
             .build();

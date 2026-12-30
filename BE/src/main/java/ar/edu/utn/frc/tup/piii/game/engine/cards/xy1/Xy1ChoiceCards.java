@@ -494,6 +494,9 @@ public final class Xy1ChoiceCards {
             if (!user.getStatusConditions().contains(StatusCondition.CONFUSED)) {
                 throw blocked("this Pokemon is not Confused.");
             }
+            if (Evolution.isFirstTurnOfAPlayer(ctx.getTurnNumber())) {
+                throw blocked("you cannot evolve on your first turn.");
+            }
             if (user.getTurnsInPlay() < 1 || user.isEvolvedThisTurn()) {
                 throw blocked("this Pokemon cannot evolve this turn.");
             }

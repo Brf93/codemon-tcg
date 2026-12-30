@@ -12,11 +12,6 @@ public final class EvosodaRules {
 
     private EvosodaRules() {}
 
-    /** Turns are counted for the whole match: 1 is the first turn of one player and 2 of the other. */
-    public static boolean isFirstTurnOfAPlayer(int turnNumber) {
-        return turnNumber <= 2;
-    }
-
     public static boolean canEvolve(InPlayPokemon pokemon, Card evolution) {
         return evolution.getEvolvesFrom() != null
             && evolution.getEvolvesFrom().equalsIgnoreCase(pokemon.getName())
