@@ -6,7 +6,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { DatePipe, DecimalPipe, NgOptimizedImage } from '@angular/common';
+import { DatePipe, NgOptimizedImage } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -15,12 +15,13 @@ import { LoadingSpinnerComponent } from '../../../shared/components/loading-spin
 import { AvatarPickerModalComponent } from '../avatar-picker-modal/avatar-picker-modal.component';
 import { AuthService } from '../../auth/shared/auth.service';
 import { AudioService } from '../../../shared/services/audio.service';
+import { CoinsFormatPipe } from '../../shop/pipes/coins-format.pipe';
 
 @Component({
   selector: 'app-profile-info',
   templateUrl: './profile-info.component.html',
   styleUrl: './profile-info.component.css',
-  imports: [DatePipe, DecimalPipe, FormsModule, NgOptimizedImage, TranslatePipe, LoadingSpinnerComponent, AvatarPickerModalComponent],
+  imports: [DatePipe, CoinsFormatPipe, FormsModule, NgOptimizedImage, TranslatePipe, LoadingSpinnerComponent, AvatarPickerModalComponent],
 })
 export class ProfileInfoComponent {
   private readonly profileService = inject(ProfileService);

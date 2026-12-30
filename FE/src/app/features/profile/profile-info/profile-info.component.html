@@ -42,7 +42,7 @@
           <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/>
           </svg>
-          <span class="pi-rank-elo-val">{{ p.skillRating | number }}</span>
+          <span class="pi-rank-elo-val">{{ p.skillRating | coinsFormat }}</span>
           <span class="pi-rank-elo-unit">PTS</span>
         </div>
       </div>
@@ -147,7 +147,7 @@
           <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/>
           </svg>
-          <span class="pi-rank-elo-val">{{ p.skillRating | number }}</span>
+          <span class="pi-rank-elo-val">{{ p.skillRating | coinsFormat }}</span>
           <span class="pi-rank-elo-unit">PTS</span>
         </div>
 
@@ -155,13 +155,13 @@
           <div class="pi-rank-progress">
             <div class="pi-rank-progress-head">
               <span>{{ 'PROFILE.INFO.PROGRESS_TO' | translate }} {{ ('PROFILE.INFO.LEAGUE.' + leagueConfig[p.league].next) | translate }}</span>
-              <span class="pi-rank-pts">{{ p.rankingPoints | number }} / {{ (p.rankingPoints + p.pointsToNextLeague) | number }}</span>
+              <span class="pi-rank-pts">{{ p.rankingPoints | coinsFormat }} / {{ (p.rankingPoints + p.pointsToNextLeague) | coinsFormat }}</span>
             </div>
             <div class="pi-rank-bar-track">
               <div class="pi-rank-bar-fill" [style.width.%]="rankProgress()"></div>
               <span class="pi-rank-bar-pct">{{ rankProgress() }}%</span>
             </div>
-            <span class="pi-rank-remaining">{{ 'PROFILE.INFO.RANK_REMAINING' | translate: { pts: (p.pointsToNextLeague | number) } }}</span>
+            <span class="pi-rank-remaining">{{ 'PROFILE.INFO.RANK_REMAINING' | translate: { pts: (p.pointsToNextLeague | coinsFormat) } }}</span>
           </div>
         } @else {
           <span class="pi-pts-next">{{ 'PROFILE.INFO.MAX_LEAGUE' | translate }}</span>

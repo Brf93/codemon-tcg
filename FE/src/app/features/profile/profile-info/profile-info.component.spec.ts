@@ -72,6 +72,14 @@ describe('ProfileInfoComponent', () => {
     expect(component.rankProgress()).toBeGreaterThan(0);
   });
 
+  it('muestra los puntos con punto de miles', () => {
+    component.profile.set({ ...makeProfile(), skillRating: 1000 });
+    fixture.detectChanges();
+    const texto = fixture.nativeElement.textContent;
+    expect(texto).toContain('1.000');
+    expect(texto).toContain('1.200 / 1.500');
+  });
+
   it('filterActual defaults to "todas"', () => {
     expect(component.filterActual()).toBe('todas');
   });

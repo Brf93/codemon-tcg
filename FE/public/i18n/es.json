@@ -241,9 +241,9 @@
     "PANEL_BASE_EYEBROW": "Base Set XY",
     "PANEL_BASE_DESC": "Cartas, mazos y duelos rápidos desde el primer sobre.",
     "PANEL_WEEKLY_EYEBROW": "Meta semanal",
-    "PANEL_WEEKLY_TITLE": "Carta más usada de esta semana",
-    "PANEL_WEEKLY_USES": "La carta más jugada · {{uses}} usos esta semana",
-    "PANEL_WEEKLY_EMPTY": "Aún no hay datos de esta semana.",
+    "PANEL_WEEKLY_TITLE": "Carta más usada de la semana pasada",
+    "PANEL_WEEKLY_USES": "La carta más jugada · {{uses}} usos la semana pasada",
+    "PANEL_WEEKLY_EMPTY": "Aún no hay datos de la semana pasada.",
     "UPDATES_ARIA": "Actualizaciones recientes",
     "UPDATE_1_TITLE": "Rivales nuevos cada semana",
     "UPDATE_1_TEXT": "Ajustá tu mazo y desafiá otros jugadores en salas privadas.",
@@ -1731,7 +1731,7 @@
         },
         {
           "NAME": "Aguja de destello",
-          "TEXT": "Lanza 3 monedas.Este ataque causa 40 daños multiplicados por el número de cabezas.Si todos son cara, evita todos los efectos de los ataques, incluido el daño, realizados a este Pokémon durante el próximo turno de tu rival."
+          "TEXT": "Lanza 3 monedas. Este ataque causa 40 daños multiplicados por el número de cabezas. Si todos son cara, evita todos los efectos de los ataques, incluido el daño, realizados a este Pokémon durante el próximo turno de tu rival."
         }
       ],
       "FLAVOR": "It has three poisonous stingers on its forelegs and its tail. They are used to jab its enemy repeatedly."
@@ -1753,7 +1753,7 @@
         },
         {
           "NAME": "Puñetazo Mach",
-          "TEXT": "Este ataque hace 10 puntos de daño a 1 de los Pokémon en Banca de tu rival.(No apliques Debilidad y Resistencia a los Pokémon en Banca)."
+          "TEXT": "Este ataque hace 10 puntos de daño a 1 de los Pokémon en Banca de tu rival. (No apliques Debilidad y Resistencia a los Pokémon en Banca)."
         }
       ],
       "FLAVOR": "When the stars flicker in the night sky, it flutters about, scattering a glowing powder."
@@ -1775,11 +1775,11 @@
       "ATTACKS": [
         {
           "NAME": "feromoción",
-          "TEXT": "Busca en tu mazo un Pokémon Planta, muéstralo y ponlo en tu mano.Baraja tu mazo después."
+          "TEXT": "Busca en tu mazo un Pokémon Planta, muéstralo y ponlo en tu mano. Baraja tu mazo después."
         },
         {
           "NAME": "Ataque rápido",
-          "TEXT": "Lanza una moneda.Si sale cara, este ataque hace 20 daños más."
+          "TEXT": "Lanza una moneda. Si sale cara, este ataque hace 20 daños más."
         }
       ],
       "FLAVOR": "Its fragrance attracts a swarm of Volbeat, so they draw over 200 patterns in the night sky."
@@ -1801,7 +1801,7 @@
       "ATTACKS": [
         {
           "NAME": "Tormento",
-          "TEXT": "Elige 1 de los ataques del Pokémon Activo de tu rival.Ese Pokémon no puede usar ese ataque durante el próximo turno de tu oponente."
+          "TEXT": "Elige 1 de los ataques del Pokémon Activo de tu rival. Ese Pokémon no puede usar ese ataque durante el próximo turno de tu oponente."
         },
         {
           "NAME": "Haz solar",
@@ -1814,7 +1814,7 @@
       "ATTACKS": [
         {
           "NAME": "Alfiler misil",
-          "TEXT": "Lanza 4 monedas.Este ataque causa 10 daños multiplicados por el número de cabezas."
+          "TEXT": "Lanza 4 monedas. Este ataque causa 10 daños multiplicados por el número de cabezas."
         }
       ],
       "FLAVOR": "The quills on its head are usually soft. When it flexes them, the points become so hard and sharp that they can pierce rock."
@@ -1823,7 +1823,7 @@
       "ATTACKS": [
         {
           "NAME": "Crujir",
-          "TEXT": "Lanza una moneda.Si sale cara, evita todo el daño que los ataques le hagan a este Pokémon durante el próximo turno de tu rival."
+          "TEXT": "Lanza una moneda. Si sale cara, evita todo el daño que los ataques le hagan a este Pokémon durante el próximo turno de tu rival."
         },
         {
           "NAME": "Martillo de madera",
@@ -1865,7 +1865,7 @@
         },
         {
           "NAME": "Espora aturdidora",
-          "TEXT": "Lanza una moneda.Si sale cara, el Pokémon Activo de tu rival pasa a estar Paralizado."
+          "TEXT": "Lanza una moneda. Si sale cara, el Pokémon Activo de tu rival pasa a estar Paralizado."
         }
       ],
       "FLAVOR": "It lives hidden within thicket shadows. When predators attack, it quickly bristles the fur covering its body in an effort to threaten them."
@@ -1874,7 +1874,7 @@
       "ATTACKS": [
         {
           "NAME": "Polvo de conversión",
-          "TEXT": "Elija Dormido o Envenenado.El Pokémon Activo de tu rival ahora se ve afectado por esa Condición Especial."
+          "TEXT": "Elija Dormido o Envenenado. El Pokémon Activo de tu rival ahora se ve afectado por esa Condición Especial."
         },
         {
           "NAME": "Viento colorido",
@@ -1887,7 +1887,7 @@
       "ATTACKS": [
         {
           "NAME": "Dirigir",
-          "TEXT": "Lanza una moneda.Si sale cara, busca en tu mazo una carta de Partidario, muéstrala y ponla en tu mano.Baraja tu mazo después."
+          "TEXT": "Lanza una moneda. Si sale cara, busca en tu mazo una carta de Partidario, muéstrala y ponla en tu mano. Baraja tu mazo después."
         },
         {
           "NAME": "Abordar",
@@ -1900,11 +1900,11 @@
       "ATTACKS": [
         {
           "NAME": "Dirigir",
-          "TEXT": "Busca en tu mazo hasta 2 cartas de Partidario, muéstralas y ponlas en tu mano.Baraja tu mazo después."
+          "TEXT": "Busca en tu mazo hasta 2 cartas de Partidario, muéstralas y ponlas en tu mano. Baraja tu mazo después."
         },
         {
           "NAME": "Cargar tablero",
-          "TEXT": "Puedes hacer 20 daños más.Si lo haces, este Pokémon se hace 20 puntos de daño a sí mismo."
+          "TEXT": "Puedes hacer 20 daños más. Si lo haces, este Pokémon se hace 20 puntos de daño a sí mismo."
         }
       ],
       "FLAVOR": "It can tell how its trainer is feeling by subtle shifts in the grip on its horns. This empathetic sense lets them run as if one being."
@@ -1922,7 +1922,7 @@
       "ATTACKS": [
         {
           "NAME": "Manto magmático",
-          "TEXT": "Puedes descartar la carta superior de tu mazo.Si esa carta es una carta de Energía de Fuego, este ataque hace 50 daños más."
+          "TEXT": "Puedes descartar la carta superior de tu mazo. Si esa carta es una carta de Energía de Fuego, este ataque hace 50 daños más."
         },
         {
           "NAME": "Explosión de calor",
@@ -1999,7 +1999,7 @@
       "ATTACKS": [
         {
           "NAME": "Carga de llama",
-          "TEXT": "Busca en tu mazo una carta de Energía de Fuego y adjúntala a este Pokémon.Baraja tu mazo después."
+          "TEXT": "Busca en tu mazo una carta de Energía de Fuego y adjúntala a este Pokémon. Baraja tu mazo después."
         },
         {
           "NAME": "Ala de fuego",
@@ -2025,11 +2025,11 @@
       "ATTACKS": [
         {
           "NAME": "Giro rápido",
-          "TEXT": "Cambia este Pokémon por 1 de tus Pokémon en Banca.Luego, tu oponente cambia su Pokémon Activo por 1 de sus Pokémon en Banca."
+          "TEXT": "Cambia este Pokémon por 1 de tus Pokémon en Banca. Luego, tu oponente cambia su Pokémon Activo por 1 de sus Pokémon en Banca."
         },
         {
           "NAME": "Bomba de salpicadura",
-          "TEXT": "Lanza una moneda.Si sale cruz, este Pokémon se hace 30 daños a sí mismo."
+          "TEXT": "Lanza una moneda. Si sale cruz, este Pokémon se hace 30 daños a sí mismo."
         }
       ],
       "RULES": [
@@ -2040,7 +2040,7 @@
       "ATTACKS": [
         {
           "NAME": "Bombardeo hidráulico",
-          "TEXT": "Este ataque hace 30 puntos de daño a 2 de los Pokémon en Banca de tu rival.(No apliques Debilidad y Resistencia a los Pokémon en Banca)."
+          "TEXT": "Este ataque hace 30 puntos de daño a 2 de los Pokémon en Banca de tu rival. (No apliques Debilidad y Resistencia a los Pokémon en Banca)."
         }
       ],
       "RULES": [
@@ -2061,11 +2061,11 @@
       "ATTACKS": [
         {
           "NAME": "Aplastamiento de abrazadera",
-          "TEXT": "Lanza una moneda.Si sale cara, el Pokémon Activo de tu rival ahora queda Paralizado y descarta una Energía unida a ese Pokémon."
+          "TEXT": "Lanza una moneda. Si sale cara, el Pokémon Activo de tu rival ahora queda Paralizado y descarta una Energía unida a ese Pokémon."
         },
         {
           "NAME": "Cañón de púas",
-          "TEXT": "Lanza 5 monedas.Este ataque causa 30 daños multiplicados por el número de cabezas."
+          "TEXT": "Lanza 5 monedas. Este ataque causa 30 daños multiplicados por el número de cabezas."
         }
       ],
       "FLAVOR": "Cloyster that live in seas with harsh tidal currents grow large, sharp spikes on their shells."
@@ -2096,7 +2096,7 @@
       "ATTACKS": [
         {
           "NAME": "Marinera",
-          "TEXT": "Lanza 3 monedas.Por cada cara, adjunta una carta de Energía de Agua de tu pila de descarte a tu Pokémon en Banca de la forma que quieras."
+          "TEXT": "Lanza 3 monedas. Por cada cara, adjunta una carta de Energía de Agua de tu pila de descarte a tu Pokémon en Banca de la forma que quieras."
         },
         {
           "NAME": "Bomba hidráulica",
@@ -2113,7 +2113,7 @@
         },
         {
           "NAME": "fiebre espinosa",
-          "TEXT": "Lanza una moneda hasta que obtengas cruz.Este ataque hace 20 daños más por cada cabeza."
+          "TEXT": "Lanza una moneda hasta que obtengas cruz. Este ataque hace 20 daños más por cada cabeza."
         }
       ],
       "FLAVOR": "It continuously sheds and grows. The tip of its head is prized as a treasure because of its beauty."
@@ -2126,7 +2126,7 @@
         },
         {
           "NAME": "Salpicaduras de agua",
-          "TEXT": "Lanza una moneda.Si sale cara, este ataque hace 20 daños más."
+          "TEXT": "Lanza una moneda. Si sale cara, este ataque hace 20 daños más."
         }
       ],
       "FLAVOR": "The water stored inside the tuft on its head is full of nutrients. It waters plants with it using its tail."
@@ -2148,7 +2148,7 @@
       "ATTACKS": [
         {
           "NAME": "Rebotar",
-          "TEXT": "Lanza una moneda.Si sale cara, cambia este Pokémon por 1 de tus Pokémon en Banca."
+          "TEXT": "Lanza una moneda. Si sale cara, cambia este Pokémon por 1 de tus Pokémon en Banca."
         }
       ],
       "FLAVOR": "It secretes flexible bubbles from its chest and back. The bubbles reduce the damage it would otherwise take when attacked."
@@ -2157,7 +2157,7 @@
       "ATTACKS": [
         {
           "NAME": "Lamer",
-          "TEXT": "Lanza una moneda.Si sale cara, el Pokémon Activo de tu rival pasa a estar Paralizado."
+          "TEXT": "Lanza una moneda. Si sale cara, el Pokémon Activo de tu rival pasa a estar Paralizado."
         }
       ],
       "FLAVOR": "It can throw bubble-covered pebbles with precise control, hitting empty cans up to a hundred feet away."
@@ -2172,7 +2172,7 @@
       "ABILITIES": [
         {
           "NAME": "shuriken de agua",
-          "TEXT": "Una vez durante tu turno (antes de tu ataque), puedes descartar una carta de Energía de Agua de tu mano.Si lo haces, pon 3 contadores de daño en 1 de los Pokémon de tu oponente.",
+          "TEXT": "Una vez durante tu turno (antes de tu ataque), puedes descartar una carta de Energía de Agua de tu mano. Si lo haces, pon 3 contadores de daño en 1 de los Pokémon de tu oponente.",
           "TYPE": "Ability"
         }
       ],
@@ -2182,11 +2182,11 @@
       "ATTACKS": [
         {
           "NAME": "Hocicar",
-          "TEXT": "Lanza una moneda.Si sale cara, el Pokémon Activo de tu rival pasa a estar Paralizado."
+          "TEXT": "Lanza una moneda. Si sale cara, el Pokémon Activo de tu rival pasa a estar Paralizado."
         },
         {
           "NAME": "Ataque rápido",
-          "TEXT": "Lanza una moneda.Si sale cara, este ataque hace 10 daños más."
+          "TEXT": "Lanza una moneda. Si sale cara, este ataque hace 10 daños más."
         }
       ],
       "FLAVOR": "It raises its tail to check its surroundings. The tail is sometimes struck by lightning in this pose."
@@ -2214,7 +2214,7 @@
       "ABILITIES": [
         {
           "NAME": "Explosión del destino",
-          "TEXT": "Si este Pokémon es tu Pokémon Activo y queda fuera de combate por el daño del ataque de un rival, lanza una moneda.Si sale cara, pon 5 contadores de daño en el Pokémon atacante.",
+          "TEXT": "Si este Pokémon es tu Pokémon Activo y queda fuera de combate por el daño del ataque de un rival, lanza una moneda. Si sale cara, pon 5 contadores de daño en el Pokémon atacante.",
           "TYPE": "Ability"
         }
       ],
@@ -2224,7 +2224,7 @@
       "ATTACKS": [
         {
           "NAME": "Impulso misterioso",
-          "TEXT": "Lanza una moneda.Si sale cara, descarta una Energía unida a 1 de los Pokémon de tu rival."
+          "TEXT": "Lanza una moneda. Si sale cara, descarta una Energía unida a 1 de los Pokémon de tu rival."
         },
         {
           "NAME": "Lanzamiento",
@@ -2237,11 +2237,11 @@
       "ATTACKS": [
         {
           "NAME": "Deslizamiento de energía",
-          "TEXT": "Busca en tu mazo una carta de Energía Rayo y adjúntala a este Pokémon.Baraja tu mazo después.Si adjuntaste Energía de esta manera, cambia este Pokémon con 1 de tus Pokémon en Banca."
+          "TEXT": "Busca en tu mazo una carta de Energía Rayo y adjúntala a este Pokémon. Baraja tu mazo después. Si adjuntaste Energía de esta manera, cambia este Pokémon con 1 de tus Pokémon en Banca."
         },
         {
           "NAME": "Aplastamiento de electrones",
-          "TEXT": "Puedes descartar una Energía unida a este Pokémon.Si lo haces, este ataque hace 30 daños más."
+          "TEXT": "Puedes descartar una Energía unida a este Pokémon. Si lo haces, este ataque hace 30 daños más."
         }
       ],
       "RULES": [
@@ -2305,7 +2305,7 @@
       "ATTACKS": [
         {
           "NAME": "Caída continua",
-          "TEXT": "Lanza una moneda hasta que obtengas cruz.Este ataque causa 30 daños multiplicados por el número de cabezas."
+          "TEXT": "Lanza una moneda hasta que obtengas cruz. Este ataque causa 30 daños multiplicados por el número de cabezas."
         }
       ],
       "FLAVOR": "Protected by a hard shell, it spins its body like a wheel and crashes furiously into its enemies."
@@ -2314,11 +2314,11 @@
       "ATTACKS": [
         {
           "NAME": "picoteo aleatorio",
-          "TEXT": "Lanza 2 monedas.Este ataque hace 20 daños más por cada cabeza."
+          "TEXT": "Lanza 2 monedas. Este ataque hace 20 daños más por cada cabeza."
         },
         {
           "NAME": "Anillo venenoso",
-          "TEXT": "El Pokémon Activo de tu rival ahora está Envenenado.Ese Pokémon no puede retirarse durante el próximo turno de tu oponente."
+          "TEXT": "El Pokémon Activo de tu rival ahora está Envenenado. Ese Pokémon no puede retirarse durante el próximo turno de tu oponente."
         }
       ],
       "FLAVOR": "It clasps its prey with the claws on its neck until it stops moving. Then it finishes it off with deadly poison."
@@ -2327,7 +2327,7 @@
       "ATTACKS": [
         {
           "NAME": "Asombrar",
-          "TEXT": "Elige una carta aleatoria de la mano de tu oponente.Tu oponente revela esa carta y la baraja en su mazo."
+          "TEXT": "Elige una carta aleatoria de la mano de tu oponente. Tu oponente revela esa carta y la baraja en su mazo."
         },
         {
           "NAME": "Gancho",
@@ -2340,7 +2340,7 @@
       "ATTACKS": [
         {
           "NAME": "Golpe de árbol",
-          "TEXT": "Este ataque hace 20 puntos de daño a 2 de los Pokémon en Banca de tu rival.(No apliques Debilidad y Resistencia a los Pokémon en Banca)."
+          "TEXT": "Este ataque hace 20 puntos de daño a 2 de los Pokémon en Banca de tu rival. (No apliques Debilidad y Resistencia a los Pokémon en Banca)."
         }
       ],
       "ABILITIES": [
@@ -2378,7 +2378,7 @@
       "ATTACKS": [
         {
           "NAME": "Mía",
-          "TEXT": "Mira la carta superior del mazo de tu oponente.Luego, puedes pedirle a tu oponente que baraje su mazo."
+          "TEXT": "Mira la carta superior del mazo de tu oponente. Luego, puedes pedirle a tu oponente que baraje su mazo."
         },
         {
           "NAME": "Bofetada de barro",
@@ -2391,7 +2391,7 @@
       "ATTACKS": [
         {
           "NAME": "Terremoto",
-          "TEXT": "Este ataque hace 10 puntos de daño a cada uno de tus Pokémon en Banca.(No apliques Debilidad y Resistencia a los Pokémon en Banca)."
+          "TEXT": "Este ataque hace 10 puntos de daño a cada uno de tus Pokémon en Banca. (No apliques Debilidad y Resistencia a los Pokémon en Banca)."
         },
         {
           "NAME": "caída de roca",
@@ -2404,7 +2404,7 @@
       "ATTACKS": [
         {
           "NAME": "Excavar",
-          "TEXT": "Descarta la carta superior de tu mazo.Si esa carta es una carta de Fighting Energy, adjúntala a este Pokémon."
+          "TEXT": "Descarta la carta superior de tu mazo. Si esa carta es una carta de Fighting Energy, adjúntala a este Pokémon."
         },
         {
           "NAME": "Taladro de cuerno",
@@ -2421,7 +2421,7 @@
         },
         {
           "NAME": "montaña loca",
-          "TEXT": "Lanza 2 monedas.Si ambos salen cara, descarta la carta superior del mazo de tu rival por cada contador de daño de este Pokémon."
+          "TEXT": "Lanza 2 monedas. Si ambos salen cara, descarta la carta superior del mazo de tu rival por cada contador de daño de este Pokémon."
         }
       ],
       "FLAVOR": "Protected by an armor-like hide, it is capable of living in molten lava of 3,600 degrees Fahrenheit."
@@ -2430,11 +2430,11 @@
       "ATTACKS": [
         {
           "NAME": "Explosión de roca",
-          "TEXT": "Lanza una moneda por cada Energía de Lucha unida a este Pokémon.Este ataque causa 50 daños multiplicados por el número de cabezas."
+          "TEXT": "Lanza una moneda por cada Energía de Lucha unida a este Pokémon. Este ataque causa 50 daños multiplicados por el número de cabezas."
         },
         {
           "NAME": "Destructor de rocas",
-          "TEXT": "El daño de este ataque no se ve afectado por Debilidad o Resistencia.Este Pokémon no puede atacar durante tu próximo turno."
+          "TEXT": "El daño de este ataque no se ve afectado por Debilidad o Resistencia. Este Pokémon no puede atacar durante tu próximo turno."
         }
       ],
       "FLAVOR": "From holes in its palms, it fires out Geodude. Its carapace can withstand volcanic eruptions."
@@ -2469,7 +2469,7 @@
       "ATTACKS": [
         {
           "NAME": "Aporrear",
-          "TEXT": "Lanza una moneda.Si sale cara, este ataque hace 20 daños más."
+          "TEXT": "Lanza una moneda. Si sale cara, este ataque hace 20 daños más."
         }
       ],
       "FLAVOR": "These Pokémon appear at building sites and help out with construction. They always carry squared logs."
@@ -2478,7 +2478,7 @@
       "ATTACKS": [
         {
           "NAME": "Aporrear",
-          "TEXT": "Lanza una moneda.Si sale cara, este ataque hace 20 daños más."
+          "TEXT": "Lanza una moneda. Si sale cara, este ataque hace 20 daños más."
         },
         {
           "NAME": "Brazo de martillo",
@@ -2491,11 +2491,11 @@
       "ATTACKS": [
         {
           "NAME": "Bofetada para despertar",
-          "TEXT": "Si el Pokémon Activo de tu rival se ve afectado por una Condición Especial, este ataque hace 60 puntos de daño más.Luego, elimina todas las Condiciones Especiales de ese Pokémon."
+          "TEXT": "Si el Pokémon Activo de tu rival se ve afectado por una Condición Especial, este ataque hace 60 puntos de daño más. Luego, elimina todas las Condiciones Especiales de ese Pokémon."
         },
         {
           "NAME": "Puñetazo dinámico",
-          "TEXT": "Lanza una moneda.Si sale cara, este ataque hace 40 puntos de daño más y el Pokémon Activo de tu rival ahora está Confundido."
+          "TEXT": "Lanza una moneda. Si sale cara, este ataque hace 40 puntos de daño más y el Pokémon Activo de tu rival ahora está Confundido."
         }
       ],
       "FLAVOR": "It is thought that Conkeldurr taught humans how to make concrete more than 2,000 years ago."
@@ -2508,7 +2508,7 @@
         },
         {
           "NAME": "Garra rasgada",
-          "TEXT": "Lanza una moneda.Si sale cara, descarta una Energía unida al Pokémon Activo de tu rival."
+          "TEXT": "Lanza una moneda. Si sale cara, descarta una Energía unida al Pokémon Activo de tu rival."
         }
       ],
       "FLAVOR": "It hides in the darkness of caves. Its diet of gems has transformed its eyes into gemstones."
@@ -2530,7 +2530,7 @@
       "ATTACKS": [
         {
           "NAME": "Crujido",
-          "TEXT": "Lanza una moneda.Si sale cara, descarta una Energía unida al Pokémon Activo de tu rival."
+          "TEXT": "Lanza una moneda. Si sale cara, descarta una Energía unida al Pokémon Activo de tu rival."
         },
         {
           "NAME": "Colmillo de oscuridad",
@@ -2543,7 +2543,7 @@
       "ATTACKS": [
         {
           "NAME": "Molestar",
-          "TEXT": "Lanza una moneda.Si sale cara, tu oponente no puede jugar ninguna carta de Partidario de su mano durante su próximo turno."
+          "TEXT": "Lanza una moneda. Si sale cara, tu oponente no puede jugar ninguna carta de Partidario de su mano durante su próximo turno."
         },
         {
           "NAME": "Beberse",
@@ -2560,7 +2560,7 @@
         },
         {
           "NAME": "Trama desagradable",
-          "TEXT": "Busca una carta en tu mazo y ponla en tu mano.Baraja tu mazo después."
+          "TEXT": "Busca una carta en tu mazo y ponla en tu mano. Baraja tu mazo después."
         }
       ],
       "FLAVOR": "It changes so it looks like its foe, tricks it, and then uses that opportunity to flee."
@@ -2573,7 +2573,7 @@
         },
         {
           "NAME": "Garra nocturna",
-          "TEXT": "Lanza una moneda.Si sale cruz, descarta 2 Energías unidas a este Pokémon."
+          "TEXT": "Lanza una moneda. Si sale cruz, descarta 2 Energías unidas a este Pokémon."
         }
       ],
       "FLAVOR": "Each has the ability to fool a large group of people simultaneously. They protect their lair with illusory scenery."
@@ -2588,7 +2588,7 @@
       "ABILITIES": [
         {
           "NAME": "Evolución al revés",
-          "TEXT": "Una vez durante tu turno (antes de tu ataque), si este Pokémon está Confundido, puedes buscar en tu mazo una carta que evolucione de este Pokémon y ponérsela a este Pokémon.(Esto cuenta como la evolución de este Pokémon). Luego baraja tu mazo.",
+          "TEXT": "Una vez durante tu turno (antes de tu ataque), si este Pokémon está Confundido, puedes buscar en tu mazo una carta que evolucione de este Pokémon y ponérsela a este Pokémon. (Esto cuenta como la evolución de este Pokémon). Luego baraja tu mazo.",
           "TYPE": "Ability"
         }
       ],
@@ -2611,11 +2611,11 @@
       "ATTACKS": [
         {
           "NAME": "Basura mental",
-          "TEXT": "Tu oponente lanza 4 monedas.Por cada cruz, descarta una carta de su mano."
+          "TEXT": "Tu oponente lanza 4 monedas. Por cada cruz, descarta una carta de su mano."
         },
         {
           "NAME": "Haz de distorsión",
-          "TEXT": "Lanza una moneda.Si sale cara, el Pokémon Activo de tu rival pasa a estar Dormido.Si sale cruz, el Pokémon Activo de tu rival ahora está Confundido."
+          "TEXT": "Lanza una moneda. Si sale cara, el Pokémon Activo de tu rival pasa a estar Dormido. Si sale cruz, el Pokémon Activo de tu rival ahora está Confundido."
         }
       ],
       "FLAVOR": "It wields the most compelling hypnotic powers of any Pokémon, and it forces others to do whatever it wants."
@@ -2624,7 +2624,7 @@
       "ATTACKS": [
         {
           "NAME": "Pánico mental",
-          "TEXT": "Si el Pokémon Defensor intenta atacar durante el siguiente turno de tu rival, tu rival lanza una moneda.Si sale cruz, ese ataque no hace nada."
+          "TEXT": "Si el Pokémon Defensor intenta atacar durante el siguiente turno de tu rival, tu rival lanza una moneda. Si sale cruz, ese ataque no hace nada."
         },
         {
           "NAME": "Punción",
@@ -2641,7 +2641,7 @@
         },
         {
           "NAME": "Hoja de oscuridad",
-          "TEXT": "Lanza una moneda.Si sale cruz, este Pokémon no podrá atacar durante tu próximo turno."
+          "TEXT": "Lanza una moneda. Si sale cruz, este Pokémon no podrá atacar durante tu próximo turno."
         }
       ],
       "FLAVOR": "When this legendary Pokémon's wings and tail feathers spread wide and glow red, it absorbs the life force of all living creatures."
@@ -2680,7 +2680,7 @@
       "ATTACKS": [
         {
           "NAME": "Reducir",
-          "TEXT": "Lanza una moneda.Si sale cara, descarta una Energía unida al Pokémon Activo de tu rival."
+          "TEXT": "Lanza una moneda. Si sale cara, descarta una Energía unida al Pokémon Activo de tu rival."
         },
         {
           "NAME": "Garra Metálica",
@@ -2715,7 +2715,7 @@
       "ATTACKS": [
         {
           "NAME": "Cuchillas dobles",
-          "TEXT": "Lanza 2 monedas.Este ataque causa 30 daños multiplicados por el número de cabezas."
+          "TEXT": "Lanza 2 monedas. Este ataque causa 30 daños multiplicados por el número de cabezas."
         }
       ],
       "FLAVOR": "When Honedge evolves, it divides into two swords, which cooperate via telepathy to coordinate attacks and slash their enemies to ribbons."
@@ -2730,7 +2730,7 @@
       "ABILITIES": [
         {
           "NAME": "Cambio de postura",
-          "TEXT": "Una vez durante tu turno (antes de tu ataque), puedes cambiar este Pokémon con un Aegislash en tu mano.(Cualquier carta unida a este Pokémon, contadores de daño, Condiciones Especiales, turnos en juego y cualquier otro efecto permanecen en el nuevo Pokémon).",
+          "TEXT": "Una vez durante tu turno (antes de tu ataque), puedes cambiar este Pokémon con un Aegislash en tu mano. (Cualquier carta unida a este Pokémon, contadores de daño, Condiciones Especiales, turnos en juego y cualquier otro efecto permanecen en el nuevo Pokémon).",
           "TYPE": "Ability"
         }
       ],
@@ -2740,13 +2740,13 @@
       "ATTACKS": [
         {
           "NAME": "Escudo del Rey",
-          "TEXT": "Evita todo el daño que los ataques le hagan a este Pokémon durante el próximo turno de tu rival.Este Pokémon no puede usar King's Shield durante tu próximo turno."
+          "TEXT": "Evita todo el daño que los ataques le hagan a este Pokémon durante el próximo turno de tu rival. Este Pokémon no puede usar King's Shield durante tu próximo turno."
         }
       ],
       "ABILITIES": [
         {
           "NAME": "Cambio de postura",
-          "TEXT": "Una vez durante tu turno (antes de tu ataque), puedes cambiar este Pokémon con un Aegislash en tu mano.(Cualquier carta unida a este Pokémon, contadores de daño, Condiciones Especiales, turnos en juego y cualquier otro efecto permanecen en el nuevo Pokémon).",
+          "TEXT": "Una vez durante tu turno (antes de tu ataque), puedes cambiar este Pokémon con un Aegislash en tu mano. (Cualquier carta unida a este Pokémon, contadores de daño, Condiciones Especiales, turnos en juego y cualquier otro efecto permanecen en el nuevo Pokémon).",
           "TYPE": "Ability"
         }
       ],
@@ -2769,7 +2769,7 @@
       "ATTACKS": [
         {
           "NAME": "Golpe corporal",
-          "TEXT": "Lanza una moneda.Si sale cara, el Pokémon Activo de tu rival pasa a estar Paralizado."
+          "TEXT": "Lanza una moneda. Si sale cara, el Pokémon Activo de tu rival pasa a estar Paralizado."
         }
       ],
       "FLAVOR": "It captivates foes with its huge, round eyes, then lulls them to sleep by singing a soothing melody."
@@ -2778,7 +2778,7 @@
       "ATTACKS": [
         {
           "NAME": "Reunir energía",
-          "TEXT": "Busca en tu mazo una carta de Energía básica y adjúntala a 1 de tus Pokémon.Baraja tu mazo después."
+          "TEXT": "Busca en tu mazo una carta de Energía básica y adjúntala a 1 de tus Pokémon. Baraja tu mazo después."
         },
         {
           "NAME": "Hocus Pinkus",
@@ -2808,7 +2808,7 @@
         },
         {
           "NAME": "Bofetada",
-          "TEXT": "Lanza 2 monedas.Este ataque hace 20 daños más por cada cabeza."
+          "TEXT": "Lanza 2 monedas. Este ataque hace 20 daños más por cada cabeza."
         }
       ],
       "FLAVOR": "Emanations from its fingertips solidify the air into invisible walls that repel even harsh attacks."
@@ -2865,7 +2865,7 @@
       "ABILITIES": [
         {
           "NAME": "dulce velo",
-          "TEXT": "Cada uno de tus Pokémon que tenga alguna Energía Hada unida a él no puede verse afectado por ninguna Condición Especial.(Elimina cualquier Condición Especial que afecte a esos Pokémon).",
+          "TEXT": "Cada uno de tus Pokémon que tenga alguna Energía Hada unida a él no puede verse afectado por ninguna Condición Especial. (Elimina cualquier Condición Especial que afecte a esos Pokémon).",
           "TYPE": "Ability"
         }
       ],
@@ -2875,7 +2875,7 @@
       "ATTACKS": [
         {
           "NAME": "Geomancia",
-          "TEXT": "Elige 2 de tus Pokémon en Banca.Para cada uno de esos Pokémon, busca en tu mazo una carta de Fairy Energy y adjúntala a ese Pokémon.Baraja tu mazo después."
+          "TEXT": "Elige 2 de tus Pokémon en Banca. Para cada uno de esos Pokémon, busca en tu mazo una carta de Fairy Energy y adjúntala a ese Pokémon. Baraja tu mazo después."
         },
         {
           "NAME": "Lanza arcoiris",
@@ -2888,7 +2888,7 @@
       "ATTACKS": [
         {
           "NAME": "Descubrimiento",
-          "TEXT": "Este ataque hace 30 puntos de daño a 1 de los Pokémon en Banca de tu rival.(No apliques Debilidad y Resistencia a los Pokémon en Banca)."
+          "TEXT": "Este ataque hace 30 puntos de daño a 1 de los Pokémon en Banca de tu rival. (No apliques Debilidad y Resistencia a los Pokémon en Banca)."
         },
         {
           "NAME": "X explosión",
@@ -2903,7 +2903,7 @@
       "ATTACKS": [
         {
           "NAME": "Doble golpe",
-          "TEXT": "Lanza 2 monedas.Este ataque causa 30 daños multiplicados por el número de cabezas."
+          "TEXT": "Lanza 2 monedas. Este ataque causa 30 daños multiplicados por el número de cabezas."
         }
       ],
       "FLAVOR": "A two-headed Pokémon that was discovered as a sudden mutation. It runs at a pace of over 60 miles per hour."
@@ -2916,7 +2916,7 @@
         },
         {
           "NAME": "Empeño",
-          "TEXT": "Lanza 2 monedas.Este ataque hace 20 daños más por cada cabeza."
+          "TEXT": "Lanza 2 monedas. Este ataque hace 20 daños más por cada cabeza."
         }
       ],
       "FLAVOR": "An enemy that takes its eyes off any of the three heads—even for a second—will get pecked severely."
@@ -2929,7 +2929,7 @@
         },
         {
           "NAME": "Ira hirviente",
-          "TEXT": "Lanza una moneda por cada contador de daño de este Pokémon.Este ataque causa 30 daños multiplicados por el número de cabezas."
+          "TEXT": "Lanza una moneda por cada contador de daño de este Pokémon. Este ataque causa 30 daños multiplicados por el número de cabezas."
         }
       ],
       "FLAVOR": "After heightening its will to fight by whipping itself with its three tails, it charges at full speed."
@@ -2938,7 +2938,7 @@
       "ATTACKS": [
         {
           "NAME": "Deslumbramiento",
-          "TEXT": "Lanza una moneda.Si sale cara, el Pokémon Activo de tu rival pasa a estar Paralizado."
+          "TEXT": "Lanza una moneda. Si sale cara, el Pokémon Activo de tu rival pasa a estar Paralizado."
         },
         {
           "NAME": "Segundo bocado",
@@ -2951,7 +2951,7 @@
       "ATTACKS": [
         {
           "NAME": "As aéreo",
-          "TEXT": "Lanza una moneda.Si sale cara, este ataque hace 30 puntos de daño más."
+          "TEXT": "Lanza una moneda. Si sale cara, este ataque hace 30 puntos de daño más."
         }
       ],
       "FLAVOR": "It has a gutsy spirit that makes it bravely take on tough foes. It flies in search of warm climates."
@@ -2989,11 +2989,11 @@
       "ATTACKS": [
         {
           "NAME": "Salón de energía",
-          "TEXT": "Busca en tu mazo hasta 3 tipos diferentes de cartas de Energía básica, muéstralas y ponlas en tu mano.Baraja tu mazo después."
+          "TEXT": "Busca en tu mazo hasta 3 tipos diferentes de cartas de Energía básica, muéstralas y ponlas en tu mano. Baraja tu mazo después."
         },
         {
           "NAME": "Falsificar",
-          "TEXT": "Lanza una moneda.Si sale cara, el Pokémon Activo de tu rival pasa a estar Paralizado."
+          "TEXT": "Lanza una moneda. Si sale cara, el Pokémon Activo de tu rival pasa a estar Paralizado."
         }
       ],
       "FLAVOR": "It dislikes dirty places. It often searches for a comfortable place in which to groom itself."
@@ -3002,7 +3002,7 @@
       "ATTACKS": [
         {
           "NAME": "Híper colmillo",
-          "TEXT": "Lanza una moneda.Si sale cruz, este ataque no hace nada."
+          "TEXT": "Lanza una moneda. Si sale cruz, este ataque no hace nada."
         }
       ],
       "FLAVOR": "With nerves of steel, nothing can perturb it. It is more agile and active than it appears."
@@ -3011,11 +3011,11 @@
       "ATTACKS": [
         {
           "NAME": "Doble cabezazo",
-          "TEXT": "Lanza 2 monedas.Este ataque causa 30 daños multiplicados por el número de cabezas."
+          "TEXT": "Lanza 2 monedas. Este ataque causa 30 daños multiplicados por el número de cabezas."
         },
         {
           "NAME": "Cabezazo hipno",
-          "TEXT": "Puedes hacer 30 daños más.Si lo haces, este Pokémon ahora estará Dormido."
+          "TEXT": "Puedes hacer 30 daños más. Si lo haces, este Pokémon ahora estará Dormido."
         }
       ],
       "FLAVOR": "It busily makes its nest with stacks of branches and roots it has cut up with its sharp incisors."
@@ -3041,7 +3041,7 @@
         },
         {
           "NAME": "Ponerse",
-          "TEXT": "Lanza una moneda.Si sale cara, este ataque hace 20 daños más."
+          "TEXT": "Lanza una moneda. Si sale cara, este ataque hace 20 daños más."
         }
       ],
       "FLAVOR": "This very loyal Pokémon helps Trainers, and it also takes care of other Pokémon."
@@ -3054,7 +3054,7 @@
         },
         {
           "NAME": "Ladridos salvajes",
-          "TEXT": "Este ataque hace 20 puntos de daño a 1 de los Pokémon en Banca de tu rival.(No apliques Debilidad y Resistencia a los Pokémon en Banca)."
+          "TEXT": "Este ataque hace 20 puntos de daño a 1 de los Pokémon en Banca de tu rival. (No apliques Debilidad y Resistencia a los Pokémon en Banca)."
         }
       ],
       "FLAVOR": "It rescues people stranded by blizzards in the mountains. Its shaggy fur shields it from the cold."
@@ -3063,7 +3063,7 @@
       "ATTACKS": [
         {
           "NAME": "Excavar",
-          "TEXT": "Lanza una moneda.Si sale cara, evita todos los efectos de los ataques, incluido el daño, realizados a este Pokémon durante el próximo turno de tu rival."
+          "TEXT": "Lanza una moneda. Si sale cara, evita todos los efectos de los ataques, incluido el daño, realizados a este Pokémon durante el próximo turno de tu rival."
         }
       ],
       "FLAVOR": "They use their large ears to dig burrows. They will dig the whole night through."
@@ -3076,7 +3076,7 @@
         },
         {
           "NAME": "Excavar",
-          "TEXT": "Lanza una moneda.Si sale cara, evita todos los efectos de los ataques, incluido el daño, realizados a este Pokémon durante el próximo turno de tu rival."
+          "TEXT": "Lanza una moneda. Si sale cara, evita todos los efectos de los ataques, incluido el daño, realizados a este Pokémon durante el próximo turno de tu rival."
         }
       ],
       "FLAVOR": "With their powerful ears, they can heft boulders of a ton or more with ease. They can be a big help at construction sites."
@@ -3098,7 +3098,7 @@
       "ATTACKS": [
         {
           "NAME": "Corte de energía",
-          "TEXT": "Lanza una moneda.Si sale cara, descarta una Energía unida al Pokémon Activo de tu rival."
+          "TEXT": "Lanza una moneda. Si sale cara, descarta una Energía unida al Pokémon Activo de tu rival."
         }
       ],
       "ABILITIES": [
@@ -3120,7 +3120,7 @@
     "XY1_116": {
       "EFFECT": "Search your deck for a card that evolves from 1 of your Pokémon and put it onto that Pokémon. (This counts as evolving that Pokémon.) Shuffle your deck afterward. You can't use this card during your first turn or on a Pokémon that was put into play this turn.",
       "RULES": [
-        "Busca en tu mazo una carta que evolucione a partir de 1 de tus Pokémon y colócala en ese Pokémon.(Esto cuenta como la evolución de ese Pokémon). Luego baraja tu mazo.No puedes usar esta carta durante tu primer turno ni sobre un Pokémon que se puso en juego este turno.",
+        "Busca en tu mazo una carta que evolucione a partir de 1 de tus Pokémon y colócala en ese Pokémon. (Esto cuenta como la evolución de ese Pokémon). Luego baraja tu mazo. No puedes usar esta carta durante tu primer turno ni sobre un Pokémon que se puso en juego este turno.",
         "Puedes jugar tantas cartas de Objeto como quieras durante tu turno (antes de tu ataque)."
       ]
     },
@@ -3128,13 +3128,13 @@
       "EFFECT": "Each Pokémon that has any Fairy Energy attached to it (both yours and your opponent's) has no Retreat Cost.",
       "RULES": [
         "Cada Pokémon que tenga alguna Energía Hada unida a él (tanto la tuya como la de tu oponente) no tiene Coste de Retirada.",
-        "Esta carta permanece en juego cuando la juegas.Descarta esta carta si entra en juego otra carta de Estadio.Si hay otra carta con el mismo nombre en juego, no puedes jugar esta carta."
+        "Esta carta permanece en juego cuando la juegas. Descarta esta carta si entra en juego otra carta de Estadio. Si hay otra carta con el mismo nombre en juego, no puedes jugar esta carta."
       ]
     },
     "XY1_118": {
       "EFFECT": "Look at the top 7 cards of your deck. You may reveal a Pokémon you find there and put it into your hand. Shuffle the other cards back into your deck.",
       "RULES": [
-        "Mira las 7 primeras cartas de tu mazo.Puedes revelar un Pokémon que encuentres allí y ponerlo en tu mano.Mezcla las otras cartas de nuevo en tu mazo.",
+        "Mira las 7 primeras cartas de tu mazo. Puedes revelar un Pokémon que encuentres allí y ponerlo en tu mano. Mezcla las otras cartas de nuevo en tu mazo.",
         "Puedes jugar tantas cartas de Objeto como quieras durante tu turno (antes de tu ataque)."
       ]
     },
@@ -3171,7 +3171,7 @@
     "XY1_123": {
       "EFFECT": "Search your deck for up to 2 basic Energy cards, reveal them, and put them into your hand. Shuffle your deck afterward.",
       "RULES": [
-        "Busca en tu mazo hasta 2 cartas de Energía básica, muéstralas y ponlas en tu mano.Baraja tu mazo después.",
+        "Busca en tu mazo hasta 2 cartas de Energía básica, muéstralas y ponlas en tu mano. Baraja tu mazo después.",
         "Puedes jugar tantas cartas de Objeto como quieras durante tu turno (antes de tu ataque)."
       ]
     },
@@ -3185,7 +3185,7 @@
     "XY1_125": {
       "EFFECT": "Flip a coin. If heads, draw 3 cards.",
       "RULES": [
-        "Lanza una moneda.Si sale cara, roba 3 cartas.",
+        "Lanza una moneda. Si sale cara, roba 3 cartas.",
         "Puedes jugar tantas cartas de Objeto como quieras durante tu turno (antes de tu ataque)."
       ]
     },
@@ -3193,20 +3193,20 @@
       "EFFECT": "Each Pokémon that has any Darkness Energy attached to it (both yours and your opponent's) has no Weakness.",
       "RULES": [
         "Cada Pokémon que tiene alguna Energía de Oscuridad unida a él (tanto el tuyo como el de tu oponente) no tiene Debilidad.",
-        "Esta carta permanece en juego cuando la juegas.Descarta esta carta si entra en juego otra carta de Estadio.Si hay otra carta con el mismo nombre en juego, no puedes jugar esta carta."
+        "Esta carta permanece en juego cuando la juegas. Descarta esta carta si entra en juego otra carta de Estadio. Si hay otra carta con el mismo nombre en juego, no puedes jugar esta carta."
       ]
     },
     "XY1_127": {
       "EFFECT": "Shuffle your hand into your deck. Then, draw 5 cards.",
       "RULES": [
-        "Mezcla tu mano en tu mazo.Luego, roba 5 cartas.",
+        "Mezcla tu mano en tu mazo. Luego, roba 5 cartas.",
         "Sólo puedes jugar 1 carta de Partidario durante tu turno (antes de tu ataque)."
       ]
     },
     "XY1_128": {
       "EFFECT": "Heal 60 damage from 1 of your Pokémon. If you do, discard an Energy attached to that Pokémon.",
       "RULES": [
-        "Cura 60 puntos de daño de 1 de tus Pokémon.Si lo haces, descarta una Energía unida a ese Pokémon.",
+        "Cura 60 puntos de daño de 1 de tus Pokémon. Si lo haces, descarta una Energía unida a ese Pokémon.",
         "Puedes jugar tantas cartas de Objeto como quieras durante tu turno (antes de tu ataque)."
       ]
     },
@@ -3226,7 +3226,7 @@
     "XY1_131": {
       "EFFECT": "This card provides Colorless Energy. While in play, this card provides every type of Energy but provides only 1 Energy at a time. When you attach this card from your hand to 1 of your Pokémon, put 1 damage counter on that Pokémon.",
       "RULES": [
-        "Esta carta proporciona energía incolora.Mientras está en juego, esta carta proporciona todo tipo de Energía, pero solo proporciona 1 Energía a la vez.Cuando unes esta carta de tu mano a 1 de tus Pokémon, pon 1 contador de daño en ese Pokémon."
+        "Esta carta proporciona energía incolora. Mientras está en juego, esta carta proporciona todo tipo de Energía, pero solo proporciona 1 Energía a la vez. Cuando unes esta carta de tu mano a 1 de tus Pokémon, pon 1 contador de daño en ese Pokémon."
       ]
     },
     "XY1_141": {
@@ -3248,11 +3248,11 @@
       "ATTACKS": [
         {
           "NAME": "Giro rápido",
-          "TEXT": "Cambia este Pokémon por 1 de tus Pokémon en Banca.Luego, tu oponente cambia su Pokémon Activo por 1 de sus Pokémon en Banca."
+          "TEXT": "Cambia este Pokémon por 1 de tus Pokémon en Banca. Luego, tu oponente cambia su Pokémon Activo por 1 de sus Pokémon en Banca."
         },
         {
           "NAME": "Bomba de salpicadura",
-          "TEXT": "Lanza una moneda.Si sale cruz, este Pokémon se hace 30 daños a sí mismo."
+          "TEXT": "Lanza una moneda. Si sale cruz, este Pokémon se hace 30 daños a sí mismo."
         }
       ],
       "RULES": [
@@ -3263,11 +3263,11 @@
       "ATTACKS": [
         {
           "NAME": "Deslizamiento de energía",
-          "TEXT": "Busca en tu mazo una carta de Energía Rayo y adjúntala a este Pokémon.Baraja tu mazo después.Si adjuntaste Energía de esta manera, cambia este Pokémon con 1 de tus Pokémon en Banca."
+          "TEXT": "Busca en tu mazo una carta de Energía Rayo y adjúntala a este Pokémon. Baraja tu mazo después. Si adjuntaste Energía de esta manera, cambia este Pokémon con 1 de tus Pokémon en Banca."
         },
         {
           "NAME": "Aplastamiento de electrones",
-          "TEXT": "Puedes descartar una Energía unida a este Pokémon.Si lo haces, este ataque hace 30 daños más."
+          "TEXT": "Puedes descartar una Energía unida a este Pokémon. Si lo haces, este ataque hace 30 daños más."
         }
       ],
       "RULES": [
@@ -3308,7 +3308,7 @@
       "ATTACKS": [
         {
           "NAME": "Descubrimiento",
-          "TEXT": "Este ataque hace 30 puntos de daño a 1 de los Pokémon en Banca de tu rival.(No apliques Debilidad y Resistencia a los Pokémon en Banca)."
+          "TEXT": "Este ataque hace 30 puntos de daño a 1 de los Pokémon en Banca de tu rival. (No apliques Debilidad y Resistencia a los Pokémon en Banca)."
         },
         {
           "NAME": "X explosión",
