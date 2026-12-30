@@ -22,6 +22,7 @@ public class DiscardEnergySelfStrategy implements AttackEffectStrategy {
         PlayerBoard board = ctx.attackerBoard();
         if (attacker == null || board == null) return;
         List<String> attached = attacker.getAttachedEnergies();
+        if (!ctx.coinAllows(type())) return;
         if (attached == null || attached.isEmpty()) return;
 
         boolean discardAll = ctx.params().path("count").isTextual()

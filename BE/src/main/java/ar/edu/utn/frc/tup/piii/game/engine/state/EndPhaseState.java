@@ -68,7 +68,7 @@ public class EndPhaseState extends AbstractEmptyState {
      * replacement case, handleAction calls this back after the bench swap clears the flag.
      */
     private void advanceToOpponentTurnIfReady(GameContext context) {
-        if (context.isFinished() || context.isAwaitingReplacement()) {
+        if (context.isFinished() || context.isAwaitingReplacement() || context.inSetup()) {
             return;
         }
         context.setFirstTurn(false);

@@ -36,6 +36,10 @@ import java.util.regex.Pattern;
  *     BONUS_IF_DEFENDER_IS_EX       { bonus }
  *     DRAW_CARDS                    { count }
  *     SWITCH_SELF_WITH_BENCH        { forceOpponentSwitch }
+ *     SEARCH_DECK_POKEMON           { supertype, type, reveal, shuffleAfter }    supertype: ANY = any card
+ *
+ *   Any APPLY_* row and DISCARD_ENERGY_SELF accept { flip: HEADS | TAILS } when the card
+ *   makes the effect depend on a coin.
  *
  * Single attack may emit multiple rows (e.g. "Discard an Energy and heal all damage"
  * yields DISCARD_ENERGY_SELF + HEAL_SELF). Detection order matters when patterns
@@ -102,6 +106,14 @@ public class AttackEffectParser {
     // "Discard an Energy attached to your opponent's Active Pokémon" — optionally preceded by "Flip... if heads,"
     private static final Pattern DISCARD_DEFENDER_ENERGY =
         Pattern.compile("(flip a coin\\. if heads, )?discard (an?|\\d+) (?:([a-z]+) )?energy(?: card)? attached to your opponent'?s? active pokemon");
+
+    // "If heads, your opponent's Active Pokémon is now Paralyzed and discard an Energy attached to that Pokémon"
+    private static final Pattern DISCARD_THAT_POKEMON_ENERGY =
+        Pattern.compile("flip a coin\\. if heads, your opponent'?s? active pokemon [^.]*?discard (an?|\\d+) energy attached to that pokemon");
+
+    // "Search your deck for a card and put it into your hand" (Zorua, Nasty Plot): any card, never revealed
+    private static final Pattern SEARCH_DECK_ANY_CARD =
+        Pattern.compile("search your deck for a card and put it into your hand");
 
     // "This attack does X more damage for each Fire Energy attached to this Pokémon"
     private static final Pattern DAMAGE_PER_ENERGY =
@@ -305,6 +317,7 @@ public class AttackEffectParser {
             } else {
                 p.put("count", parseCount(qty));
             }
+            putCoinFace(p, normalized, m.group());
             effects.add(new ParsedAttackEffect(cardId, attackName, "DISCARD_ENERGY_SELF", p));
         }
 
@@ -316,6 +329,22 @@ public class AttackEffectParser {
                 .put("count", parseCount(qty))
                 .put("requireFlip", requireFlip);
             effects.add(new ParsedAttackEffect(cardId, attackName, "DISCARD_ENERGY_DEFENDER", p));
+        }
+
+        m = DISCARD_THAT_POKEMON_ENERGY.matcher(normalized);
+        if (m.find()) {
+            ObjectNode p = objectMapper.createObjectNode()
+                .put("count", parseCount(m.group(1)))
+                .put("requireFlip", true);
+            effects.add(new ParsedAttackEffect(cardId, attackName, "DISCARD_ENERGY_DEFENDER", p));
+        }
+
+        if (SEARCH_DECK_ANY_CARD.matcher(normalized).find()) {
+            ObjectNode p = objectMapper.createObjectNode()
+                .put("supertype", "ANY")
+                .put("reveal", false)
+                .put("shuffleAfter", true);
+            effects.add(new ParsedAttackEffect(cardId, attackName, "SEARCH_DECK_POKEMON", p));
         }
 
         // DAMAGE_PER_OWN_BENCH must run BEFORE DAMAGE_TIMES_OWN_ENERGY because both match
@@ -393,7 +422,32 @@ public class AttackEffectParser {
         if (normalized.contains(statusText)) {
             ObjectNode params = objectMapper.createObjectNode()
                 .put("status", effectType.replace("APPLY_", ""));
+            putCoinFace(params, normalized, statusText);
             effects.add(new ParsedAttackEffect(cardId, attackName, effectType, params));
+        }
+    }
+
+    /**
+     * Records which face of the coin the effect needs, reading the sentence that names it:
+     * "Flip a coin. If heads, ... is now Asleep. If tails, ... is now Confused."
+     */
+    private void putCoinFace(ObjectNode params, String normalized, String effectText) {
+        if (!normalized.contains("flip a coin.")) {
+            return;
+        }
+        for (String sentence : normalized.split("\\.\\s*")) {
+            if (!sentence.contains(effectText)) {
+                continue;
+            }
+            if (sentence.startsWith("if heads,")) {
+                params.put("flip", "HEADS");
+            } else if (sentence.startsWith("if tails,")) {
+                params.put("flip", "TAILS");
+            }
+            if (normalized.contains("if heads,") && normalized.contains("if tails,")) {
+                params.put("eitherFace", true);
+            }
+            return;
         }
     }
 

@@ -536,6 +536,7 @@ class GameEngineIntegrationTest {
             .build();
         PlayerBoard p2Board = PlayerBoard.builder().userId(PLAYER2)
             .active(defender)
+            .prizesCount(6)
             .bench(new ArrayList<>(List.of(benched)))
             .build();
 
@@ -578,6 +579,7 @@ class GameEngineIntegrationTest {
             .build();
         PlayerBoard ex2 = PlayerBoard.builder().userId(PLAYER2)
             .active(exDefender)
+            .prizesCount(6)
             .bench(new ArrayList<>(List.of(exBench)))
             .build();
         GameContext exCtx = GameContext.builder()
@@ -612,6 +614,7 @@ class GameEngineIntegrationTest {
             .build();
         PlayerBoard p2Board = PlayerBoard.builder().userId(PLAYER2)
             .active(defender)
+            .prizesCount(6)
             .bench(new ArrayList<>(List.of(benched)))
             .build();
 
@@ -654,6 +657,7 @@ class GameEngineIntegrationTest {
         // p2 has no Benched Pokemon → losing its Active ends the game.
         PlayerBoard p2Board = PlayerBoard.builder().userId(PLAYER2)
             .active(defender)
+            .prizesCount(6)
             .build();
 
         GameContext ctx = GameContext.builder()

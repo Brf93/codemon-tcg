@@ -25,7 +25,7 @@ abstract class AbstractStatusEffectStrategy implements AttackEffectStrategy {
 
     @Override
     public final void apply(EffectContext ctx) {
-        if (ctx.defender() == null || ctx.statusManager() == null) {
+        if (ctx.defender() == null || ctx.statusManager() == null || !ctx.coinAllows(type)) {
             return;
         }
         ctx.statusManager().applyStatus(ctx.defender(), condition, ctx.game());

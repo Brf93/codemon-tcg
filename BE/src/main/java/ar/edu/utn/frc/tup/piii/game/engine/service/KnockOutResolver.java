@@ -7,6 +7,8 @@ import ar.edu.utn.frc.tup.piii.game.engine.cards.context.KnockOutContext;
 import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -30,22 +32,80 @@ public class KnockOutResolver {
      * Used by between-turns damage (poison/burn): takes prizes immediately without pausing for player input.
      */
     public boolean resolveIfKnockedOutImmediate(GameContext context, InPlayPokemon target, InPlayPokemon attacker) {
-        return resolveIfKnockedOut(context, target, attacker, true);
+        return resolveAll(context, Collections.singletonList(target), attacker, true);
     }
 
     public boolean resolveIfKnockedOut(GameContext context, InPlayPokemon target, InPlayPokemon attacker) {
-        return resolveIfKnockedOut(context, target, attacker, false);
+        return resolveAll(context, Collections.singletonList(target), attacker, false);
     }
 
-    private boolean resolveIfKnockedOut(GameContext context, InPlayPokemon target, InPlayPokemon attacker,
-                                        boolean autoTakePrize) {
-        if (context == null || context.getBoard() == null || target == null || target.getCurrentHp() > 0) {
+    /**
+     * Resolves together every Pokemon knocked out by the same attack or between-turns step.
+     * All of them leave play before anybody wins or loses, so a double knock out can end in
+     * sudden death instead of favouring whoever was checked first.
+     *
+     * @param autoTakePrize take the prizes now instead of waiting for the player to pick them
+     * @return true if at least one Pokemon was knocked out
+     */
+    public boolean resolveAll(GameContext context, List<InPlayPokemon> targets, InPlayPokemon attacker,
+                              boolean autoTakePrize) {
+        if (context == null || context.getBoard() == null) {
+            return false;
+        }
+        // The attacker goes last: its opponent's abilities may knock it out in return (Destiny Burst).
+        List<InPlayPokemon> candidates = new ArrayList<>(targets);
+        candidates.add(attacker);
+
+        List<KnockOut> knockOuts = new ArrayList<>();
+        for (InPlayPokemon candidate : candidates) {
+            KnockOut knockOut = leavePlay(context, candidate, attacker);
+            if (knockOut != null) {
+                knockOuts.add(knockOut);
+            }
+        }
+        if (knockOuts.isEmpty()) {
             return false;
         }
 
+        boolean someoneOutOfPokemon = knockOuts.stream().anyMatch(ko -> ko.owner().getAllPokemonInPlay().isEmpty());
+        if (!autoTakePrize && !someoneOutOfPokemon) {
+            for (KnockOut ko : knockOuts) {
+                schedulePrizeTaking(context, ko.prizeTaker(), ko.prizes());
+                if (ko.wasActive()) {
+                    deferReplacementUntilAfterPrize(context, ko.owner().getUserId());
+                }
+            }
+            return true;
+        }
+
+        for (KnockOut ko : knockOuts) {
+            int taken = takePrizesNow(ko.prizeTaker(), ko.prizes());
+            if (taken > 0) {
+                publishPrizeTaken(context, ko.prizeTaker().getUserId(), taken, ko.prizeTaker().getPrizesCount());
+            }
+        }
+        victoryConditionChecker.checkAllConditions(context);
+        if (context.isFinished() || context.inSetup()) {
+            return true;
+        }
+        for (KnockOut ko : knockOuts) {
+            if (ko.wasActive()) {
+                requestReplacement(context, ko.owner().getUserId());
+            }
+        }
+        return true;
+    }
+
+    private record KnockOut(PlayerBoard owner, PlayerBoard prizeTaker, boolean wasActive, int prizes) {}
+
+    /** Takes a Pokemon with no HP left out of play. Returns null if it is not knocked out or already left. */
+    private KnockOut leavePlay(GameContext context, InPlayPokemon target, InPlayPokemon attacker) {
+        if (target == null || target.getCurrentHp() > 0) {
+            return null;
+        }
         PlayerBoard ownerBoard = findOwnerBoard(context, target);
         if (ownerBoard == null) {
-            return false;
+            return null;
         }
         PlayerBoard prizeTakerBoard = context.getOpponentBoard(ownerBoard.getUserId());
         boolean wasActive = ownerBoard.getActive() != null
@@ -54,37 +114,13 @@ public class KnockOutResolver {
         int koExperience = target.isMega() ? 5 : 2;
         context.getKoExperienceByPlayerId().merge(prizeTakerBoard.getUserId(), koExperience, (a, b) -> a + b);
 
+        // Before leaving play: "if this Pokemon is your Active Pokemon and is Knocked Out" abilities look at the board.
+        registry.getHandler(target.getCardId()).onKnockedOut(new KnockOutContext(target, attacker, context), context);
         removeFromPlay(ownerBoard, target);
         discardKnockedOutPokemon(ownerBoard, target);
-        registry.getHandler(target.getCardId()).onKnockedOut(new KnockOutContext(target, attacker, context), context);
 
         publishPokemonKnockedOut(context, ownerBoard.getUserId(), target, prizesToTake);
-
-        boolean noBenchAfterKO = wasActive && ownerBoard.getBench().isEmpty();
-        if (autoTakePrize || noBenchAfterKO) {
-            int taken = takePrizesNow(prizeTakerBoard, prizesToTake);
-            if (taken > 0) {
-                publishPrizeTaken(context, prizeTakerBoard.getUserId(), taken, prizeTakerBoard.getPrizesCount());
-            }
-            victoryConditionChecker.checkPrizesWon(context, prizeTakerBoard.getUserId());
-            if (context.isFinished()) {
-                return true;
-            }
-
-            if (wasActive) {
-                if (ownerBoard.getBench().isEmpty()) {
-                    victoryConditionChecker.checkNoPokemon(context, ownerBoard.getUserId());
-                } else {
-                    requestReplacement(context, ownerBoard.getUserId());
-                }
-            }
-        } else {
-            schedulePrizeTaking(context, prizeTakerBoard, prizesToTake);
-            if (wasActive) {
-                deferReplacementUntilAfterPrize(context, ownerBoard.getUserId());
-            }
-        }
-        return true;
+        return new KnockOut(ownerBoard, prizeTakerBoard, wasActive, prizesToTake);
     }
 
     private PlayerBoard findOwnerBoard(GameContext context, InPlayPokemon target) {

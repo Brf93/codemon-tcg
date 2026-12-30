@@ -128,6 +128,7 @@ public class BenchDamageHandler extends AttackHandler {
             .amount(amount)
             .count(count)
             .applyWeaknessResistance(applyWR)
+            .activeDamage(request.getResult().getFinalDamage())
             .build();
         ctx.setAwaitingBenchSelection(true);
         ctx.setAwaitingBenchSelectionPlayerId(request.getAttackerPlayerId());

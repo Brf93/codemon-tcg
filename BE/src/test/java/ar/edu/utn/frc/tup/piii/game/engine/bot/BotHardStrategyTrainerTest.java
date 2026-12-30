@@ -122,6 +122,8 @@ class BotHardStrategyTrainerTest {
         PlayerBoard pb = ctx.getPlayerBoard(BOT_ID);
         addTrainerToHand(ctx, pb, "evo", "Evosoda", "Item");
         // Active is Zorua → Zoroark in deck evolves from Zorua
+        ctx.setTurnNumber(3);
+        pb.getActive().setTurnsInPlay(1);
         pb.getActive().setName("Zorua");
         registerCardWithEvo(ctx, "zoroark", "Zoroark", "Pokémon", List.of("Stage 1"), "Zorua");
         pb.getDeck().add("zoroark");
@@ -183,7 +185,7 @@ class BotHardStrategyTrainerTest {
     // ── HARD: Max Revive ────────────────────────────────────────────────────
 
     @Test
-    void hard_plays_max_revive_when_pokemon_in_discard_and_bench_has_room() {
+    void hard_plays_max_revive_when_pokemon_in_discard() {
         GameContext ctx = baseContext();
         PlayerBoard pb = ctx.getPlayerBoard(BOT_ID);
         addTrainerToHand(ctx, pb, "mr", "Max Revive", "Item");
@@ -198,7 +200,7 @@ class BotHardStrategyTrainerTest {
     }
 
     @Test
-    void hard_skips_max_revive_when_bench_is_full() {
+    void hard_plays_max_revive_even_when_bench_is_full() {
         GameContext ctx = baseContext();
         PlayerBoard pb = ctx.getPlayerBoard(BOT_ID);
         addTrainerToHand(ctx, pb, "mr", "Max Revive", "Item");
@@ -207,7 +209,7 @@ class BotHardStrategyTrainerTest {
         for (int i = 0; i < 5; i++) {
             pb.getBench().add(plainPokemon("filler-" + i, 50));
         }
-        assertThat(firstTrainerFor(new BotHardStrategy(), ctx, "mr")).isNull();
+        assertThat(firstTrainerFor(new BotHardStrategy(), ctx, "mr")).isNotNull();
     }
 
     // ── HARD: Muscle Band ───────────────────────────────────────────────────

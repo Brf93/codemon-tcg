@@ -35,4 +35,7 @@ public class PendingDeckSearch {
     /** Whether the deck must be shuffled after the pick lands. */
     @Builder.Default
     private boolean shuffleAfter = true;
+    /** Whether the card tells the player to reveal the pick. If not, the opponent never learns it. */
+    @Builder.Default
+    private boolean reveal = true;
 }

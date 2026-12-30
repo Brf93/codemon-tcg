@@ -15,7 +15,8 @@ import java.util.Map;
 
 /**
  * "Search your deck for a {type} {supertype}, reveal it, and put it into your
- * hand. Shuffle your deck afterward." — Illumise Pheromotion (xy1-9).
+ * hand. Shuffle your deck afterward." — Illumise Pheromotion (xy1-9). With
+ * supertype ANY it searches for any card, unrevealed — Zorua Nasty Plot (xy1-72).
  *
  * Flow:
  *   1) Snapshot eligible card IDs from the attacker's deck (filtered by
@@ -42,7 +43,8 @@ public class SearchDeckPokemonStrategy implements AttackEffectStrategy {
         if (game == null || board == null || attacker == null) return;
 
         String requiredType = ctx.params().path("type").asText(null);
-        String requiredSupertype = ctx.params().path("supertype").asText("Pokémon");
+        String supertypeParam = ctx.params().path("supertype").asText("Pokémon");
+        String requiredSupertype = "ANY".equals(supertypeParam) ? null : supertypeParam;
         boolean shuffleAfter = ctx.params().path("shuffleAfter").asBoolean(true);
         String attackName = ctx.request().getAttack() == null
             ? "" : ctx.request().getAttack().getName();
@@ -77,6 +79,7 @@ public class SearchDeckPokemonStrategy implements AttackEffectStrategy {
             .requiredSupertype(requiredSupertype)
             .eligibleCardIds(new ArrayList<>(eligible))
             .shuffleAfter(shuffleAfter)
+            .reveal(ctx.params().path("reveal").asBoolean(true))
             .build();
 
         game.setAwaitingDeckSearchSelection(true);

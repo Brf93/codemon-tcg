@@ -33,7 +33,7 @@ public class MalamarMentalPanicHandler extends Xy1CardHandler {
             || !attackCtx.getPlayer().getActive().getMarker().hasMarker(EFFECT, getCardId())) {
             return;
         }
-        if (flipCoin(ctx, "Mental Panic") == CoinResult.TAILS) {
+        if (flipCoin(ctx, "Mental Panic", CoinResult.TAILS) == CoinResult.TAILS) {
             throw new GameActionBlockedException("Mental Panic: this attack does nothing.");
         }
     }

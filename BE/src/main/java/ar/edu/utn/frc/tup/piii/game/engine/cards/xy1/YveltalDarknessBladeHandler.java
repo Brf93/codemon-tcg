@@ -21,7 +21,7 @@ public class YveltalDarknessBladeHandler extends Xy1CardHandler {
 
     @Override
     public void onAfterDamageApplied(AttackRequest request, GameContext ctx) {
-        if (!isThisAttack(request, "Darkness Blade") || flipCoin(ctx, "Darkness Blade") != CoinResult.TAILS) {
+        if (!isThisAttack(request, "Darkness Blade") || flipCoin(ctx, "Darkness Blade", CoinResult.TAILS) != CoinResult.TAILS) {
             return;
         }
         PlayerBoard owner = findOwnerOfPokemon(ctx, request.getAttacker());

@@ -1,6 +1,7 @@
 package ar.edu.utn.frc.tup.piii.game.engine.service;
 
 import ar.edu.utn.frc.tup.piii.cards.entity.Card;
+import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
 import org.junit.jupiter.api.Test;
 
@@ -49,30 +50,27 @@ class ItemPlayabilityEvaluatorTest {
         PlayerBoard pb = board(List.of("evo"), List.of("pika", "fire"), List.of());
         Map<String, Card> lookup = Map.of("evo", evosoda, "pika", basicPoke, "fire", energy);
 
-        Set<String> unplayable = ItemPlayabilityEvaluator.unplayableIds(pb, lookup);
+        Set<String> unplayable = ItemPlayabilityEvaluator.unplayableIds(pb, lookup, 3);
         assertThat(unplayable).contains("evo");
     }
 
     @Test
-    void evosoda_playable_when_deck_has_stage1() {
-        Card evosoda = item("evo", "Evosoda");
-        Card stage1 = card("raichu", "Raichu", "Pokémon", "Stage 1");
-
+    void evosoda_playable_only_when_a_pokemon_in_play_can_evolve_now() {
+        Map<String, Card> lookup = Map.of("evo", item("evo", "Evosoda"), "raichu", evolution("raichu", "Raichu", "Pikachu"));
         PlayerBoard pb = board(List.of("evo"), List.of("raichu"), List.of());
-        Map<String, Card> lookup = Map.of("evo", evosoda, "raichu", stage1);
+        assertThat(ItemPlayabilityEvaluator.unplayableIds(pb, lookup, 3)).contains("evo");
 
-        assertThat(ItemPlayabilityEvaluator.unplayableIds(pb, lookup)).doesNotContain("evo");
+        InPlayPokemon pikachu = InPlayPokemon.builder().instanceId("p").name("Pikachu").turnsInPlay(1).build();
+        pb.getBench().add(pikachu);
+        assertThat(ItemPlayabilityEvaluator.unplayableIds(pb, lookup, 3)).doesNotContain("evo");
+        assertThat(ItemPlayabilityEvaluator.unplayableIds(pb, lookup, 2)).as("first turn").contains("evo");
+
+        pikachu.setTurnsInPlay(0);
+        assertThat(ItemPlayabilityEvaluator.unplayableIds(pb, lookup, 3)).as("just played").contains("evo");
     }
 
-    @Test
-    void evosoda_playable_when_deck_has_stage2() {
-        Card evosoda = item("evo", "Evosoda");
-        Card stage2 = card("blastoise", "Blastoise", "Pokémon", "Stage 2");
-
-        PlayerBoard pb = board(List.of("evo"), List.of("blastoise"), List.of());
-        Map<String, Card> lookup = Map.of("evo", evosoda, "blastoise", stage2);
-
-        assertThat(ItemPlayabilityEvaluator.unplayableIds(pb, lookup)).doesNotContain("evo");
+    private Card evolution(String id, String name, String from) {
+        return Card.builder().id(id).name(name).supertype("Pokémon").subtypes(List.of("Stage 1")).evolvesFrom(from).build();
     }
 
     // ── Great Ball ───────────────────────────────────────────────────────────
@@ -88,7 +86,7 @@ class ItemPlayabilityEvaluatorTest {
         PlayerBoard pb = board(List.of("gb"), List.of("e1", "e2", "t1"), List.of());
         Map<String, Card> lookup = Map.of("gb", gb, "e1", energy1, "e2", energy2, "t1", trainer);
 
-        assertThat(ItemPlayabilityEvaluator.unplayableIds(pb, lookup)).contains("gb");
+        assertThat(ItemPlayabilityEvaluator.unplayableIds(pb, lookup, 3)).contains("gb");
     }
 
     @Test
@@ -103,7 +101,7 @@ class ItemPlayabilityEvaluatorTest {
         Map<String, Card> lookup = Map.of("gb", gb, "squirtle", poke,
             "e1", energy, "e2", energy, "e3", energy, "e4", energy, "e5", energy, "e6", energy, "e7", energy);
 
-        assertThat(ItemPlayabilityEvaluator.unplayableIds(pb, lookup)).doesNotContain("gb");
+        assertThat(ItemPlayabilityEvaluator.unplayableIds(pb, lookup, 3)).doesNotContain("gb");
     }
 
     @Test
@@ -122,7 +120,7 @@ class ItemPlayabilityEvaluatorTest {
         lookup.put("squirtle", poke);
         for (int i = 0; i < 7; i++) lookup.put("e", energy);
 
-        assertThat(ItemPlayabilityEvaluator.unplayableIds(pb, lookup)).contains("gb");
+        assertThat(ItemPlayabilityEvaluator.unplayableIds(pb, lookup, 3)).contains("gb");
     }
 
     // ── Professor's Letter ───────────────────────────────────────────────────
@@ -136,7 +134,7 @@ class ItemPlayabilityEvaluatorTest {
         PlayerBoard pb = board(List.of("pl"), List.of("raichu", "dce"), List.of());
         Map<String, Card> lookup = Map.of("pl", pl, "raichu", stage1, "dce", special);
 
-        assertThat(ItemPlayabilityEvaluator.unplayableIds(pb, lookup)).contains("pl");
+        assertThat(ItemPlayabilityEvaluator.unplayableIds(pb, lookup, 3)).contains("pl");
     }
 
     @Test
@@ -147,7 +145,7 @@ class ItemPlayabilityEvaluatorTest {
         PlayerBoard pb = board(List.of("pl"), List.of("fire"), List.of());
         Map<String, Card> lookup = Map.of("pl", pl, "fire", basicE);
 
-        assertThat(ItemPlayabilityEvaluator.unplayableIds(pb, lookup)).doesNotContain("pl");
+        assertThat(ItemPlayabilityEvaluator.unplayableIds(pb, lookup, 3)).doesNotContain("pl");
     }
 
     // ── Max Revive ───────────────────────────────────────────────────────────
@@ -160,26 +158,25 @@ class ItemPlayabilityEvaluatorTest {
         PlayerBoard pb = board(List.of("mr"), List.of(), List.of("fire"));
         Map<String, Card> lookup = Map.of("mr", mr, "fire", energy);
 
-        assertThat(ItemPlayabilityEvaluator.unplayableIds(pb, lookup)).contains("mr");
+        assertThat(ItemPlayabilityEvaluator.unplayableIds(pb, lookup, 3)).contains("mr");
     }
 
     @Test
-    void maxRevive_unplayable_when_bench_is_full() {
+    void maxRevive_playable_when_bench_is_full() {
         Card mr = item("mr", "Max Revive");
         Card poke = card("squirtle", "Squirtle", "Pokémon", "Basic");
 
         PlayerBoard pb = board(List.of("mr"), List.of(), List.of("squirtle"));
         // Fill bench with 5 slots
         for (int i = 0; i < 5; i++) {
-            ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon slot =
-                ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon.builder()
+            InPlayPokemon slot = InPlayPokemon.builder()
                     .instanceId("bench-" + i).cardId("pika").name("Pikachu").build();
             pb.getBench().add(slot);
         }
 
         Map<String, Card> lookup = Map.of("mr", mr, "squirtle", poke);
 
-        assertThat(ItemPlayabilityEvaluator.unplayableIds(pb, lookup)).contains("mr");
+        assertThat(ItemPlayabilityEvaluator.unplayableIds(pb, lookup, 3)).doesNotContain("mr");
     }
 
     @Test
@@ -190,7 +187,7 @@ class ItemPlayabilityEvaluatorTest {
         PlayerBoard pb = board(List.of("mr"), List.of(), List.of("squirtle"));
         Map<String, Card> lookup = Map.of("mr", mr, "squirtle", poke);
 
-        assertThat(ItemPlayabilityEvaluator.unplayableIds(pb, lookup)).doesNotContain("mr");
+        assertThat(ItemPlayabilityEvaluator.unplayableIds(pb, lookup, 3)).doesNotContain("mr");
     }
 
     @Test
@@ -201,7 +198,7 @@ class ItemPlayabilityEvaluatorTest {
             .active(ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon.builder()
                 .instanceId("pika-iid").cardId("pika").name("Pikachu").maxHp(100).currentHp(100).build())
             .build();
-        assertThat(ItemPlayabilityEvaluator.unplayableIds(pb, Map.of("pot", potion))).contains("pot");
+        assertThat(ItemPlayabilityEvaluator.unplayableIds(pb, Map.of("pot", potion), 3)).contains("pot");
     }
 
     @Test
@@ -213,7 +210,7 @@ class ItemPlayabilityEvaluatorTest {
         PlayerBoard pb = PlayerBoard.builder().userId(1L).hand(new ArrayList<>(List.of("pot")))
             .deck(new ArrayList<>()).discardPile(new ArrayList<>()).bench(new ArrayList<>())
             .active(active).build();
-        assertThat(ItemPlayabilityEvaluator.unplayableIds(pb, Map.of("pot", potion))).doesNotContain("pot");
+        assertThat(ItemPlayabilityEvaluator.unplayableIds(pb, Map.of("pot", potion), 3)).doesNotContain("pot");
     }
 
     @Test
@@ -226,7 +223,7 @@ class ItemPlayabilityEvaluatorTest {
         PlayerBoard pb = PlayerBoard.builder().userId(1L).hand(new ArrayList<>(List.of("sp")))
             .deck(new ArrayList<>()).discardPile(new ArrayList<>()).bench(new ArrayList<>())
             .active(active).build();
-        assertThat(ItemPlayabilityEvaluator.unplayableIds(pb, Map.of("sp", sp))).contains("sp");
+        assertThat(ItemPlayabilityEvaluator.unplayableIds(pb, Map.of("sp", sp), 3)).contains("sp");
     }
 
     @Test
@@ -239,16 +236,7 @@ class ItemPlayabilityEvaluatorTest {
         PlayerBoard pb = PlayerBoard.builder().userId(1L).hand(new ArrayList<>(List.of("sp")))
             .deck(new ArrayList<>()).discardPile(new ArrayList<>()).bench(new ArrayList<>())
             .active(active).build();
-        assertThat(ItemPlayabilityEvaluator.unplayableIds(pb, Map.of("sp", sp))).doesNotContain("sp");
-    }
-
-    @Test
-    void evosoda_playable_when_deck_has_mega_evolution() {
-        Card evosoda = item("evo", "Evosoda");
-        Card mega = card("mega-pika", "M Pikachu-EX", "Pokémon", "MEGA");
-        PlayerBoard pb = board(List.of("evo"), List.of("mega-pika"), List.of());
-        assertThat(ItemPlayabilityEvaluator.unplayableIds(pb, Map.of("evo", evosoda, "mega-pika", mega)))
-            .doesNotContain("evo");
+        assertThat(ItemPlayabilityEvaluator.unplayableIds(pb, Map.of("sp", sp), 3)).doesNotContain("sp");
     }
 
     @Test
@@ -256,21 +244,21 @@ class ItemPlayabilityEvaluatorTest {
         // Item check only applies to Trainer/Item cards; a Pokémon card should never appear
         Card poke = card("pika", "Pikachu", "Pokémon", "Basic");
         PlayerBoard pb = board(List.of("pika"), List.of(), List.of());
-        assertThat(ItemPlayabilityEvaluator.unplayableIds(pb, Map.of("pika", poke))).doesNotContain("pika");
+        assertThat(ItemPlayabilityEvaluator.unplayableIds(pb, Map.of("pika", poke), 3)).doesNotContain("pika");
     }
 
     @Test
     void trainer_without_item_subtype_is_not_unplayable() {
         Card supporter = card("prof", "Professor Sycamore", "Trainer", "Supporter");
         PlayerBoard pb = board(List.of("prof"), List.of(), List.of());
-        assertThat(ItemPlayabilityEvaluator.unplayableIds(pb, Map.of("prof", supporter))).doesNotContain("prof");
+        assertThat(ItemPlayabilityEvaluator.unplayableIds(pb, Map.of("prof", supporter), 3)).doesNotContain("prof");
     }
 
     @Test
     void unknown_card_name_is_always_playable() {
         Card item = item("mystery", "Mystery Item");
         PlayerBoard pb = board(List.of("mystery"), List.of(), List.of());
-        assertThat(ItemPlayabilityEvaluator.unplayableIds(pb, Map.of("mystery", item))).doesNotContain("mystery");
+        assertThat(ItemPlayabilityEvaluator.unplayableIds(pb, Map.of("mystery", item), 3)).doesNotContain("mystery");
     }
 
     @Test
@@ -278,7 +266,7 @@ class ItemPlayabilityEvaluatorTest {
         Card energy = card("basic-fire", "Fire Energy", "Energy"); // no subtypes
         Card pl = item("pl", "Professor's Letter");
         PlayerBoard pb = board(List.of("pl"), List.of("basic-fire"), List.of());
-        assertThat(ItemPlayabilityEvaluator.unplayableIds(pb, Map.of("pl", pl, "basic-fire", energy)))
+        assertThat(ItemPlayabilityEvaluator.unplayableIds(pb, Map.of("pl", pl, "basic-fire", energy), 3))
             .doesNotContain("pl");
     }
 }

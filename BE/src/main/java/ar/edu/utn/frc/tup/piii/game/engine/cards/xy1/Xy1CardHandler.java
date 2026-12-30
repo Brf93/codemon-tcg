@@ -188,6 +188,11 @@ abstract class Xy1CardHandler implements CardHandler {
     }
 
     protected CoinResult flipCoin(GameContext ctx, String attackName) {
+        return flipCoin(ctx, attackName, CoinResult.HEADS);
+    }
+
+    /** @param effectFace face that triggers what the card says, so the screen can explain the result */
+    protected CoinResult flipCoin(GameContext ctx, String attackName, CoinResult effectFace) {
         CoinResult result = ctx != null && ctx.getRandomizer() != null
             ? ctx.getRandomizer().flipCoin()
             : CoinResult.HEADS;
@@ -197,6 +202,7 @@ abstract class Xy1CardHandler implements CardHandler {
             payload.put("reason", "XY1_HANDLER");
             payload.put("attackName", attackName);
             payload.put("cardId", getCardId());
+            payload.put("effectFace", effectFace.name());
             payload.put("result", result.name());
             ctx.enqueueEvent(GameEvent.builder()
                 .eventType(COIN_FLIP)

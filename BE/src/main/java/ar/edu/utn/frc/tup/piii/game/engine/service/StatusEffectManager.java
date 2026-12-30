@@ -11,6 +11,8 @@ import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.StatusCondition;
 import ar.edu.utn.frc.tup.piii.game.engine.port.RandomizerPort;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -127,31 +129,30 @@ public class StatusEffectManager {
         }
 
         if (active.getStatusConditions().contains(StatusCondition.PARALYZED)
-            && paralyzedOnCurrentTurn(ctx, active)) {
+            && ownerJustPlayedParalyzed(ctx, board, active)) {
             removeStatus(ctx, board.getUserId(), active, StatusCondition.PARALYZED, "PARALYSIS_EXPIRED");
             ctx.getParalyzedOnTurn().remove(active.getInstanceId());
         }
     }
 
-    private boolean paralyzedOnCurrentTurn(GameContext ctx, InPlayPokemon active) {
+    /**
+     * Paralysis lasts through the owner's next turn: it is removed when that turn ends,
+     * never at the end of the turn in which it was applied.
+     */
+    private boolean ownerJustPlayedParalyzed(GameContext ctx, PlayerBoard board, InPlayPokemon active) {
         Integer appliedTurn = ctx.getParalyzedOnTurn().get(active.getInstanceId());
-        return appliedTurn != null && appliedTurn == ctx.getTurnNumber();
+        return Objects.equals(board.getUserId(), ctx.getCurrentTurnPlayerId())
+            && (appliedTurn == null || appliedTurn != ctx.getTurnNumber());
     }
 
     private void processConditionKnockOuts(GameContext ctx) {
-        PlayerBoard player1 = ctx.getBoard().getPlayer1Board();
-        PlayerBoard player2 = ctx.getBoard().getPlayer2Board();
-        processConditionKnockOut(ctx, player1);
-        if (!ctx.isFinished()) {
-            processConditionKnockOut(ctx, player2);
+        List<InPlayPokemon> actives = new ArrayList<>();
+        for (PlayerBoard board : List.of(ctx.getBoard().getPlayer1Board(), ctx.getBoard().getPlayer2Board())) {
+            if (board.getActive() != null) {
+                actives.add(board.getActive());
+            }
         }
-    }
-
-    private void processConditionKnockOut(GameContext ctx, PlayerBoard ownerBoard) {
-        if (ownerBoard == null || ownerBoard.getActive() == null) {
-            return;
-        }
-        knockOutResolver.resolveIfKnockedOutImmediate(ctx, ownerBoard.getActive(), null);
+        knockOutResolver.resolveAll(ctx, actives, null, true);
     }
 
     private void removeStatus(

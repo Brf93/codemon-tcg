@@ -184,7 +184,7 @@ class EndPhaseStateTest {
         InPlayPokemon active = pokemon("paralyzed");
         active.getStatusConditions().add(StatusCondition.PARALYZED);
         GameContext context = context(active, List.of("p2-draw"));
-        context.getParalyzedOnTurn().put(active.getInstanceId(), context.getTurnNumber());
+        context.getParalyzedOnTurn().put(active.getInstanceId(), context.getTurnNumber() - 1);
 
         // When
         enterEndPhase(context, CoinResult.HEADS);
@@ -205,14 +205,15 @@ class EndPhaseStateTest {
         InPlayPokemon active = pokemon("paralyzed");
         active.getStatusConditions().add(StatusCondition.PARALYZED);
         GameContext context = context(active, List.of("p2-draw"));
-        context.getParalyzedOnTurn().put(active.getInstanceId(), context.getTurnNumber() - 1);
+        context.setCurrentTurnPlayerId(PLAYER_2);
+        context.getParalyzedOnTurn().put(active.getInstanceId(), context.getTurnNumber());
 
         // When
         enterEndPhase(context, CoinResult.HEADS);
 
         // Then
         assertThat(active.getStatusConditions()).contains(StatusCondition.PARALYZED);
-        assertThat(context.getParalyzedOnTurn()).containsEntry(active.getInstanceId(), 2);
+        assertThat(context.getParalyzedOnTurn()).containsEntry(active.getInstanceId(), 3);
         assertThat(events(context, "STATUS_REMOVED")).isEmpty();
     }
 
@@ -270,7 +271,7 @@ class EndPhaseStateTest {
         active.getStatusConditions().add(StatusCondition.ASLEEP);
         active.getStatusConditions().add(StatusCondition.PARALYZED);
         GameContext context = context(active, List.of("p2-draw"));
-        context.getParalyzedOnTurn().put(active.getInstanceId(), context.getTurnNumber());
+        context.getParalyzedOnTurn().put(active.getInstanceId(), context.getTurnNumber() - 1);
 
         // When
         enterEndPhase(context, CoinResult.TAILS, CoinResult.HEADS);

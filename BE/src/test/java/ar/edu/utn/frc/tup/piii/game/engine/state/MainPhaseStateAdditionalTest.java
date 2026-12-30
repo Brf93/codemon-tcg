@@ -590,28 +590,63 @@ class MainPhaseStateAdditionalTest {
     // -------------------------------------------------------------------------
 
     @Test
-    void playEvosoda_addsEvolutionToHand() {
-        Card evosoda = trainerCard("xy1-ev", "Evosoda", "Item");
-        registerCard(evosoda);
+    void playEvosoda_evolvesThePokemonDirectlyFromTheDeck() {
+        ctx.setTurnNumber(3);
+        registerCard(trainerCard("xy1-ev", "Evosoda", "Item"));
         pb1.getHand().add("xy1-ev");
-
-        Card wartortle = stage1Pokemon("xy1-2", "Wartortle", "Squirtle");
-        registerCard(wartortle);
+        registerCard(stage1Pokemon("xy1-2", "Wartortle", "Squirtle"));
         pb1.getDeck().add(0, "xy1-2");
-        pb1.setActive(inPlay("xy1-10", "Pikachu"));
-
-        Map<String, Object> extra = new HashMap<>();
-        extra.put("selectedCardIds", List.of("xy1-2"));
+        InPlayPokemon active = inPlay("xy1-9", "Squirtle");
+        InPlayPokemon bench = inPlay("xy1-9", "Squirtle");
+        active.setTurnsInPlay(1);
+        bench.setTurnsInPlay(1);
+        bench.applyDamage(10);
+        bench.getAttachedEnergies().add("e1");
+        pb1.setActive(active);
+        pb1.getBench().add(bench);
 
         state.handleAction(ctx, new GameAction(ActionType.PLAY_ITEM, P1, "xy1-ev",
-            null, null, extra));
+            bench.getInstanceId(), null, Map.of("selectedCardIds", List.of("xy1-2"))));
 
         assertThat(ctx.getLastResult().success()).isTrue();
-        assertThat(pb1.getHand()).contains("xy1-2");
+        InPlayPokemon evolved = pb1.getBench().get(0);
+        assertThat(evolved.getName()).isEqualTo("Wartortle");
+        assertThat(evolved.getDamage()).isEqualTo(10);
+        assertThat(evolved.getAttachedEnergies()).containsExactly("e1");
+        assertThat(pb1.getActive().getName()).isEqualTo("Squirtle");
+        assertThat(pb1.getHand()).doesNotContain("xy1-2", "xy1-ev");
+        assertThat(pb1.getDeck()).doesNotContain("xy1-2");
+        assertThat(pb1.getDiscardPile()).contains("xy1-ev", "xy1-9");
+    }
+
+    @Test
+    void playEvosoda_isRejectedWithoutSpendingTheCard() {
+        registerCard(trainerCard("xy1-ev", "Evosoda", "Item"));
+        registerCard(stage1Pokemon("xy1-2", "Wartortle", "Squirtle"));
+        pb1.getHand().add("xy1-ev");
+        pb1.getDeck().add("xy1-2");
+        InPlayPokemon squirtle = inPlay("xy1-9", "Squirtle");
+        pb1.setActive(squirtle);
+        GameAction play = new GameAction(ActionType.PLAY_ITEM, P1, "xy1-ev", null, null,
+            Map.of("selectedCardIds", List.of("xy1-2")));
+
+        squirtle.setTurnsInPlay(1);
+        ctx.setTurnNumber(2);
+        state.handleAction(ctx, play);
+        assertThat(ctx.getLastResult().success()).as("first turn of the second player").isFalse();
+
+        squirtle.setTurnsInPlay(0);
+        ctx.setTurnNumber(3);
+        state.handleAction(ctx, play);
+        assertThat(ctx.getLastResult().success()).as("Pokemon played this turn").isFalse();
+
+        assertThat(pb1.getHand()).contains("xy1-ev");
+        assertThat(pb1.getActive().getName()).isEqualTo("Squirtle");
     }
 
     @Test
     void playEvosoda_emptySelection_justShuffles() {
+        ctx.setTurnNumber(3);
         Card evosoda = trainerCard("xy1-ev", "Evosoda", "Item");
         registerCard(evosoda);
         pb1.getHand().add("xy1-ev");
@@ -628,6 +663,7 @@ class MainPhaseStateAdditionalTest {
 
     @Test
     void playEvosoda_missingExtra_fails() {
+        ctx.setTurnNumber(3);
         Card evosoda = trainerCard("xy1-ev", "Evosoda", "Item");
         registerCard(evosoda);
         pb1.getHand().add("xy1-ev");
@@ -716,7 +752,7 @@ class MainPhaseStateAdditionalTest {
     // -------------------------------------------------------------------------
 
     @Test
-    void playMaxRevive_revivesPokemonFromDiscard() {
+    void playMaxRevive_putsThePokemonOnTopOfTheDeck() {
         Card maxRevive = trainerCard("xy1-mr", "Max Revive", "Item");
         registerCard(maxRevive);
         pb1.getHand().add("xy1-mr");
@@ -733,13 +769,13 @@ class MainPhaseStateAdditionalTest {
             null, null, extra));
 
         assertThat(ctx.getLastResult().success()).isTrue();
-        assertThat(pb1.getBench()).hasSize(1);
-        assertThat(pb1.getBench().get(0).getCardId()).isEqualTo("xy1-1");
+        assertThat(pb1.getBench()).isEmpty();
+        assertThat(pb1.getDeck().get(0)).isEqualTo("xy1-1");
         assertThat(pb1.getDiscardPile()).doesNotContain("xy1-1");
     }
 
     @Test
-    void playMaxRevive_benchFull_doesNotRevive() {
+    void playMaxRevive_worksWithAFullBench() {
         Card maxRevive = trainerCard("xy1-mr", "Max Revive", "Item");
         registerCard(maxRevive);
         pb1.getHand().add("xy1-mr");
@@ -758,9 +794,9 @@ class MainPhaseStateAdditionalTest {
         state.handleAction(ctx, new GameAction(ActionType.PLAY_ITEM, P1, "xy1-mr",
             null, null, extra));
 
-        // Bench full: max revive does nothing but still succeeds (the effect just doesn't apply)
         assertThat(ctx.getLastResult().success()).isTrue();
         assertThat(pb1.getBench()).hasSize(5);
+        assertThat(pb1.getDeck().get(0)).isEqualTo("xy1-1");
     }
 
     // -------------------------------------------------------------------------
@@ -1569,6 +1605,7 @@ class MainPhaseStateAdditionalTest {
 
     @Test
     void item_prompts_missingSelectedCardIds() {
+        ctx.setTurnNumber(3);
         Card evosoda = trainerCard("evo", "Evosoda", "Item");
         registerCard(evosoda);
         pb1.getHand().add("evo");
@@ -1579,30 +1616,26 @@ class MainPhaseStateAdditionalTest {
 
     @Test
     void evosoda_edge_cases() {
-        Card evosoda = trainerCard("evo", "Evosoda", "Item");
-        registerCard(evosoda);
+        ctx.setTurnNumber(3);
+        registerCard(trainerCard("evo", "Evosoda", "Item"));
 
         // Case 1: Player chose to skip (empty list)
         pb1.getHand().add("evo");
         state.handleAction(ctx, new GameAction(ActionType.PLAY_ITEM, P1, "evo", null, null, Map.of("selectedCardIds", List.of())));
         assertThat(ctx.getLastResult().success()).isTrue();
 
-        // Case 2: selected card is null / not evolution Pokemon
-        Card bulbasaur = basicPokemon("xy1-1", "Bulbasaur");
-        registerCard(bulbasaur);
+        // Case 2: the selected card is not an Evolution
+        registerCard(basicPokemon("xy1-1", "Bulbasaur"));
         pb1.getDeck().add("xy1-1");
         pb1.getHand().add("evo");
         state.handleAction(ctx, new GameAction(ActionType.PLAY_ITEM, P1, "evo", null, null, Map.of("selectedCardIds", List.of("xy1-1"))));
-        assertThat(ctx.getLastResult().success()).isTrue();
-        assertThat(pb1.getHand()).doesNotContain("xy1-1"); // basic not taken
+        assertThat(ctx.getLastResult().success()).isFalse();
 
         // Case 3: card not in deck
-        Card ivysaur = stage1Pokemon("xy1-2", "Ivysaur", "Bulbasaur");
-        registerCard(ivysaur);
-        pb1.getHand().add("evo");
+        registerCard(stage1Pokemon("xy1-2", "Ivysaur", "Bulbasaur"));
         state.handleAction(ctx, new GameAction(ActionType.PLAY_ITEM, P1, "evo", null, null, Map.of("selectedCardIds", List.of("xy1-2"))));
-        assertThat(ctx.getLastResult().success()).isTrue();
-        assertThat(pb1.getHand()).doesNotContain("xy1-2");
+        assertThat(ctx.getLastResult().success()).isFalse();
+        assertThat(pb1.getHand()).contains("evo");
     }
 
     @Test
@@ -1984,6 +2017,7 @@ class MainPhaseStateAdditionalTest {
 
     @Test
     void searchDeck_emptyFound_and_maxRevive_nameless_and_nullPrompts() {
+        ctx.setTurnNumber(3);
         InPlayPokemon active = inPlay("xy1-10", "Pikachu");
         pb1.setActive(active);
         pb1.getDeck().add("xy1-11"); // Raichu
@@ -2048,6 +2082,7 @@ class MainPhaseStateAdditionalTest {
         Card raichu = stage1Pokemon("xy1-11", "Raichu", "Pikachu");
         registerCard(raichu);
         pb1.getDeck().add("xy1-11");
+        active.setTurnsInPlay(1);
         Card evosoda = trainerCard("evo", "Evosoda", "Item");
         registerCard(evosoda);
         pb1.getHand().add("evo");
@@ -2192,6 +2227,7 @@ class MainPhaseStateAdditionalTest {
 
     @Test
     void unreachable_branches_via_reflection() throws Exception {
+        ctx.setTurnNumber(3);
         InPlayPokemon active = inPlay("xy1-10", "Pikachu");
         pb1.setActive(active);
 

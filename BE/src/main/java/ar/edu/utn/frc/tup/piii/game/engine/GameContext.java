@@ -217,6 +217,11 @@ public class GameContext {
         currentState.handleAction(this, action);
     }
 
+    /** True while the players are placing their Pokemon, including the restart of a sudden death. */
+    public boolean inSetup() {
+        return "SETUP".equals(currentStateName);
+    }
+
     public void enqueueEvent(GameEvent event) {
         pendingEvents.add(event);
     }

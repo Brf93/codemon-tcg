@@ -24,4 +24,6 @@ public class PendingBenchDamage {
     private int amount;
     private int count;
     private boolean applyWeaknessResistance;
+    /** Damage already dealt to the Active Pokemon by the same attack. */
+    private int activeDamage;
 }

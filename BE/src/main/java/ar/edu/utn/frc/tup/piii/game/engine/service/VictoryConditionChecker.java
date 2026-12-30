@@ -3,6 +3,8 @@ package ar.edu.utn.frc.tup.piii.game.engine.service;
 import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
 import ar.edu.utn.frc.tup.piii.game.engine.GameEvent;
 import ar.edu.utn.frc.tup.piii.game.engine.model.CardMapper;
+import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
+import ar.edu.utn.frc.tup.piii.game.engine.model.Marker;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.state.SetupState;
 
@@ -56,8 +58,12 @@ public class VictoryConditionChecker {
         }
     }
 
+    /**
+     * Running out of cards is not checked here: a player only loses for it when their turn
+     * starts and they cannot draw (see {@link #checkDeckEmpty}).
+     */
     public void checkAllConditions(GameContext context) {
-        if (context.isFinished()) {
+        if (context.isFinished() || context.inSetup()) {
             return;
         }
 
@@ -113,6 +119,13 @@ public class VictoryConditionChecker {
         context.setWinnerId(null);
         context.setLoserId(null);
         context.setEndReason(null);
+        context.setCurrentTurnPlayerId(null);
+        context.setTurnNumber(0);
+        context.clearPendingPrizes();
+        context.clearPendingReplacements();
+        context.getParalyzedOnTurn().clear();
+        context.getSetupConfirmedPlayerIds().clear();
+        returnAllCardsToDecks(context);
 
         context.enqueueEvent(GameEvent.builder()
             .eventType(SUDDEN_DEATH_START)
@@ -124,6 +137,39 @@ public class VictoryConditionChecker {
             Objects.requireNonNull(context.getRandomizer(), "GameContext.randomizer must be set"),
             new CardMapper()
         ));
+    }
+
+    /** Sudden death is a new game: every card goes back to its owner's deck before dealing again. */
+    private void returnAllCardsToDecks(GameContext context) {
+        String stadium = context.getBoard().getActiveStadiumCardId();
+        Long stadiumOwnerId = context.getBoard().getActiveStadiumOwnerId();
+        if (stadium != null && stadiumOwnerId != null) {
+            context.getPlayerBoard(stadiumOwnerId).getDiscardPile().add(stadium);
+        }
+        context.getBoard().setActiveStadiumCardId(null);
+        context.getBoard().setActiveStadiumOwnerId(null);
+
+        for (Long playerId : List.of(context.getPlayer1Id(), context.getPlayer2Id())) {
+            PlayerBoard board = context.getPlayerBoard(playerId);
+            List<String> cards = new ArrayList<>(board.getDeck());
+            cards.addAll(board.getHand());
+            cards.addAll(board.getDiscardPile());
+            cards.addAll(board.getPrizes());
+            for (InPlayPokemon pokemon : board.getAllPokemonInPlay()) {
+                cards.add(pokemon.getCardId());
+                cards.addAll(pokemon.getAttachedEnergies());
+                if (pokemon.getAttachedTool() != null) {
+                    cards.add(pokemon.getAttachedTool());
+                }
+            }
+            board.setDeck(cards);
+            board.setHand(new ArrayList<>());
+            board.setDiscardPile(new ArrayList<>());
+            board.setPrizes(new ArrayList<>());
+            board.setActive(null);
+            board.setBench(new ArrayList<>());
+            board.setMarker(new Marker());
+        }
     }
 
     private void declareLoser(GameContext context, Long loserId, String reason) {
@@ -141,9 +187,6 @@ public class VictoryConditionChecker {
 
         if (opponentBoard.getPrizesCount() == 0) {
             reasons.add(PRIZES);
-        }
-        if (playerId.equals(context.getCurrentTurnPlayerId()) && playerBoard.getDeck().isEmpty()) {
-            reasons.add(DECK_EMPTY);
         }
         if (hasNoPokemonInPlay(playerBoard)) {
             reasons.add(NO_POKEMON);

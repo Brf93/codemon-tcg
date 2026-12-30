@@ -1018,11 +1018,11 @@ public class GameEngine {
             if (viewerId.equals(ctx.getPlayer1Id()) && dto.getPlayer1() != null) {
                 dto.getPlayer1().setUnplayableItemCardIds(
                     ar.edu.utn.frc.tup.piii.game.engine.service.ItemPlayabilityEvaluator
-                        .unplayableIds(ctx.getBoard().getBoard(ctx.getPlayer1Id()), ctx.getCardLookup()));
+                        .unplayableIds(ctx.getBoard().getBoard(ctx.getPlayer1Id()), ctx.getCardLookup(), ctx.getTurnNumber()));
             } else if (viewerId.equals(ctx.getPlayer2Id()) && dto.getPlayer2() != null) {
                 dto.getPlayer2().setUnplayableItemCardIds(
                     ar.edu.utn.frc.tup.piii.game.engine.service.ItemPlayabilityEvaluator
-                        .unplayableIds(ctx.getBoard().getBoard(ctx.getPlayer2Id()), ctx.getCardLookup()));
+                        .unplayableIds(ctx.getBoard().getBoard(ctx.getPlayer2Id()), ctx.getCardLookup(), ctx.getTurnNumber()));
             }
         }
 

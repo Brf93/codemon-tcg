@@ -14,10 +14,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 @ExtendWith(MockitoExtension.class)
@@ -51,13 +49,13 @@ class CheckKnockoutHandlerTest {
 
         handler().handle(req);
 
-        verify(knockOutResolver, never()).resolveIfKnockedOut(any(), any(), any());
+        verify(knockOutResolver).resolveAll(context, List.of(), req.getAttacker(), false);
     }
 
     // ── single target ─────────────────────────────────────────────────────────
 
     @Test
-    void calls_resolver_for_each_damaged_target() {
+    void resolves_every_damaged_target_together() {
         GameContext context = ctx();
         InPlayPokemon attacker = pkmn("atk");
         InPlayPokemon target1 = pkmn("t1");
@@ -71,8 +69,7 @@ class CheckKnockoutHandlerTest {
 
         handler().handle(req);
 
-        verify(knockOutResolver, times(1)).resolveIfKnockedOut(context, target1, attacker);
-        verify(knockOutResolver, times(1)).resolveIfKnockedOut(context, target2, attacker);
+        verify(knockOutResolver).resolveAll(context, List.of(target1, target2), attacker, false);
     }
 
     // ── deduplication ─────────────────────────────────────────────────────────
@@ -91,34 +88,10 @@ class CheckKnockoutHandlerTest {
 
         handler().handle(req);
 
-        verify(knockOutResolver, times(1)).resolveIfKnockedOut(context, target, attacker);
+        verify(knockOutResolver).resolveAll(context, List.of(target), attacker, false);
     }
 
     // ── early exit on game over ───────────────────────────────────────────────
-
-    @Test
-    void stops_processing_when_game_finishes_after_first_target() {
-        GameContext context = ctx();
-        InPlayPokemon attacker = pkmn("atk");
-        InPlayPokemon target1 = pkmn("t1");
-        InPlayPokemon target2 = pkmn("t2");
-
-        doAnswer(inv -> {
-            context.setFinished(true);
-            return null;
-        }).when(knockOutResolver).resolveIfKnockedOut(eq(context), eq(target1), eq(attacker));
-
-        AttackRequest req = AttackRequest.builder()
-            .attacker(attacker).defender(target1)
-            .context(context)
-            .damagedTargets(new ArrayList<>(List.of(target1, target2)))
-            .build();
-
-        handler().handle(req);
-
-        verify(knockOutResolver, times(1)).resolveIfKnockedOut(context, target1, attacker);
-        verify(knockOutResolver, never()).resolveIfKnockedOut(context, target2, attacker);
-    }
 
     @Test
     void returns_result_when_game_finishes_early() {
@@ -128,8 +101,8 @@ class CheckKnockoutHandlerTest {
 
         doAnswer(inv -> {
             context.setFinished(true);
-            return null;
-        }).when(knockOutResolver).resolveIfKnockedOut(any(), eq(target), any());
+            return true;
+        }).when(knockOutResolver).resolveAll(any(), any(), any(), anyBoolean());
 
         AttackRequest req = AttackRequest.builder()
             .attacker(attacker).defender(target)

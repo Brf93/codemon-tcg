@@ -167,15 +167,20 @@ class StatusEffectManagerTest {
     }
 
     @Test
-    void process_between_turns_paralyzed_same_turn_removes_condition() {
+    void paralysis_survives_the_turn_it_was_applied_and_ends_after_the_owners_turn() {
         InPlayPokemon active = pokemon("target");
         GameContext ctx = context(active);
-        ctx.setTurnNumber(4);
         StatusEffectManager manager = manager();
+        ctx.setCurrentTurnPlayerId(PLAYER_2);
+        ctx.setTurnNumber(4);
         manager.applyStatus(active, StatusCondition.PARALYZED, ctx);
 
         manager.processBetweenTurns(ctx);
+        assertThat(active.getStatusConditions()).contains(StatusCondition.PARALYZED);
 
+        ctx.setCurrentTurnPlayerId(PLAYER_1);
+        ctx.setTurnNumber(5);
+        manager.processBetweenTurns(ctx);
         assertThat(active.getStatusConditions()).doesNotContain(StatusCondition.PARALYZED);
         assertThat(ctx.getParalyzedOnTurn()).doesNotContainKey(active.getInstanceId());
     }
@@ -268,26 +273,31 @@ class StatusEffectManagerTest {
     }
 
     @Test
-    void processBetweenTurns_paralyzed_not_current_turn_keeps_condition() {
-        InPlayPokemon active = pokemon("p");
-        active.getStatusConditions().add(StatusCondition.PARALYZED);
+    void both_actives_knocked_out_between_turns_start_sudden_death() {
+        InPlayPokemon active = pokemon("target");
         GameContext ctx = context(active);
-        ctx.setTurnNumber(5);
-        // paralyzed was applied on turn 3 (not current turn 5) → keep
-        ctx.getParalyzedOnTurn().put(active.getInstanceId(), 3);
-        manager().processBetweenTurns(ctx);
-        assertThat(active.getStatusConditions()).contains(StatusCondition.PARALYZED);
-    }
+        InPlayPokemon opponent = ctx.getPlayerBoard(PLAYER_2).getActive();
+        for (InPlayPokemon p : List.of(active, opponent)) {
+            p.applyDamage(90);
+            p.getStatusConditions().add(StatusCondition.POISONED);
+        }
+        ctx.setRandomizer(new DeterministicRandomizer());
+        for (Long player : List.of(PLAYER_1, PLAYER_2)) {
+            PlayerBoard board = ctx.getPlayerBoard(player);
+            board.setPrizes(new ArrayList<>(List.of("a", "b")));
+            board.setPrizesCount(2);
+            board.setDeck(new ArrayList<>(java.util.Collections.nCopies(57, "basic")));
+        }
+        ctx.setCardLookup(new java.util.HashMap<>(java.util.Map.of("basic",
+            ar.edu.utn.frc.tup.piii.cards.entity.Card.builder().id("basic").name("Basic")
+                .supertype("Pokémon").subtypes(List.of("Basic")).build())));
 
-    @Test
-    void processBetweenTurns_paralyzed_not_tracked_in_map_keeps_condition() {
-        InPlayPokemon active = pokemon("p");
-        active.getStatusConditions().add(StatusCondition.PARALYZED);
-        GameContext ctx = context(active);
-        ctx.setTurnNumber(5);
-        // NOT in paralyzedOnTurn map → appliedTurn is null → keeps condition
         manager().processBetweenTurns(ctx);
-        assertThat(active.getStatusConditions()).contains(StatusCondition.PARALYZED);
+
+        assertThat(ctx.isFinished()).isFalse();
+        assertThat(ctx.isSuddenDeath()).isTrue();
+        assertThat(ctx.getCurrentStateName()).isEqualTo("SETUP");
+        assertThat(ctx.getPendingEvents()).filteredOn(e -> "SUDDEN_DEATH_START".equals(e.getEventType())).hasSize(1);
     }
 
     private StatusEffectManager manager(CoinResult... results) {

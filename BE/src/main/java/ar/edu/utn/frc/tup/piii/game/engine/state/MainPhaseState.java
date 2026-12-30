@@ -25,6 +25,7 @@ import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.StatusCondition;
 import ar.edu.utn.frc.tup.piii.game.engine.pipeline.AttackPipeline;
 import ar.edu.utn.frc.tup.piii.game.engine.service.EnergyRequirementValidator;
+import ar.edu.utn.frc.tup.piii.game.engine.service.EvosodaRules;
 import ar.edu.utn.frc.tup.piii.game.engine.service.KnockOutResolver;
 import ar.edu.utn.frc.tup.piii.game.engine.service.StatusEffectManager;
 import ar.edu.utn.frc.tup.piii.game.engine.service.VictoryConditionChecker;
@@ -178,8 +179,6 @@ public class MainPhaseState extends AbstractEmptyState {
             fail(ctx, "Target Pokemon not in play: " + targetId);
             return;
         }
-        boolean activeEvolution = pb.getActive() != null
-            && pb.getActive().getInstanceId().equals(target.getInstanceId());
         if (target.getTurnsInPlay() < 1) {
             fail(ctx, "Pokemon must be in play for at least 1 turn before evolving");
             return;
@@ -199,7 +198,19 @@ public class MainPhaseState extends AbstractEmptyState {
         }
 
         pb.getHand().remove(cardId);
+        InPlayPokemon evolved = evolve(ctx, pb, target, evolutionCard);
 
+        ctx.setLastResult(GameActionResult.success(List.of()));
+
+        if (evolved.isMega()) {
+            ctx.transitionTo(new EndPhaseState(statusEffectManager, handlerRegistry));
+        }
+    }
+
+    /** Puts the evolution card onto the Pokemon, which keeps its damage, Energy and Tool. */
+    private InPlayPokemon evolve(GameContext ctx, PlayerBoard pb, InPlayPokemon target, Card evolutionCard) {
+        boolean activeEvolution = pb.getActive() != null
+            && pb.getActive().getInstanceId().equals(target.getInstanceId());
         InPlayPokemon evolved = cardMapper.toInPlay(evolutionCard);
         evolved.setInstanceId(target.getInstanceId());
         evolved.setTurnsInPlay(target.getTurnsInPlay());
@@ -219,28 +230,23 @@ public class MainPhaseState extends AbstractEmptyState {
         ctx.enqueueEvent(GameEvent.builder()
             .eventType("POKEMON_EVOLVED")
             .gameId(ctx.getGameId())
-            .payload(Map.of("playerId", action.playerId(), "fromCardId", target.getCardId(),
-                "toCardId", cardId, "pokemonName", evolved.getName()))
+            .payload(Map.of("playerId", pb.getUserId(), "fromCardId", target.getCardId(),
+                "toCardId", evolutionCard.getId(), "pokemonName", evolved.getName()))
             .build());
 
         if (statusRemoved) {
             ctx.enqueueEvent(GameEvent.builder()
                 .eventType("STATUS_REMOVED")
                 .gameId(ctx.getGameId())
-                .payload(Map.of("playerId", action.playerId(), "pokemonName", evolved.getName(),
+                .payload(Map.of("playerId", pb.getUserId(), "pokemonName", evolved.getName(),
                     "reason", "EVOLUTION"))
                 .build());
         }
         if (activeEvolution) {
             ctx.enqueueEvent(ActivePokemonEventFactory.entered(
-                ctx.getGameId(), action.playerId(), evolved, ActivePokemonEventFactory.SOURCE_EVOLUTION_ACTIVE));
+                ctx.getGameId(), pb.getUserId(), evolved, ActivePokemonEventFactory.SOURCE_EVOLUTION_ACTIVE));
         }
-
-        ctx.setLastResult(GameActionResult.success(List.of()));
-
-        if (evolved.isMega()) {
-            ctx.transitionTo(new EndPhaseState(statusEffectManager, handlerRegistry));
-        }
+        return evolved;
     }
 
     private void handleAttachEnergy(GameContext ctx, GameAction action) {
@@ -318,7 +324,7 @@ public class MainPhaseState extends AbstractEmptyState {
             return;
         }
 
-        Playability playability = canPlayItem(pb, card, action);
+        Playability playability = canPlayItem(ctx, pb, card, action);
         if (!playability.playable()) {
             fail(ctx, playability.reason());
             return;
@@ -339,6 +345,9 @@ public class MainPhaseState extends AbstractEmptyState {
         pb.getDiscardPile().add(cardId);
 
         ctx.setLastResult(GameActionResult.success(List.of()));
+        if (streamMyPokemon(pb).anyMatch(p -> p.isMega() && p.isEvolvedThisTurn())) {
+            ctx.transitionTo(new EndPhaseState(statusEffectManager, handlerRegistry));
+        }
     }
 
     private void handlePlaySupporter(GameContext ctx, GameAction action) {
@@ -638,12 +647,37 @@ public class MainPhaseState extends AbstractEmptyState {
         static Playability no(String reason) { return new Playability(false, reason); }
     }
 
-    private Playability canPlayItem(PlayerBoard pb, Card card, GameAction action) {
+    private Playability canPlayItem(GameContext ctx, PlayerBoard pb, Card card, GameAction action) {
         String name = card.getName();
         if (name == null) return Playability.ok();
         if (name.equalsIgnoreCase("Potion")) return canPlayPotion(pb, action);
         if (name.equalsIgnoreCase("Super Potion")) return canPlaySuperPotion(pb, action);
+        if (name.equalsIgnoreCase("Evosoda")) return canPlayEvosoda(ctx, pb, action);
         return Playability.ok();
+    }
+
+    private Playability canPlayEvosoda(GameContext ctx, PlayerBoard pb, GameAction action) {
+        if (EvosodaRules.isFirstTurnOfAPlayer(ctx.getTurnNumber())) {
+            return Playability.no("NO_EFFECT:Evosoda can't be used during your first turn");
+        }
+        List<String> selected = getSelectedCardIds(action);
+        if (selected == null || selected.isEmpty()) return Playability.ok();
+        Card evolution = ctx.getCardLookup().get(selected.get(0));
+        if (evolution == null || !pb.getDeck().contains(selected.get(0))) {
+            return Playability.no("Selected card is not in your deck");
+        }
+        if (evosodaTarget(pb, evolution, action.targetPokemonId()) == null) {
+            return Playability.no("NO_EFFECT:No Pokémon in play can evolve into " + evolution.getName());
+        }
+        return Playability.ok();
+    }
+
+    /** The chosen Pokemon or, when the player had only one option, the one that can evolve. */
+    private InPlayPokemon evosodaTarget(PlayerBoard pb, Card evolution, String targetId) {
+        return streamMyPokemon(pb)
+            .filter(p -> targetId == null || targetId.equals(p.getInstanceId()))
+            .filter(p -> EvosodaRules.canEvolve(p, evolution))
+            .findFirst().orElse(null);
     }
 
     private Playability canPlayPotion(PlayerBoard pb, GameAction action) {
@@ -709,7 +743,7 @@ public class MainPhaseState extends AbstractEmptyState {
                 fail(ctx, "MISSING_PROMPT:selectedCardIds");
                 return;
             }
-            applyEvosoda(ctx, pb, ids);
+            applyEvosoda(ctx, pb, ids, action.targetPokemonId());
         } else if (name.equalsIgnoreCase("Great Ball")) {
             List<String> ids = getSelectedCardIds(action);
             if (ids == null) {
@@ -730,7 +764,7 @@ public class MainPhaseState extends AbstractEmptyState {
                 fail(ctx, "MISSING_PROMPT:selectedCardIds");
                 return;
             }
-            applyMaxRevive(ctx, pb, ids.get(0), action.playerId());
+            applyMaxRevive(ctx, pb, ids.get(0));
         } else if (name.equalsIgnoreCase("Red Card")) {
             applyRedCard(ctx, action.playerId());
         } else if (name.equalsIgnoreCase("Roller Skates")) {
@@ -746,19 +780,14 @@ public class MainPhaseState extends AbstractEmptyState {
         return new ArrayList<>((List<String>) raw);
     }
 
-    private void applyEvosoda(GameContext ctx, PlayerBoard pb, List<String> selectedIds) {
-        if (selectedIds.isEmpty()) {
-            // Player chose to skip — just shuffle and return.
-            SecureShuffle.shuffle(pb.getDeck());
-            return;
+    private void applyEvosoda(GameContext ctx, PlayerBoard pb, List<String> selectedIds, String targetId) {
+        if (!selectedIds.isEmpty()) {
+            Card evolution = ctx.getCardLookup().get(selectedIds.get(0));
+            InPlayPokemon target = evosodaTarget(pb, evolution, targetId);
+            pb.getDeck().remove(evolution.getId());
+            evolve(ctx, pb, target, evolution);
         }
-        String cardId = selectedIds.get(0);
-        Card card = ctx.getCardLookup().get(cardId);
-        if (card == null || !isEvolutionPokemon(card)) return;
-        if (!pb.getDeck().remove(cardId)) return;
-        pb.getHand().add(cardId);
         SecureShuffle.shuffle(pb.getDeck());
-        emitCardSearched(ctx, pb, cardId, "DECK", card.getName());
     }
 
     private void applyGreatBall(GameContext ctx, PlayerBoard pb, List<String> selectedIds) {
@@ -806,25 +835,12 @@ public class MainPhaseState extends AbstractEmptyState {
         }
     }
 
-    private void applyMaxRevive(GameContext ctx, PlayerBoard pb, String cardId, Long playerId) {
-        if (pb.getBench().size() >= 5) return;
+    /** Puts the Pokemon on top of the deck, so it is the next card its owner draws. */
+    private void applyMaxRevive(GameContext ctx, PlayerBoard pb, String cardId) {
         Card card = ctx.getCardLookup().get(cardId);
         if (card == null || !isPokemon(card)) return;
         if (!pb.getDiscardPile().remove(cardId)) return;
-        InPlayPokemon revived = cardMapper.toInPlay(card);
-        revived.setTurnsInPlay(0);
-        pb.getBench().add(revived);
-        ctx.enqueueEvent(GameEvent.builder()
-            .eventType("POKEMON_PLAYED")
-            .gameId(ctx.getGameId())
-            .payload(Map.of(
-                "playerId", playerId,
-                "cardId", cardId,
-                "pokemonName", revived.getName() != null ? revived.getName() : "",
-                "zone", "BENCH",
-                "source", "MAX_REVIVE"
-            ))
-            .build());
+        pb.getDeck().add(0, cardId);
     }
 
     private void applyTeamFlareGrunt(GameContext ctx, Long playerId) {
@@ -1161,23 +1177,9 @@ public class MainPhaseState extends AbstractEmptyState {
         if (ctx.isFinished() || ctx.getBoard() == null) {
             return;
         }
-        KnockOutResolver koResolver = new KnockOutResolver(new VictoryConditionChecker(), handlerRegistry);
-        List<PlayerBoard> boards = List.of(
-            ctx.getBoard().getPlayer1Board(),
-            ctx.getBoard().getPlayer2Board()
-        );
-        for (PlayerBoard board : boards) {
-            if (ctx.isFinished()) break;
-            if (board.getActive() != null && board.getActive().getCurrentHp() <= 0) {
-                koResolver.resolveIfKnockedOut(ctx, board.getActive(), null);
-            }
-            for (InPlayPokemon bench : new ArrayList<>(board.getBench())) {
-                if (ctx.isFinished()) break;
-                if (bench.getCurrentHp() <= 0) {
-                    koResolver.resolveIfKnockedOut(ctx, bench, null);
-                }
-            }
-        }
+        List<InPlayPokemon> inPlay = new ArrayList<>(ctx.getBoard().getPlayer1Board().getAllPokemonInPlay());
+        inPlay.addAll(ctx.getBoard().getPlayer2Board().getAllPokemonInPlay());
+        new KnockOutResolver(new VictoryConditionChecker(), handlerRegistry).resolveAll(ctx, inPlay, null, false);
     }
 
     private void fail(GameContext ctx, String message) {

@@ -98,7 +98,7 @@ class KnockOutResolverTest {
         InPlayPokemon benchKo = pkmn("bench-ko", 0);
         PlayerBoard p1 = PlayerBoard.builder().userId(1L).active(active)
             .bench(new ArrayList<>(List.of(benchKo)))
-            .prizesCount(0).prizes(new ArrayList<>()).discardPile(new ArrayList<>()).build();
+            .prizesCount(6).prizes(new ArrayList<>()).discardPile(new ArrayList<>()).build();
         PlayerBoard p2 = PlayerBoard.builder().userId(2L).active(pkmn("opp", 60))
             .prizesCount(3).prizes(new ArrayList<>(List.of("p1","p2","p3"))).discardPile(new ArrayList<>()).build();
         GameContext ctx = GameContext.builder().gameId(1L).player1Id(1L).player2Id(2L)
@@ -133,7 +133,7 @@ class KnockOutResolverTest {
     void resolveIfKnockedOutImmediate_auto_takes_prize_without_bench() {
         InPlayPokemon ko = pkmn("ko", 0);
         PlayerBoard p1 = PlayerBoard.builder().userId(1L).active(ko)
-            .bench(new ArrayList<>()).prizesCount(0).prizes(new ArrayList<>()).discardPile(new ArrayList<>()).build();
+            .bench(new ArrayList<>()).prizesCount(6).prizes(new ArrayList<>()).discardPile(new ArrayList<>()).build();
         PlayerBoard p2 = PlayerBoard.builder().userId(2L).active(pkmn("opp", 60))
             .prizesCount(2).prizes(new ArrayList<>(List.of("p1","p2"))).discardPile(new ArrayList<>()).build();
         GameContext ctx = GameContext.builder().gameId(1L).player1Id(1L).player2Id(2L)
@@ -153,7 +153,7 @@ class KnockOutResolverTest {
         InPlayPokemon bench2 = pkmn("b2", 60);
 
         PlayerBoard p1 = PlayerBoard.builder().userId(1L).active(ko1)
-            .bench(new ArrayList<>(List.of(bench1))).prizesCount(0)
+            .bench(new ArrayList<>(List.of(bench1))).prizesCount(6)
             .prizes(new ArrayList<>()).discardPile(new ArrayList<>()).build();
         // simulate second board also needing replacement (both KO at same time)
         PlayerBoard p2 = PlayerBoard.builder().userId(2L).active(ko2)
@@ -184,7 +184,7 @@ class KnockOutResolverTest {
         InPlayPokemon bench = pkmn("bench", 60);
         PlayerBoard p1 = PlayerBoard.builder().userId(1L).active(ko)
             .bench(new ArrayList<>(List.of(bench)))
-            .prizesCount(0).prizes(new ArrayList<>()).discardPile(new ArrayList<>()).build();
+            .prizesCount(6).prizes(new ArrayList<>()).discardPile(new ArrayList<>()).build();
         PlayerBoard p2 = PlayerBoard.builder().userId(2L).active(pkmn("opp", 60))
             .prizesCount(2).prizes(new ArrayList<>(List.of("p1","p2"))).discardPile(new ArrayList<>()).build();
         GameContext ctx = GameContext.builder().gameId(1L).player1Id(1L).player2Id(2L)
@@ -201,7 +201,7 @@ class KnockOutResolverTest {
         InPlayPokemon ko = pkmn("ko", 0);
         PlayerBoard p1 = PlayerBoard.builder().userId(1L).active(ko)
             .bench(new ArrayList<>())
-            .prizesCount(0).prizes(new ArrayList<>()).discardPile(new ArrayList<>()).build();
+            .prizesCount(6).prizes(new ArrayList<>()).discardPile(new ArrayList<>()).build();
         PlayerBoard p2 = PlayerBoard.builder().userId(2L).active(pkmn("opp", 60))
             .prizesCount(1).prizes(new ArrayList<>(List.of("p1"))).discardPile(new ArrayList<>()).build();
         GameContext ctx = GameContext.builder().gameId(1L).player1Id(1L).player2Id(2L)
@@ -218,7 +218,7 @@ class KnockOutResolverTest {
         InPlayPokemon ko = pkmn("ko", 0);
         PlayerBoard p1 = PlayerBoard.builder().userId(1L).active(ko)
             .bench(new ArrayList<>())
-            .prizesCount(0).prizes(new ArrayList<>()).discardPile(new ArrayList<>()).build();
+            .prizesCount(6).prizes(new ArrayList<>()).discardPile(new ArrayList<>()).build();
         PlayerBoard p2 = PlayerBoard.builder().userId(2L).active(pkmn("opp", 60))
             .prizesCount(0).prizes(new ArrayList<>()).discardPile(new ArrayList<>()).build();
         GameContext ctx = GameContext.builder().gameId(1L).player1Id(1L).player2Id(2L)
@@ -267,7 +267,7 @@ class KnockOutResolverTest {
     private GameContext ctx(InPlayPokemon p1Active, InPlayPokemon p1Bench) {
         PlayerBoard p1 = PlayerBoard.builder().userId(1L).active(p1Active)
             .bench(p1Bench != null ? new ArrayList<>(List.of(p1Bench)) : new ArrayList<>())
-            .prizesCount(0).prizes(new ArrayList<>()).discardPile(new ArrayList<>()).build();
+            .prizesCount(6).prizes(new ArrayList<>()).discardPile(new ArrayList<>()).build();
         PlayerBoard p2 = PlayerBoard.builder().userId(2L).active(pkmn("opp", 60))
             .prizesCount(3).prizes(new ArrayList<>(List.of("p1","p2","p3"))).discardPile(new ArrayList<>()).build();
         return GameContext.builder().gameId(1L).player1Id(1L).player2Id(2L)
@@ -277,7 +277,7 @@ class KnockOutResolverTest {
     private GameContext ctxNoBench(InPlayPokemon p1Active) {
         PlayerBoard p1 = PlayerBoard.builder().userId(1L).active(p1Active)
             .bench(new ArrayList<>())
-            .prizesCount(0).prizes(new ArrayList<>()).discardPile(new ArrayList<>()).build();
+            .prizesCount(6).prizes(new ArrayList<>()).discardPile(new ArrayList<>()).build();
         PlayerBoard p2 = PlayerBoard.builder().userId(2L).active(pkmn("opp", 60))
             .prizesCount(2).prizes(new ArrayList<>(List.of("p1","p2"))).discardPile(new ArrayList<>()).build();
         return GameContext.builder().gameId(1L).player1Id(1L).player2Id(2L)

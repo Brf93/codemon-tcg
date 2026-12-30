@@ -236,6 +236,7 @@ public class AttackPhaseState extends AbstractEmptyState {
 
     private void finishAttack(GameContext ctx) {
         if (ctx.isFinished()) return;
+        if (ctx.inSetup()) return; // sudden death already restarted the match
         if (ctx.isAwaitingBenchSelection()) return;
         if (ctx.isAwaitingAttachSelection()) return;
         if (ctx.isAwaitingEnergyMoveSelection()) return;
@@ -311,6 +312,9 @@ public class AttackPhaseState extends AbstractEmptyState {
             .attack(AttackDefinition.builder().name(pending.getAttackName()).build())
             .attackerCardId(pending.getAttackerCardId())
             .build();
+        // The Active was hit before the pause, so its knock out and its reactions belong to this attack too.
+        request.getResult().setFinalDamage(pending.getActiveDamage());
+        request.markDamaged(defender);
         for (InPlayPokemon t : targets) {
             request.markDamaged(t);
         }
@@ -374,6 +378,19 @@ public class AttackPhaseState extends AbstractEmptyState {
         ctx.setAwaitingEnergyMoveSelection(false);
         ctx.setAwaitingEnergyMovePlayerId(null);
         ctx.setPendingEnergyMove(null);
+
+        AttackPipeline pipeline = ctx.getAttackPipeline() != null ? ctx.getAttackPipeline() : attackPipeline;
+        InPlayPokemon defender = ctx.getOpponentBoard(action.playerId()).getActive();
+        AttackRequest request = AttackRequest.builder()
+            .context(ctx)
+            .attackerPlayerId(action.playerId())
+            .attacker(attacker)
+            .defender(defender)
+            .attack(AttackDefinition.builder().name(pending.getAttackName()).build())
+            .attackerCardId(pending.getAttackerCardId())
+            .build();
+        request.markDamaged(defender);
+        pipeline.processKnockout(request);
 
         ctx.setLastResult(GameActionResult.success(List.of()));
         finishAttack(ctx);
@@ -500,7 +517,7 @@ public class AttackPhaseState extends AbstractEmptyState {
         Map<String, Object> payload = new HashMap<>();
         payload.put("playerId", action.playerId());
         payload.put("attackName", safeValue(pending.getAttackName()));
-        payload.put("cardId", took ? chosen : "");
+        payload.put("cardId", took && pending.isReveal() ? chosen : "");
         payload.put("took", took);
         ctx.enqueueEvent(GameEvent.builder()
             .eventType("DECK_SEARCH_RESOLVED")

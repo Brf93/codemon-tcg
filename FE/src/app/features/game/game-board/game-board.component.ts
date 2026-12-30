@@ -827,7 +827,12 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     return this.resolveDropAction(card, 'bench', target) !== null;
   };
 
-  readonly pendingTargetAction = signal<{ card: Card; actionType: ActionType } | null>(null);
+  readonly pendingTargetAction = signal<{
+    card: Card;
+    actionType: ActionType;
+    /** Evosoda: the Evolution already picked from the deck, waiting for the Pokémon it goes onto. */
+    evolution?: Card;
+  } | null>(null);
   readonly pendingOpponentTarget = signal<{ card: Card; actionType: ActionType } | null>(null);
   /** When a Trainer card needs the player to pick cards from their deck/discard
    * (Evosoda / Great Ball / Professor's Letter / Max Revive). */
@@ -867,10 +872,8 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
 
     if (name === 'evosoda') {
       previews.forEach((p) => {
-        p.eligible = p.supertype === 'Pokémon'
-          && (p.subtypes.includes('Stage 1')
-            || p.subtypes.includes('Stage 2')
-            || p.subtypes.includes('MEGA'));
+        const evolution = sourceCards.find((c) => c.id === p.cardId);
+        p.eligible = !!evolution && this.evolveTargets(evolution).length > 0;
       });
       return {
         title: t('GAME.MODAL.EVOSODA_TITLE'),
@@ -922,6 +925,9 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     return null;
   }
 
+  /** Cards shown in the open browser, by id. */
+  private browserCards = new Map<string, Card>();
+
   private openBrowserFor(card: Card, promptType: 'BROWSE_DECK' | 'BROWSE_DISCARD'): void {
     const myBoard = this.myBoard();
     if (!myBoard) return;
@@ -951,6 +957,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     const finish = () => {
       // Preserve original cardId order (important for Great Ball).
       const ordered = cardIds.map((id) => resolved.get(id)).filter((c): c is Card => !!c);
+      this.browserCards = resolved;
       const cfg = this.buildBrowserConfig(card, ordered);
       if (cfg) this.browserConfig.set(cfg);
       else this.pendingBrowserAction.set(null);
@@ -982,6 +989,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     }
     const pending = this.pendingBrowserAction();
     if (!pending) return;
+    if (this.askEvosodaTarget(pending.card, selectedIds[0])) return;
     this.onAction({
       type: ActionType.PLAY_ITEM,
       cardId: pending.card.id,
@@ -989,6 +997,20 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     });
     this.pendingBrowserAction.set(null);
     this.browserConfig.set(null);
+  }
+
+  /**
+   * Evosoda evolves a Pokémon in play. If more than one can take the chosen Evolution,
+   * the player picks which one on the board, as when evolving from the hand.
+   */
+  private askEvosodaTarget(card: Card, evolutionId: string | undefined): boolean {
+    if ((card.name ?? '').toLowerCase() !== 'evosoda' || !evolutionId) return false;
+    const evolution = this.browserCards.get(evolutionId);
+    if (!evolution || this.evolveTargets(evolution).length < 2) return false;
+    this.pendingBrowserAction.set(null);
+    this.browserConfig.set(null);
+    this.pendingTargetAction.set({ card, actionType: ActionType.PLAY_ITEM, evolution });
+    return true;
   }
 
   cancelBrowser(): void {
@@ -1035,9 +1057,9 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       }));
       const t = (key: string, params?: Record<string, unknown>) =>
         this.translate.instant(key, params);
-      const subtitleKey = prompt.requiredType
-        ? 'GAME.MODAL.DECK_SEARCH_SUBTITLE_TYPED'
-        : 'GAME.MODAL.DECK_SEARCH_SUBTITLE';
+      let subtitleKey = 'GAME.MODAL.DECK_SEARCH_SUBTITLE';
+      if (prompt.requiredType) subtitleKey = 'GAME.MODAL.DECK_SEARCH_SUBTITLE_TYPED';
+      else if (!prompt.requiredSupertype) subtitleKey = 'GAME.MODAL.DECK_SEARCH_SUBTITLE_ANY';
       this.browserConfig.set({
         title: t('GAME.MODAL.DECK_SEARCH_TITLE', { attack: prompt.attackName }),
         subtitle: t(subtitleKey, { type: prompt.requiredType }),
@@ -1367,7 +1389,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       const restored = {
         attackName: pending.attackName,
         requiredType: pending.requiredType ?? '',
-        requiredSupertype: pending.requiredSupertype ?? 'Pokémon',
+        requiredSupertype: pending.requiredSupertype ?? '',
         eligibleCardIds,
       };
       const current = untracked(() => this.deckSearchPrompt());
@@ -1901,7 +1923,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
         this.deckSearchPrompt.set({
           attackName: String(p['attackName'] ?? ''),
           requiredType: String(p['requiredType'] ?? ''),
-          requiredSupertype: String(p['requiredSupertype'] ?? 'Pokémon'),
+          requiredSupertype: String(p['requiredSupertype'] ?? ''),
           eligibleCardIds,
         });
         this.openDeckSearchBrowser(eligibleCardIds);
@@ -3259,7 +3281,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     reason: string,
     result: 'HEADS' | 'TAILS' | undefined,
     results: ('HEADS' | 'TAILS')[] | undefined,
-    _payload: Record<string, unknown>,
+    payload: Record<string, unknown>,
   ): string {
     switch (reason) {
       case 'FLIP_HEADS_BONUS_DAMAGE':
@@ -3288,10 +3310,17 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
           : 'GAME.COIN_FLIP.SUB.ATTACH_DISCARD_ENERGY_NONE';
       case 'XY1_HANDLER':
       default:
-        return result === 'HEADS'
-          ? 'GAME.COIN_FLIP.SUB.GENERIC_HEADS'
-          : 'GAME.COIN_FLIP.SUB.GENERIC_TAILS';
+        return this.genericFlipSubtitleKey(result, payload['effectFace']);
     }
+  }
+
+  /** Some cards act on tails (Night Claw) and others on either face (Distortion Beam). */
+  private genericFlipSubtitleKey(result: 'HEADS' | 'TAILS' | undefined, effectFace: unknown): string {
+    const applies = effectFace === 'ANY' || result === (effectFace ?? 'HEADS');
+    if (result === 'HEADS') {
+      return applies ? 'GAME.COIN_FLIP.SUB.GENERIC_HEADS' : 'GAME.COIN_FLIP.SUB.GENERIC_HEADS_NONE';
+    }
+    return applies ? 'GAME.COIN_FLIP.SUB.GENERIC_TAILS_APPLIES' : 'GAME.COIN_FLIP.SUB.GENERIC_TAILS';
   }
 
   private attackFlipSubtitleParams(
@@ -4257,13 +4286,17 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     return null;
   }
 
-  /** Returns true if at least one of my in-play Pokémon is a valid evolution target for this card. */
   private hasEligibleEvolveTarget(card: Card): boolean {
+    return this.evolveTargets(card).length > 0;
+  }
+
+  /** My Pokémon in play that can evolve into this card right now. */
+  private evolveTargets(card: Card): InPlayPokemonDTO[] {
     const board = this.myBoard();
-    if (!board) return false;
+    if (!board) return [];
     const isMega = (card.subtypes ?? []).some(s => s.toLowerCase() === 'mega');
     const all = [...(board.active ? [board.active] : []), ...(board.bench ?? [])];
-    return all.some(p =>
+    return all.filter(p =>
       p.name === card.evolvesFrom &&
       p.turnsInPlay >= 1 &&
       !p.evolvedThisTurn &&
@@ -4354,7 +4387,12 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
         } else if (pending.actionType === ActionType.EVOLVE_POKEMON) {
           this.stashEvolveFromTap(pending.card);
         }
-        this.onAction({ type: pending.actionType, cardId: pending.card.id, targetPokemonId: pokemon.instanceId });
+        this.onAction({
+          type: pending.actionType,
+          cardId: pending.card.id,
+          targetPokemonId: pokemon.instanceId,
+          ...(pending.evolution && { extra: { selectedCardIds: [pending.evolution.id] } }),
+        });
         if (pending.actionType === ActionType.EVOLVE_POKEMON && pending.card.subtypes?.includes('MEGA')) {
           this.notifyMegaEvolutionTurnEnd();
         }
@@ -4377,7 +4415,12 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
         } else if (pending.actionType === ActionType.EVOLVE_POKEMON) {
           this.stashEvolveFromTap(pending.card);
         }
-        this.onAction({ type: pending.actionType, cardId: pending.card.id, targetPokemonId: event.pokemon.instanceId });
+        this.onAction({
+          type: pending.actionType,
+          cardId: pending.card.id,
+          targetPokemonId: event.pokemon.instanceId,
+          ...(pending.evolution && { extra: { selectedCardIds: [pending.evolution.id] } }),
+        });
         if (pending.actionType === ActionType.EVOLVE_POKEMON && pending.card.subtypes?.includes('MEGA')) {
           this.notifyMegaEvolutionTurnEnd();
         }
@@ -4406,10 +4449,13 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private isEligibleTarget(
-    pending: { card: Card; actionType: ActionType },
+    pending: { card: Card; actionType: ActionType; evolution?: Card },
     target: InPlayPokemonDTO,
     isActive: boolean
   ): boolean {
+    if (pending.evolution) {
+      return this.evolveTargets(pending.evolution).some((p) => p.instanceId === target.instanceId);
+    }
     switch (pending.actionType) {
       case ActionType.ATTACH_ENERGY: {
         if (this.gameState()?.energyAttachedThisTurn ?? false) return false;

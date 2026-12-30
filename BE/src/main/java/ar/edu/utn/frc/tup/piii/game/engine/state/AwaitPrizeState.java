@@ -68,14 +68,18 @@ public class AwaitPrizeState extends AbstractEmptyState {
 
         ctx.setLastResult(GameActionResult.success(List.of()));
 
-        victoryConditionChecker.checkPrizesWon(ctx, action.playerId());
+        // Both players may be owed prizes by the same attack: nobody wins until both took theirs.
+        if (ctx.activateNextPendingPrize()) {
+            return;
+        }
+
+        victoryConditionChecker.checkAllConditions(ctx);
         if (ctx.isFinished()) {
             ctx.clearPendingPrizes();
             ctx.clearPendingReplacements();
             return;
         }
-
-        if (ctx.activateNextPendingPrize()) {
+        if (ctx.inSetup()) {
             return;
         }
 
