@@ -12,6 +12,7 @@ import { Card } from '../../../shared/models/card.models';
 import { CardService } from '../../../shared/services/card.service';
 import { NotificationCenterComponent } from '../notification-center/notification-center.component';
 import { OptimisticGameStore } from '../services/optimistic-game-store.service';
+import { HandZoneComponent } from '../hand-zone/hand-zone.component';
 import { GameBoardComponent } from './game-board.component';
 import { GameService } from './game.service';
 import { ActionType, GameStateDTO } from './game.models';
@@ -22,6 +23,29 @@ const SIZES = [
   // Smaller phones: the strip has less room between the rival's Bench and Active.
   { width: 375, height: 667 }, { width: 360, height: 740 },
 ];
+
+/** Tablets both ways and phones on their side. */
+const SMALL_SCREENS = [
+  { width: 768, height: 1024 }, { width: 820, height: 1180 }, { width: 1024, height: 768 },
+  { width: 844, height: 390 }, { width: 667, height: 375 },
+];
+/** The longest name the register form accepts. */
+const LONG_NAME = 'W'.repeat(20);
+
+/** WCAG contrast of the text on the label, painted over the lightest thing behind it (white). */
+function contrastOverWhite(label: Element): number {
+  const view = label.ownerDocument.defaultView!;
+  const box = view.getComputedStyle(label);
+  const layers = [box.backgroundColor, box.backgroundImage.match(/rgba?\([^)]*\)/)?.[0] ?? '', ''].slice(0, 2);
+  const parse = (color: string) => (color.match(/[\d.]+/g) ?? ['0', '0', '0', '0']).map(Number);
+  const back = layers.map(parse).reduce((under, [r, g, b, a = 1]) =>
+    under.map((v, i) => [r, g, b][i] * a + v * (1 - a)), [255, 255, 255]);
+  const luminance = (rgb: number[]) => rgb.slice(0, 3)
+    .map((v) => v / 255 <= .04045 ? v / 255 / 12.92 : ((v / 255 + .055) / 1.055) ** 2.4)
+    .reduce((sum, v, i) => sum + v * [.2126, .7152, .0722][i], 0);
+  const text = parse(view.getComputedStyle(label.querySelector('.target-select-prompt')!).color);
+  return (luminance(text) + .05) / (luminance(back) + .05);
+}
 
 describe('GameBoardComponent: avisos sobre el tablero', () => {
   let fixture: ComponentFixture<GameBoardComponent>;
@@ -123,7 +147,7 @@ describe('GameBoardComponent: avisos sobre el tablero', () => {
   function expectTappable(page: Document, el: Element): void {
     const r = el.getBoundingClientRect();
     const hit = page.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-    expect(hit !== null && el.contains(hit)).withContext(`${el.className} tocable`).toBeTrue();
+    expect(hit !== null && el.contains(hit)).withContext(`${el.className} tocable, lo tapa ${hit?.tagName}.${hit?.className} en ${JSON.stringify(r)}`).toBeTrue();
   }
 
   const CARDS = ['app-active-pokemon .active-card', 'app-bench-zone .bench-slot--occupied'];
@@ -164,7 +188,7 @@ describe('GameBoardComponent: avisos sobre el tablero', () => {
   }
 
   // Also a phone on its side, a tablet and a small desktop.
-  const EVERY = [...SIZES, { width: 844, height: 390 }, { width: 768, height: 1024 }, { width: 1366, height: 768 }];
+  const EVERY = [...SIZES, ...SMALL_SCREENS, { width: 1366, height: 768 }];
 
   for (const size of EVERY) {
     for (const turn of [1, 2]) {
@@ -184,6 +208,7 @@ describe('GameBoardComponent: avisos sobre el tablero', () => {
         const own = banner.getBoundingClientRect();
         expect(own.left >= 0 && own.right <= size.width && own.top >= 0).withContext('entero').toBeTrue();
         expect(banner.scrollWidth).toBeLessThanOrEqual(banner.clientWidth);
+        expect(contrastOverWhite(banner)).withContext('contraste').toBeGreaterThanOrEqual(4.5);
         expectClear(page, banner, [
           ...CARDS, '.toast', 'app-prize-stack', '.prize-controls', 'app-deck-discard', 'app-stadium-zone', 'app-hand-zone',
           ...(turn === 1 ? ['.btn-hex', '.btn--retreat'] : ['.opp-turn-pill']),
@@ -210,6 +235,107 @@ describe('GameBoardComponent: avisos sobre el tablero', () => {
         expectTappable(page, button);
       });
     }
+  }
+
+  // What a player may need to see or press while a prompt is up.
+  const NEEDED = [...CARDS, 'app-stadium-zone', 'app-deck-discard', 'app-hand-zone', '.turn-pill--hud'];
+  const playerHud = (page: Document) => [
+    page.querySelector('app-player-frame')!,
+    page.querySelector('app-chat-toggle button')!,
+    page.querySelector('app-battle-log-toggle button')!,
+  ];
+
+  for (const size of SMALL_SCREENS) {
+    for (const scene of ['objetivo', 'objetivo rival', 'premio']) {
+      it(`el cartel no tapa cartas ni botones (${size.width}x${size.height}, ${scene})`, () => {
+        board.youLabel.set(LONG_NAME);
+        const pending = { card: { id: 'c', name: 'Fire Energy' } as Card, actionType: ActionType.ATTACH_ENERGY };
+        if (scene === 'premio') {
+          sync({ currentStateName: 'AWAIT_PRIZE', awaitingPrize: true, awaitingPrizePlayerId: 1 });
+        } else {
+          (scene === 'objetivo' ? board.pendingTargetAction : board.pendingOpponentTarget).set(pending);
+          fixture.detectChanges();
+        }
+        const page = resize(size);
+
+        const banner = page.querySelector(scene === 'premio' ? '.prize-reminder-banner' : '.target-select-banner')!;
+        const own = banner.getBoundingClientRect();
+        expect(own.left >= 0 && own.right <= size.width && own.top >= 0 && own.bottom <= size.height)
+          .withContext('entero').toBeTrue();
+        expect(banner.scrollWidth).toBeLessThanOrEqual(banner.clientWidth);
+        expect(banner.scrollHeight).toBeLessThanOrEqual(banner.clientHeight);
+        expectClear(page, banner, [
+          ...NEEDED, '.prize-controls', ...(scene === 'premio' ? [] : ['.btn-hex', '.btn--retreat']),
+        ]);
+        for (const el of playerHud(page)) {
+          expect(overlap(own, el.getBoundingClientRect())).withContext(el.tagName + el.className).toBeFalse();
+        }
+        if (scene !== 'premio') expectTappable(page, banner.querySelector('.target-select-cancel')!);
+      });
+    }
+
+    it(`los controles de Premio de los dos entran enteros (${size.width}x${size.height})`, () => {
+      sync({ currentStateName: 'AWAIT_PRIZE', awaitingPrize: true, awaitingPrizePlayerId: 1 });
+      const page = resize(size);
+
+      const controls = Array.from(page.querySelectorAll('.prize-controls'));
+      expect(controls.length).toBe(2);
+      for (const el of controls) {
+        const r = el.getBoundingClientRect();
+        expect(r.left >= 0 && r.right <= size.width).withContext(`entero: ${r.left}..${r.right}`).toBeTrue();
+        expectClear(page, el, CARDS);
+      }
+      expect(overlap(controls[0].getBoundingClientRect(), controls[1].getBoundingClientRect())).toBeFalse();
+      for (const button of Array.from(page.querySelectorAll('.take-prize'))) {
+        expect(button.scrollHeight).toBeLessThanOrEqual(button.clientHeight);
+      }
+      expectTappable(page, page.querySelector('.take-prize:not(:disabled)')!);
+    });
+  }
+
+  for (const size of SIZES.filter((s) => s.width < 640)) {
+    it(`con el nombre más largo, los botones no pisan «Fin turno» (${size.width}px)`, () => {
+      const endTurn = (page: Document) => JSON.stringify(page.querySelector('.btn-hex')!.getBoundingClientRect());
+      const before = endTurn(resize(size));
+      board.youLabel.set(LONG_NAME);
+      fixture.detectChanges();
+      const page = resize(size);
+
+      expect(endTurn(page)).toBe(before);
+      const nick = page.querySelector('app-player-frame .nick') as HTMLElement;
+      expect(page.defaultView!.getComputedStyle(nick).textOverflow).toBe('ellipsis');
+      expect(nick.scrollWidth).toBeGreaterThan(nick.clientWidth);
+      const [frameEl, ...buttons] = playerHud(page);
+      for (const el of [frameEl, ...buttons]) {
+        const r = el.getBoundingClientRect();
+        expect(r.left >= 0 && r.right <= size.width).withContext('entero').toBeTrue();
+        expectClear(page, el, ['.btn-hex', '.btn--retreat', 'app-prize-stack', 'app-hand-zone']);
+      }
+      for (const button of buttons) {
+        expect(button.getBoundingClientRect().width).toBeGreaterThanOrEqual(25);
+        expect(overlap(button.getBoundingClientRect(), frameEl.getBoundingClientRect())).toBeFalse();
+        expectTappable(page, button);
+      }
+      expect(overlap(buttons[0].getBoundingClientRect(), buttons[1].getBoundingClientRect())).toBeFalse();
+    });
+  }
+
+  for (const turnNumber of [1, 2, 3]) {
+    const offered = turnNumber > 2;
+    it(`${offered ? 'ofrece' : 'no ofrece'} evolucionar en el turno ${turnNumber} de la partida`, () => {
+      sync({ turnNumber, firstTurnAttackBlocked: false });
+      const card = { id: 'xy1-2', name: 'Raichu', supertype: 'Pokémon', subtypes: ['Stage 1'], evolvesFrom: 'Pikachu' } as Card;
+      const target = board.gameState()!.player1.active!;
+      const rules = board as unknown as {
+        isEligibleTarget(pending: unknown, pokemon: unknown, isActive: boolean): boolean;
+        hasEligibleEvolveTarget(card: Card): boolean;
+      };
+
+      expect(rules.isEligibleTarget({ card, actionType: ActionType.EVOLVE_POKEMON }, target, true)).toBe(offered);
+      expect(rules.hasEligibleEvolveTarget(card)).toBe(offered);
+      expect(fixture.debugElement.query(By.directive(HandZoneComponent)).componentInstance.evolutionBlocked())
+        .toBe(!offered);
+    });
   }
 
   it('mientras el rival elige, no deja terminar el turno ni jugar, y al responder vuelve', async () => {

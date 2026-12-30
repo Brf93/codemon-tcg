@@ -1714,6 +1714,7 @@
       "CANNOT_EVOLVE": "{{pokemon}} doesn't evolve into {{evolution}}.",
       "MEGA_ONLY_ON_EX": "A Mega Evolution only goes on a Pokémon-EX.",
       "EVOSODA_FIRST_TURN": "Evosoda can't be used on your first turn.",
+      "EVOLVE_FIRST_TURN": "You cannot evolve on your first turn.",
       "NOTHING_EVOLVES_INTO": "None of your Pokémon can evolve into {{evolution}}.",
       "NO_DAMAGED_WITH_ENERGY": "None of your Pokémon has both damage and Energy.",
       "NOTHING_TO_HEAL": "There is no damage to heal.",

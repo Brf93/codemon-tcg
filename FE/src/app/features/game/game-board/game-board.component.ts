@@ -788,6 +788,12 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     () => (this.gameState()?.firstTurnAttackBlocked ?? false) && this.isMyTurn()
   );
 
+  /** Nobody evolves on their own first turn: turns 1 and 2 of the match, one each. */
+  readonly evolutionBlocked = computed<boolean>(() => {
+    const turn = this.gameState()?.turnNumber;
+    return turn === 1 || turn === 2;
+  });
+
   readonly activeAttacksEnabled = computed<boolean>(() => {
     const state = this.currentState();
     return this.isMyTurn()
@@ -4389,14 +4395,19 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
   private evolveTargets(card: Card): InPlayPokemonDTO[] {
     const board = this.myBoard();
     if (!board) return [];
-    const isMega = (card.subtypes ?? []).some(s => s.toLowerCase() === 'mega');
     const all = [...(board.active ? [board.active] : []), ...(board.bench ?? [])];
-    return all.filter(p =>
-      p.name === card.evolvesFrom &&
-      p.turnsInPlay >= 1 &&
-      !p.evolvedThisTurn &&
-      (!isMega || p.ex)
-    );
+    return all.filter(p => this.canEvolve(p, card));
+  }
+
+  /** The one rule for what the screen offers to evolve; the server has the last word. */
+  private canEvolve(pokemon: InPlayPokemonDTO, card: Card): boolean {
+    const isMega = (card.subtypes ?? []).some(s => s.toLowerCase() === 'mega');
+    return !this.evolutionBlocked()
+      && !!card.evolvesFrom
+      && pokemon.name === card.evolvesFrom
+      && pokemon.turnsInPlay >= 1
+      && !pokemon.evolvedThisTurn
+      && (!isMega || !!pokemon.ex);
   }
 
   private resolveDropAction(
@@ -4437,11 +4448,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
     if (isPokemonSupertype(card.supertype) && !isBasicPokemon) {
-      const isMega = subs.some(s => s.toLowerCase() === 'mega');
-      if (isMega && !target.ex) return null;
-      if (!card.evolvesFrom || target.name !== card.evolvesFrom) return null;
-      if (target.turnsInPlay < 1) return null;
-      if (target.evolvedThisTurn) return null;
+      if (!this.canEvolve(target, card)) return null;
       return { type: ActionType.EVOLVE_POKEMON, cardId: card.id, targetPokemonId: target.instanceId };
     }
 
@@ -4555,16 +4562,8 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       case ActionType.ATTACH_ENERGY:
       case ActionType.PLAY_TOOL:
         return true;
-      case ActionType.EVOLVE_POKEMON: {
-        const isMega = (pending.card.subtypes ?? []).some(s => s.toLowerCase() === 'mega');
-        if (isMega && !target.ex) return false;
-        if (!pending.card.evolvesFrom) return false;
-        return (
-          target.name === pending.card.evolvesFrom &&
-          target.turnsInPlay >= 1 &&
-          !target.evolvedThisTurn
-        );
-      }
+      case ActionType.EVOLVE_POKEMON:
+        return this.canEvolve(target, pending.card);
       case ActionType.PLAY_ITEM:
       case ActionType.PLAY_SUPPORTER:
         return isEligibleItemTarget(pending.card, target, isActive);

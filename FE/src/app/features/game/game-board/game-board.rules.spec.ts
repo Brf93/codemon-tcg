@@ -42,6 +42,7 @@ describe('GameBoardComponent: Evosoda', () => {
   function elegir(active: InPlayPokemonDTO, bench: InPlayPokemonDTO[]) {
     const tablero = Object.assign(Object.create(metodos), {
       myBoard: signal({ active, bench }),
+      evolutionBlocked: signal(false),
       browserCards: new Map([[raichu.id, raichu]]),
       deckSearchPrompt: signal(null),
       pendingBrowserAction: signal({ card: evosoda }),

@@ -12,6 +12,8 @@ interface Reason {
  * sentence to a text in the player's language (`GAME.REJECTED.*`).
  */
 const REASONS: Reason[] = [
+  // Unanchored and first: the Ability sends the same words behind its name.
+  { pattern: /you cannot evolve on your first turn/i, key: 'EVOLVE_FIRST_TURN' },
   { pattern: /^Already attached energy this turn/i, key: 'ENERGY_ALREADY_ATTACHED' },
   { pattern: /^Already played a Supporter this turn/i, key: 'SUPPORTER_ALREADY_PLAYED' },
   { pattern: /^Already retreated this turn/i, key: 'ALREADY_RETREATED' },

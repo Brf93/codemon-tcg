@@ -811,6 +811,9 @@
   align-items: center;
   gap: 0.5rem;
 }
+.bottom-left-buttons {
+  display: contents;
+}
 
 @media (max-width: 640px) {
   .bottom-left-wrap {
@@ -1075,8 +1078,8 @@
 }
 @media (min-width: 641px) and (max-width: 900px) and (orientation: portrait) {
   .rival-choosing-banner {
-    top: 22.5vh;
-    left: 19rem;
+    top: 23.5vh;
+    left: 23rem;
     right: auto;
     width: 15.5rem;
   }
@@ -1127,6 +1130,99 @@
   .bench-stadium-row app-stadium-zone {
     flex-basis: calc(var(--bench-card-w, 46px) * .62);
   }
+}
+
+/* Portrait phone: the row ends before «Fin turno»; if the name and the buttons
+   do not fit side by side, the buttons go under the name. */
+@media (max-width: 640px) and (orientation: portrait) {
+  .bottom-left-wrap {
+    flex-wrap: wrap;
+    max-width: calc((50vw - 97px) / .72);
+  }
+  .bottom-left-buttons {
+    display: flex;
+    gap: inherit;
+  }
+}
+@media (max-width: 430px) and (orientation: portrait) {
+  .bottom-left-wrap {
+    max-width: calc((50vw - 97px) / .64);
+  }
+}
+
+/* Tablet upright: the prompts fit beside the Actives. */
+@media (min-width: 641px) and (max-width: 900px) and (orientation: portrait) {
+  .target-select-banner:not(.rival-choosing-banner),
+  .prize-reminder-banner {
+    width: 12.5rem;
+  }
+}
+/* Tablet on its side: between the rival's Active and «Fin turno». */
+@media (min-width: 821px) and (max-width: 1100px) and (min-height: 501px) and (orientation: landscape) {
+  .target-select-banner,
+  .prize-reminder-banner {
+    left: auto;
+    right: 9.5rem;
+  }
+}
+/* Phone on its side: the free corner above the rival's prizes. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .target-select-banner,
+  .prize-reminder-banner {
+    top: .5rem;
+    left: .5rem;
+    right: auto;
+    width: 11rem;
+    gap: .25rem;
+    padding: .25rem .4rem;
+  }
+}
+/* On a phone on its side the empty ends of the Bench rows reach over the prize zones. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .bench-stadium-row,
+  .bench-stadium-spacer {
+    pointer-events: none;
+  }
+  .bench-stadium-row > :not(.bench-stadium-spacer) {
+    pointer-events: auto;
+  }
+}
+/* A narrower one has no free corner: the strip under the turn pill. */
+@media (max-width: 740px) and (max-height: 500px) and (orientation: landscape) {
+  .target-select-banner,
+  .prize-reminder-banner {
+    top: 6.4rem;
+    left: auto;
+    right: .5rem;
+    width: 10rem;
+  }
+  .target-select-banner {
+    flex-direction: row;
+    justify-content: center;
+  }
+  .target-select-banner .target-select-prompt {
+    font-size: .65rem;
+  }
+  .target-select-banner .target-select-cancel {
+    padding-inline: .4rem;
+  }
+  .prize-reminder-banner__eyebrow {
+    display: none;
+  }
+  /* The notices use that strip: the wait label takes the corner beside the hand. */
+  .target-select-banner.rival-choosing-banner {
+    top: auto;
+    bottom: .5rem;
+    right: .25rem;
+    width: 4.75rem;
+    padding-inline: .2rem;
+  }
+}
+
+/* Readable over any part of the board, the light half of the ball included. */
+.rival-choosing-banner {
+  background: linear-gradient(rgba(201, 162, 39, .08), rgba(201, 162, 39, .08)), rgba(10, 10, 15, .92);
+  font-weight: 500;
 }
 
 @media (prefers-reduced-motion: reduce) {

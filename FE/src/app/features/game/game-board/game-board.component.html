@@ -352,18 +352,20 @@
       [side]="'bottom'"
       [isActive]="isMyTurn()"
     />
-    <app-chat-toggle
-      #chatToggle
-      [gameId]="gameId"
-      [gameFinished]="gameFinished()"
-      [forceToggle]="chatToggleTick()"
-      (opened)="battleLog.close()"
-    />
-    <app-battle-log-toggle
-      #battleLog
-      [myUserId]="myUserId()"
-      (opened)="chatToggle.close()"
-    />
+    <div class="bottom-left-buttons">
+      <app-chat-toggle
+        #chatToggle
+        [gameId]="gameId"
+        [gameFinished]="gameFinished()"
+        [forceToggle]="chatToggleTick()"
+        (opened)="battleLog.close()"
+      />
+      <app-battle-log-toggle
+        #battleLog
+        [myUserId]="myUserId()"
+        (opened)="chatToggle.close()"
+      />
+    </div>
   </div>
 
   <!-- My deck + discard -->
@@ -388,7 +390,7 @@
       [hasActive]="hasActive()"
       [benchSlotsRemaining]="benchSlotsRemaining()"
       [isSetup]="isSetup()"
-      [evolutionBlocked]="firstTurnAttackBlocked()"
+      [evolutionBlocked]="evolutionBlocked()"
       [prizeCardIds]="prizeCardIds()"
       [flightLandedCardIds]="flightLandedCardIds()"
       [unplayableCardIds]="myUnplayableItemIds()"

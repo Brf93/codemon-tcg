@@ -30,6 +30,8 @@ describe('actionErrorMessage', () => {
     ['NO_EFFECT:Water Shuriken: there is no Water Energy in your hand.', 'No tenés Energía Agua en la mano.'],
     ['Upside-Down Evolution: this Pokemon is not Confused.', 'Ese Pokémon no está Confundido.'],
     ['Upside-Down Evolution: this Pokemon cannot evolve this turn.', 'Ese Pokémon no puede evolucionar en este turno.'],
+    ['You cannot evolve on your first turn', 'No podés evolucionar en tu primer turno.'],
+    ['Upside-Down Evolution: you cannot evolve on your first turn.', 'No podés evolucionar en tu primer turno.'],
     ['Fairy Transfer: there is no Fairy Energy to move.', 'No hay Energía Hada para mover.'],
     ['Drive Off: the opponent has no Benched Pokemon.', 'Tu rival no tiene Pokémon en la Banca.'],
     ['Invalid selection for Mine', 'Esa elección no es válida.'],

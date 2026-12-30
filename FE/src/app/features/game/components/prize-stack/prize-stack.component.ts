@@ -156,10 +156,10 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
       bottom: calc(100% + 4px);
     }
 
-    /* Desktop boards place prize zones near the left edge. Keep the controls
-       inside that zone instead of centering their full width outside the
-       viewport. */
-    @media (min-width: 821px) {
+    /* Desktop and tablet boards place prize zones near the left edge. Keep the
+       controls inside that zone instead of centering their full width outside
+       the viewport. */
+    @media (min-width: 641px) {
       .prize-controls {
         left: 0;
         transform: none;
@@ -212,6 +212,39 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
     }
     @keyframes prize-leave {
       to { transform: translateX(52px) translateY(32px) scale(1.1); opacity: 0; }
+    }
+
+    /* A phone on its side: the Bench starts right beside the prize zone. */
+    @media (max-height: 500px) and (orientation: landscape) {
+      .prize-controls,
+      :host(.side--player) .prize-controls {
+        left: -.5rem;
+        transform: none;
+        gap: 4px;
+      }
+
+      /* Too short for both blocks between the two piles: each one sits on its own. */
+      .prize-controls {
+        top: auto;
+        bottom: 0;
+      }
+
+      :host(.side--player) .prize-controls {
+        top: 0;
+        bottom: auto;
+      }
+
+      .label {
+        display: none;
+      }
+
+      .take-prize {
+        width: 4.5rem;
+        min-width: 0;
+        height: 36px;
+        padding-inline: 2px;
+        line-height: 1.1;
+      }
     }
 
     @media (max-width: 640px) {
