@@ -3,6 +3,7 @@ package ar.edu.utn.frc.tup.piii.game.engine;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PendingBenchDamage;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PendingSwitchRequest;
 import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PendingChoice;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PendingDeckSearch;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PendingEnergyMove;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PendingDiscardEnergyAttach;
@@ -67,6 +68,9 @@ public class GameStateDTO {
     private boolean awaitingDeckSearchSelection;
     private Long awaitingDeckSearchPlayerId;
     private PendingDeckSearch pendingDeckSearch;
+    /** Who has to choose something. The question itself only travels to that player. */
+    private Long awaitingChoicePlayerId;
+    private PendingChoice pendingChoice;
     private boolean finished;
     private Long winnerId;
     /**
@@ -233,6 +237,8 @@ public class GameStateDTO {
             .awaitingDeckSearchSelection(ctx.isAwaitingDeckSearchSelection())
             .awaitingDeckSearchPlayerId(ctx.getAwaitingDeckSearchPlayerId())
             .pendingDeckSearch(ctx.getPendingDeckSearch())
+            .awaitingChoicePlayerId(ctx.getPendingChoice() == null ? null : ctx.getPendingChoice().getPlayerId())
+            .pendingChoice(ctx.getPendingChoice())
             .finished(ctx.isFinished())
             .winnerId(ctx.getWinnerId())
             .endReason(ctx.getEndReason())

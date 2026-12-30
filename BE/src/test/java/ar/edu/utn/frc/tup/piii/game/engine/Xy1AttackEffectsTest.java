@@ -294,17 +294,6 @@ class Xy1AttackEffectsTest {
         assertThat(match.theirs.getActive().getAttachedEnergies()).containsExactly(energy("Grass"));
     }
 
-    @ParameterizedTest
-    @CsvSource({"xy1-107, Hypno Headbutt, 60", "xy1-19, Charge Dash, 70", "xy1-46, Electron Crush, 60"})
-    void optional_bonus_costs_nothing_when_it_is_not_taken(String card, String attack, int expected) {
-        RealCardMatch match = match(card);
-        match.attack(attack);
-        assertThat(damage(match)).isEqualTo(expected);
-        assertThat(match.theirs.getActive().getStatusConditions()).isEmpty();
-        assertThat(match.mine.getActive().getDamage()).isZero();
-        assertThat(match.mine.getDiscardPile()).isEmpty();
-    }
-
     @Test
     void rainbow_energy_knocks_out_a_benched_pokemon_with_ten_hp() {
         RealCardMatch match = match("xy1-42");

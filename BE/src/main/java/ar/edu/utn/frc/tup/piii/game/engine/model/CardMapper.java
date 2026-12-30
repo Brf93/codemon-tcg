@@ -104,7 +104,7 @@ public class CardMapper {
                 .name(name)
                 .text(text)
                 .activated(activated)
-                .oncePerTurn(activated)
+                .oncePerTurn(activated && !text.startsWith("As often as you like"))
                 .build());
         }
         return result;

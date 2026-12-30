@@ -1,4 +1,5 @@
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Observable, catchError, forkJoin, map, of } from 'rxjs';
 import {
   DestroyRef,
   AfterViewInit,
@@ -29,6 +30,7 @@ import {
   GameStateDTO,
   InPlayPokemonDTO,
   MatchResultPayload,
+  PendingChoiceDTO,
   PendingMulliganRevealDTO,
   PlayerBoardDTO,
 } from './game.models';
@@ -81,6 +83,7 @@ import { requiredPromptFor, isEligibleItemTarget, hasSubtype } from '../utils/ga
 import { canAttachEnergy } from '../utils/energy-attach.utils';
 import { isEffectOnlyMove } from '../utils/attack-visual-target.utils';
 import { actionErrorMessage } from '../utils/action-error.utils';
+import { buildChoiceWindow, choiceCardIds, choiceWindowSignal } from './pending-choice.utils';
 import { gsap } from 'gsap';
 import {
   buildEnergyMoveAction,
@@ -846,6 +849,15 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
    * being fetched from CardService. */
   readonly browserConfig = signal<DeckDiscardBrowserConfig | null>(null);
 
+  /** The question a card is asking me. It follows the state, so it survives a reload. */
+  readonly choiceWindow = choiceWindowSignal({
+    state: () => this.gameState(),
+    userId: () => this.myUserId(),
+    // Not while the answer travels, nor over another window: a revealed card has to be seen.
+    blocked: () => !this.matchStarted() || this.isActionLocked() || this.browserConfig() !== null,
+    load: (choice) => this.loadChoiceWindow(choice),
+  });
+
   /** Set while an attack like Illumise's Pheromotion waits for the player to
    * pick a card from the deck snapshot the BE sent. When set, the browser
    * modal is rendered in deck-search mode and onBrowserConfirmed routes the
@@ -1027,6 +1039,49 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     }
     this.pendingBrowserAction.set(null);
     this.browserConfig.set(null);
+  }
+
+  private loadChoiceWindow(choice: PendingChoiceDTO): Observable<DeckDiscardBrowserConfig> {
+    const state = this.gameState();
+    const pokemon = state ? [state.player1, state.player2] : [];
+    return forkJoin(choiceCardIds(choice).map((id) => this.cardService.getCardById(id).pipe(
+      catchError(() => of(null)),
+    ))).pipe(map((cards) => buildChoiceWindow(
+      choice,
+      new Map(cards.filter((c): c is Card => !!c).map((c) => [c.id, c])),
+      pokemon,
+      this.translate,
+    )));
+  }
+
+  onChoiceAnswered(selectedOptionIds: string[]): void {
+    this.onAction({ type: ActionType.SELECT_CHOICE, extra: { selectedOptionIds } });
+  }
+
+  /** Shows the other player's cards in a window with nothing to pick. */
+  private showRevealedCards(cardIds: string[], title: string, subtitle: string): void {
+    forkJoin(cardIds.map((id) => this.cardService.getCardById(id).pipe(catchError(() => of(null)))))
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((cards) => {
+        const previews: BrowserCardPreview[] = cards.filter((c): c is Card => !!c).map((card, i) => ({
+          cardId: card.id,
+          instanceKey: `${card.id}:reveal:${i}`,
+          name: card.name,
+          imageUrl: card.imageSmallUrl,
+          supertype: card.supertype,
+          subtypes: card.subtypes ?? [],
+          eligible: false,
+        }));
+        if (previews.length === 0) return;
+        this.browserConfig.set({
+          title,
+          subtitle,
+          cards: previews,
+          maxSelectable: 0,
+          confirmLabel: this.translate.instant('COMMON.CLOSE'),
+          allowSkip: false,
+        });
+      });
   }
 
   /** Builds the deck-search browser config: shows full deck, only eligible
@@ -1942,32 +1997,27 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
         const resolvedAttackName = String(p['attackName'] ?? '');
         const searchPlayerId = p['playerId'] as number | undefined;
         if (took && chosenCardId && searchPlayerId !== this.myUserId()) {
-          const t = (key: string, params?: Record<string, unknown>) =>
-            this.translate.instant(key, params);
-          this.cardService.getCardById(chosenCardId)
-            .pipe(takeUntilDestroyed(this.destroyRef))
-            .subscribe({
-              next: (card) => {
-                this.browserConfig.set({
-                  title: t('GAME.MODAL.DECK_SEARCH_REVEAL_TITLE', { attack: resolvedAttackName }),
-                  subtitle: t('GAME.MODAL.DECK_SEARCH_REVEAL_SUBTITLE'),
-                  cards: [{
-                    cardId: card.id,
-                    instanceKey: `${card.id}:reveal`,
-                    name: card.name,
-                    imageUrl: card.imageSmallUrl,
-                    supertype: card.supertype,
-                    subtypes: card.subtypes ?? [],
-                    eligible: false,
-                  }],
-                  maxSelectable: 0,
-                  confirmLabel: t('COMMON.CLOSE'),
-                  allowSkip: false,
-                });
-              },
-              error: () => {},
-            });
+          this.showRevealedCards(
+            [chosenCardId],
+            this.translate.instant('GAME.MODAL.DECK_SEARCH_REVEAL_TITLE', { attack: resolvedAttackName }),
+            this.translate.instant('GAME.MODAL.DECK_SEARCH_REVEAL_SUBTITLE'),
+          );
         }
+        return;
+      }
+
+      case 'CARDS_REVEALED': {
+        if (p['playerId'] === this.myUserId()) return;
+        const cardIds = ((p['cardIds'] as unknown[] | undefined) ?? []).map(String);
+        const many = cardIds.length > 1 ? '_MANY' : '';
+        const subtitle = p['reason'] === 'SHUFFLED_FROM_HAND'
+          ? 'SHUFFLED_REVEAL_SUBTITLE'
+          : `DECK_SEARCH_REVEAL_SUBTITLE${many}`;
+        this.showRevealedCards(
+          cardIds,
+          this.translate.instant(`GAME.MODAL.DECK_SEARCH_REVEAL_TITLE${many}`, { attack: String(p['attackName'] ?? '') }),
+          this.translate.instant(`GAME.MODAL.${subtitle}`),
+        );
         return;
       }
 
@@ -2943,6 +2993,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       case ActionType.CONFIRM_SETUP:
       case ActionType.CHOOSE_FIRST_PLAYER:
       case ActionType.TAKE_PRIZE:
+      case ActionType.SELECT_CHOICE:
         return 'global';
       case ActionType.DECLARE_ATTACK:
       case ActionType.USE_ABILITY:

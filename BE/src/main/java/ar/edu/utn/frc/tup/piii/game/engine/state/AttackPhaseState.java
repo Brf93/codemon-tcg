@@ -7,7 +7,9 @@ import ar.edu.utn.frc.tup.piii.game.engine.GameAction;
 import ar.edu.utn.frc.tup.piii.game.engine.GameActionResult;
 import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
 import ar.edu.utn.frc.tup.piii.game.engine.GameEvent;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.CardHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.CardHandlerRegistry;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.ChoiceMade;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.YveltalYCycloneHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.model.AttackDefinition;
 import ar.edu.utn.frc.tup.piii.game.engine.model.AttackRequest;
@@ -15,6 +17,7 @@ import ar.edu.utn.frc.tup.piii.game.engine.model.CardMapper;
 import ar.edu.utn.frc.tup.piii.game.engine.model.CoinResult;
 import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PendingBenchDamage;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PendingChoice;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PendingDeckSearch;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PendingDiscardEnergyAttach;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PendingEnergyMove;
@@ -76,11 +79,15 @@ public class AttackPhaseState extends AbstractEmptyState {
         if (declaredAttackAction == null) {
             return;
         }
-        resolveDeclaredAttack(context, declaredAttackAction);
+        resolveDeclaredAttack(context, declaredAttackAction, null);
     }
 
     @Override
     public void handleAction(GameContext context, GameAction action) {
+        if (context.getPendingChoice() != null) {
+            handleSelectChoice(context, action);
+            return;
+        }
         if (context.isAwaitingBenchSelection()) {
             handleSelectBenchTargets(context, action);
             return;
@@ -113,7 +120,8 @@ public class AttackPhaseState extends AbstractEmptyState {
         return "ATTACK_PHASE";
     }
 
-    private void resolveDeclaredAttack(GameContext ctx, GameAction action) {
+    /** @param answer what the player chose before attacking, or null if nobody asked yet */
+    private void resolveDeclaredAttack(GameContext ctx, GameAction action, List<String> answer) {
         try {
             PlayerBoard attackerBoard = ctx.getPlayerBoard(action.playerId());
             PlayerBoard defenderBoard = ctx.getOpponentBoard(action.playerId());
@@ -158,6 +166,17 @@ public class AttackPhaseState extends AbstractEmptyState {
                 return;
             }
 
+            if (answer == null) {
+                for (CardHandler handler : registry.handlersOf(attacker.getCardId())) {
+                    PendingChoice question = handler.choiceBeforeAttack(attack.getName(), attacker, defender, ctx);
+                    if (question != null) {
+                        ctx.setPendingChoice(question);
+                        ctx.setLastResult(GameActionResult.success(List.of()));
+                        return;
+                    }
+                }
+            }
+
             publishAttackDeclared(ctx, attacker, defender, attack);
             if (attacker.getStatusConditions().contains(StatusCondition.CONFUSED)
                 && !resolveConfusion(ctx, attacker)) {
@@ -172,6 +191,8 @@ public class AttackPhaseState extends AbstractEmptyState {
                 .defender(defender)
                 .attack(attack)
                 .attackerCardId(attacker.getCardId())
+                .statusEffects(statusEffectManager)
+                .chosen(answer == null ? List.of() : answer)
                 // Handlers use this map for per-attack idempotency markers. Bot
                 // actions normally have no extra payload, so never expose the
                 // immutable Map.of() sentinel to the attack pipeline.
@@ -190,6 +211,38 @@ public class AttackPhaseState extends AbstractEmptyState {
             // with un-drained events. Surface a generic message and return control to MAIN.
             failAndReturnToMain(ctx, "Internal error processing attack: " + e.getMessage());
         }
+    }
+
+    private void handleSelectChoice(GameContext ctx, GameAction action) {
+        PendingChoice choice = ctx.getPendingChoice();
+        ChoiceMade made = ChoiceResolver.resolve(ctx, action, registry, statusEffectManager);
+        if (made == null) {
+            return;
+        }
+        if (choice.isBeforeAttack()) {
+            resolveDeclaredAttack(ctx, new GameAction(ActionType.DECLARE_ATTACK, choice.getPlayerId(), null, null,
+                choice.getSourceName(), null), made.selected());
+            return;
+        }
+        ctx.setLastResult(GameActionResult.success(List.of()));
+        if (ctx.getPendingChoice() != null) {
+            return;
+        }
+        // The damage was dealt before asking; knock outs waited for the effect to finish.
+        Long attackerId = ctx.getCurrentTurnPlayerId();
+        InPlayPokemon defender = ctx.getOpponentBoard(attackerId).getActive();
+        AttackRequest request = AttackRequest.builder()
+            .context(ctx)
+            .attackerPlayerId(attackerId)
+            .attacker(ctx.getPlayerBoard(attackerId).getActive())
+            .defender(defender)
+            .attack(AttackDefinition.builder().name(choice.getSourceName()).build())
+            .attackerCardId(choice.getSourceCardId())
+            .build();
+        request.markDamaged(defender);
+        AttackPipeline pipeline = ctx.getAttackPipeline() != null ? ctx.getAttackPipeline() : attackPipeline;
+        pipeline.processKnockout(request);
+        finishAttack(ctx);
     }
 
     private boolean resolveConfusion(GameContext ctx, InPlayPokemon attacker) {
@@ -237,6 +290,7 @@ public class AttackPhaseState extends AbstractEmptyState {
     private void finishAttack(GameContext ctx) {
         if (ctx.isFinished()) return;
         if (ctx.inSetup()) return; // sudden death already restarted the match
+        if (ctx.getPendingChoice() != null) return;
         if (ctx.isAwaitingBenchSelection()) return;
         if (ctx.isAwaitingAttachSelection()) return;
         if (ctx.isAwaitingEnergyMoveSelection()) return;

@@ -64,7 +64,9 @@ public class BotTurnService {
             return GameActionResult.failure("Bot has no context");
         }
         final Long actingPlayerId;
-        if (context.isAwaitingBenchSelection()) {
+        if (context.getPendingChoice() != null) {
+            actingPlayerId = context.getPendingChoice().getPlayerId();
+        } else if (context.isAwaitingBenchSelection()) {
             actingPlayerId = context.getAwaitingBenchSelectionPlayerId();
         } else if (context.isAwaitingAttachSelection()) {
             actingPlayerId = context.getAwaitingAttachSelectionPlayerId();
@@ -117,6 +119,9 @@ public class BotTurnService {
     private boolean shouldContinue(GameContext context, Long actingPlayerId) {
         if (context == null || context.isFinished()) {
             return false;
+        }
+        if (context.getPendingChoice() != null) {
+            return false; // GameEngine answers for the bot right away; here only a human can be choosing
         }
         if (context.isAwaitingBenchSelection()) {
             return Objects.equals(context.getAwaitingBenchSelectionPlayerId(), actingPlayerId);

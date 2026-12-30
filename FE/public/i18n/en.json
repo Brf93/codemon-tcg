@@ -1541,7 +1541,10 @@
       "CONFIRM_SELECTION": "Confirm selection",
       "CHOOSE_NEW_ACTIVE": "Choose your new Active Pokemon",
       "SWITCH_FORCED_DESCRIPTION": "Your opponent's {{attack}} forces you to switch.",
-      "SWITCH_OWN_DESCRIPTION": "Your {{attack}} lets you switch your Active Pokemon."
+      "SWITCH_OWN_DESCRIPTION": "Your {{attack}} lets you switch your Active Pokemon.",
+      "DECK_SEARCH_REVEAL_TITLE_MANY": "{{attack}} — revealed cards",
+      "DECK_SEARCH_REVEAL_SUBTITLE_MANY": "Your opponent took these cards from their deck into their hand.",
+      "SHUFFLED_REVEAL_SUBTITLE": "Your opponent showed this card and shuffled it into their deck."
     },
     "TRANSITION": {
       "LEAVING": "Returning to lobby..."
@@ -1686,7 +1689,50 @@
       "NOT_BASIC": "That card is not a Basic Pokémon.",
       "PLACE_ACTIVE_FIRST": "Place your Active Pokémon first.",
       "GAME_FINISHED": "The game is already over.",
-      "NOT_NOW": "You can't do that right now."
+      "NOT_NOW": "You can't do that right now.",
+      "NO_WATER_ENERGY_IN_HAND": "You have no Water Energy in your hand.",
+      "NOT_CONFUSED": "That Pokémon is not Confused.",
+      "CANNOT_EVOLVE_THIS_TURN": "That Pokémon can't evolve this turn.",
+      "NO_FAIRY_ENERGY_TO_MOVE": "There is no Fairy Energy to move.",
+      "NO_RIVAL_BENCH": "Your opponent has no Benched Pokémon.",
+      "INVALID_SELECTION": "That choice is not valid.",
+      "RIVAL_DECIDING": "Wait: your opponent has to choose first.",
+      "OTHER_FORM_NOT_IN_HAND": "The other Aegislash form is not in your hand."
+    },
+    "CHOICE": {
+      "BONUS_FOR_DAMAGE": "Do 20 more damage? This Pokémon does 20 damage to itself.",
+      "BONUS_FOR_SLEEP": "Do 30 more damage? This Pokémon falls Asleep.",
+      "DISCARD_TOP_FOR_DAMAGE": "Discard the top card of your deck? If it is a Fire Energy, you do 50 more damage.",
+      "DISCARD_ENERGY_FOR_DAMAGE": "You may discard 1 Energy from this Pokémon to do 30 more damage.",
+      "CONDITION": "Choose what happens to your opponent's Active Pokémon.",
+      "TAKE_SUPPORTERS": "You may take up to 2 Supporters from your deck and put them into your hand.",
+      "ORDER_TOP": "Order the top cards of your deck: number 1 is the first one you will draw.",
+      "DISCARD_TO_TOP": "Choose a card from your discard pile to put on top of your deck.",
+      "DISCARD_RIVAL_ENERGY": "Choose an Energy on one of your opponent's Pokémon to discard.",
+      "RIVAL_ENERGY_TO_MOVE": "You may choose an Energy on your opponent's Active Pokémon to move to their Bench.",
+      "RIVAL_ENERGY_TARGET": "Choose the opposing Benched Pokémon that gets the Energy.",
+      "SHUFFLE_RIVAL_DECK": "This is the top card of your opponent's deck. Have them shuffle their deck?",
+      "DISCARD_FROM_HAND": "Choose the cards from your hand to discard.",
+      "ENERGY_TO_ATTACH": "You may search your deck for 1 basic Energy and attach it to one of your Pokémon.",
+      "ENERGY_TARGET": "Choose the Pokémon that gets the Energy.",
+      "TAKE_ENERGY_TYPES": "You may take up to 3 basic Energy of different types and put them into your hand.",
+      "ITEMS_FROM_DISCARD": "Choose the Items from your discard pile that return to your hand.",
+      "THREE_COUNTERS_TARGET": "You may discard 1 Water Energy from your hand to put 3 damage counters on one of your opponent's Pokémon.",
+      "EVOLUTION_FROM_DECK": "You may choose an Evolution for this Pokémon from your deck.",
+      "FAIRY_ENERGY_TO_MOVE": "You may choose 1 Fairy Energy to move to another of your Pokémon.",
+      "NEW_ACTIVE": "Your opponent makes you switch: choose your new Active Pokémon.",
+      "OPTION": {
+        "YES": "Yes",
+        "NO": "No",
+        "ASLEEP": "Asleep",
+        "POISONED": "Poisoned"
+      },
+      "CAPTION": {
+        "ACTIVE": "Active",
+        "BENCH": "Bench {{number}}",
+        "POKEMON": "{{hp}}/{{max}} HP · {{place}}",
+        "ENERGY": "On {{pokemon}} · {{place}}"
+      }
     }
   },
   "NAV": {

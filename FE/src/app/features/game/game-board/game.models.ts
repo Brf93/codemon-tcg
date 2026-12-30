@@ -20,6 +20,7 @@ export enum ActionType {
   SELECT_ENERGY_MOVE = 'SELECT_ENERGY_MOVE',
   SELECT_SWITCH_TARGET = 'SELECT_SWITCH_TARGET',
   SELECT_DECK_SEARCH_TARGET = 'SELECT_DECK_SEARCH_TARGET',
+  SELECT_CHOICE = 'SELECT_CHOICE',
   END_TURN = 'END_TURN',
   CONCEDE = 'CONCEDE',
   CHOOSE_FIRST_PLAYER = 'CHOOSE_FIRST_PLAYER',
@@ -177,6 +178,51 @@ export interface PendingDiscardEnergyAttachDTO {
   distinctTargets: boolean;
 }
 
+export type ChoicePrompt =
+  | 'BONUS_FOR_DAMAGE'
+  | 'BONUS_FOR_SLEEP'
+  | 'DISCARD_TOP_FOR_DAMAGE'
+  | 'DISCARD_ENERGY_FOR_DAMAGE'
+  | 'CONDITION'
+  | 'TAKE_SUPPORTERS'
+  | 'ORDER_TOP'
+  | 'DISCARD_TO_TOP'
+  | 'DISCARD_RIVAL_ENERGY'
+  | 'RIVAL_ENERGY_TO_MOVE'
+  | 'RIVAL_ENERGY_TARGET'
+  | 'SHUFFLE_RIVAL_DECK'
+  | 'DISCARD_FROM_HAND'
+  | 'ENERGY_TO_ATTACH'
+  | 'ENERGY_TARGET'
+  | 'TAKE_ENERGY_TYPES'
+  | 'ITEMS_FROM_DISCARD'
+  | 'THREE_COUNTERS_TARGET'
+  | 'EVOLUTION_FROM_DECK'
+  | 'FAIRY_ENERGY_TO_MOVE'
+  | 'NEW_ACTIVE';
+
+export interface ChoiceOptionDTO {
+  id: string;
+  cardId: string | null;
+  pokemonInstanceId: string | null;
+}
+
+/** Something a card asks a player to choose while the match waits. */
+export interface PendingChoiceDTO {
+  playerId: number;
+  sourceCardId: string;
+  sourceName: string;
+  prompt: ChoicePrompt;
+  min: number;
+  max: number;
+  ordered: boolean;
+  beforeAttack: boolean;
+  options: ChoiceOptionDTO[];
+  suggested: string[];
+  shownCardId: string | null;
+  previous: ChoiceOptionDTO | null;
+}
+
 export interface GameStateDTO {
   gameId: number;
   currentStateName: string;
@@ -203,6 +249,9 @@ export interface GameStateDTO {
   awaitingDeckSearchSelection?: boolean;
   awaitingDeckSearchPlayerId?: number | null;
   pendingDeckSearch?: PendingDeckSearchDTO | null;
+  awaitingChoicePlayerId?: number | null;
+  /** Only sent to the player who has to answer. */
+  pendingChoice?: PendingChoiceDTO | null;
   finished: boolean;
   winnerId: number | null;
   /** Reason the game ended (CONCEDE, prize-out, …). Null while in progress. */

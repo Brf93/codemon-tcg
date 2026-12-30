@@ -323,10 +323,4 @@ class MissingCardHandlersXY1Part2Test {
         handler.onBeforeWeaknessCalculation(req, ctx);
     }
     
-    @Test
-    void greninjaWaterShuriken_extra() {
-        GreninjaWaterShurikenHandler handler = new GreninjaWaterShurikenHandler();
-        GameContext ctx = ctx(pkmn("xy1-41"), pkmn("d"));
-        try { handler.onBeforeUseAbility(new UseAbilityContext("Water Shuriken", pkmn("xy1-41")), ctx); } catch (Exception e) {}
-    }
 }

@@ -812,6 +812,17 @@
   />
 }
 
+@if (choiceWindow(); as cfg) {
+  <!-- One component per question, so a second step never keeps the first selection. -->
+  @for (question of [cfg]; track question) {
+    <app-deck-discard-browser
+      [config]="question"
+      (confirmed)="onChoiceAnswered($event)"
+      (cancelled)="onChoiceAnswered([])"
+    />
+  }
+}
+
 @if (lobbyTransition.active()) {
   <app-lobby-transition-overlay />
 }

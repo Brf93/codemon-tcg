@@ -1828,26 +1828,12 @@ class MainPhaseStateAdditionalTest {
     }
 
     @Test
-    void findPokemon_findBench_replaceInPlay_isBasic_branches() throws Exception {
+    void findPokemon_findBench_isBasic_branches() throws Exception {
         // findBenchPokemonByInstanceId with null
         java.lang.reflect.Method findBench = MainPhaseState.class.getDeclaredMethod("findBenchPokemonByInstanceId", PlayerBoard.class, String.class);
         findBench.setAccessible(true);
         Object res1 = findBench.invoke(state, pb1, null);
         assertThat(res1).isNull();
-
-        // replaceInPlay when bench is empty (loop skipped)
-        java.lang.reflect.Method replace = MainPhaseState.class.getDeclaredMethod("replaceInPlay", PlayerBoard.class, InPlayPokemon.class, InPlayPokemon.class);
-        replace.setAccessible(true);
-        pb1.setActive(null);
-        pb1.getBench().clear();
-        replace.invoke(state, pb1, inPlay("x", "x"), inPlay("y", "y"));
-
-        // replaceInPlay when target is not active and not on bench (loop matches nothing)
-        InPlayPokemon active = inPlay("xy1-10", "Pikachu");
-        pb1.setActive(active);
-        pb1.getBench().add(inPlay("xy1-20", "Eevee"));
-        replace.invoke(state, pb1, inPlay("wrong", "wrong"), inPlay("y", "y"));
-        assertThat(pb1.getActive().getInstanceId()).isEqualTo(active.getInstanceId());
 
         // isBasicPokemon evolvesFrom not empty
         Card card = Card.builder().id("x").supertype("Pokemon").subtypes(List.of("Basic")).evolvesFrom("Pichu").build();

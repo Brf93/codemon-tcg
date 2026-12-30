@@ -1541,7 +1541,10 @@
       "CONFIRM_SELECTION": "Confirmar selección",
       "CHOOSE_NEW_ACTIVE": "Elegí tu nuevo Pokemon Activo",
       "SWITCH_FORCED_DESCRIPTION": "El ataque {{attack}} de tu oponente te obliga a cambiar.",
-      "SWITCH_OWN_DESCRIPTION": "Tu ataque {{attack}} te permite cambiar tu Pokemon Activo."
+      "SWITCH_OWN_DESCRIPTION": "Tu ataque {{attack}} te permite cambiar tu Pokemon Activo.",
+      "DECK_SEARCH_REVEAL_TITLE_MANY": "{{attack}} — cartas reveladas",
+      "DECK_SEARCH_REVEAL_SUBTITLE_MANY": "Tu rival tomó estas cartas de su mazo y las puso en su mano.",
+      "SHUFFLED_REVEAL_SUBTITLE": "Tu rival mostró esta carta y la mezcló en su mazo."
     },
     "TRANSITION": {
       "LEAVING": "Volviendo al lobby..."
@@ -1686,7 +1689,50 @@
       "NOT_BASIC": "Esa carta no es un Pokémon Básico.",
       "PLACE_ACTIVE_FIRST": "Primero poné tu Pokémon Activo.",
       "GAME_FINISHED": "La partida ya terminó.",
-      "NOT_NOW": "Eso no se puede hacer en este momento."
+      "NOT_NOW": "Eso no se puede hacer en este momento.",
+      "NO_WATER_ENERGY_IN_HAND": "No tenés Energía Agua en la mano.",
+      "NOT_CONFUSED": "Ese Pokémon no está Confundido.",
+      "CANNOT_EVOLVE_THIS_TURN": "Ese Pokémon no puede evolucionar en este turno.",
+      "NO_FAIRY_ENERGY_TO_MOVE": "No hay Energía Hada para mover.",
+      "NO_RIVAL_BENCH": "Tu rival no tiene Pokémon en la Banca.",
+      "INVALID_SELECTION": "Esa elección no es válida.",
+      "RIVAL_DECIDING": "Esperá: tu rival tiene que elegir primero.",
+      "OTHER_FORM_NOT_IN_HAND": "No tenés la otra forma de Aegislash en la mano."
+    },
+    "CHOICE": {
+      "BONUS_FOR_DAMAGE": "¿Querés hacer 20 de daño más? Este Pokémon se hace 20 de daño a sí mismo.",
+      "BONUS_FOR_SLEEP": "¿Querés hacer 30 de daño más? Este Pokémon queda Dormido.",
+      "DISCARD_TOP_FOR_DAMAGE": "¿Querés descartar la carta de arriba de tu mazo? Si es Energía Fuego, hacés 50 de daño más.",
+      "DISCARD_ENERGY_FOR_DAMAGE": "Podés descartar 1 Energía de este Pokémon para hacer 30 de daño más.",
+      "CONDITION": "Elegí cómo queda el Pokémon Activo rival.",
+      "TAKE_SUPPORTERS": "Podés tomar hasta 2 Partidarios de tu mazo y ponerlos en tu mano.",
+      "ORDER_TOP": "Ordená las cartas de arriba de tu mazo: la número 1 es la primera que vas a robar.",
+      "DISCARD_TO_TOP": "Elegí una carta de tu descarte para ponerla arriba de tu mazo.",
+      "DISCARD_RIVAL_ENERGY": "Elegí una Energía de un Pokémon rival para descartar.",
+      "RIVAL_ENERGY_TO_MOVE": "Podés elegir una Energía del Pokémon Activo rival para pasarla a su Banca.",
+      "RIVAL_ENERGY_TARGET": "Elegí el Pokémon de la Banca rival que recibe la Energía.",
+      "SHUFFLE_RIVAL_DECK": "Esta es la carta de arriba del mazo rival. ¿Querés que tu rival mezcle su mazo?",
+      "DISCARD_FROM_HAND": "Elegí las cartas de tu mano para descartar.",
+      "ENERGY_TO_ATTACH": "Podés buscar 1 Energía básica en tu mazo y asignarla a un Pokémon tuyo.",
+      "ENERGY_TARGET": "Elegí el Pokémon que recibe la Energía.",
+      "TAKE_ENERGY_TYPES": "Podés tomar hasta 3 Energías básicas de distinto tipo y ponerlas en tu mano.",
+      "ITEMS_FROM_DISCARD": "Elegí los Objetos de tu descarte que vuelven a tu mano.",
+      "THREE_COUNTERS_TARGET": "Podés descartar 1 Energía Agua de tu mano para poner 3 contadores de daño en un Pokémon rival.",
+      "EVOLUTION_FROM_DECK": "Podés elegir en tu mazo una Evolución para este Pokémon.",
+      "FAIRY_ENERGY_TO_MOVE": "Podés elegir 1 Energía Hada para pasarla a otro de tus Pokémon.",
+      "NEW_ACTIVE": "Tu rival te obliga a cambiar: elegí tu nuevo Pokémon Activo.",
+      "OPTION": {
+        "YES": "Sí",
+        "NO": "No",
+        "ASLEEP": "Dormido",
+        "POISONED": "Envenenado"
+      },
+      "CAPTION": {
+        "ACTIVE": "Activo",
+        "BENCH": "Banca {{number}}",
+        "POKEMON": "{{hp}}/{{max}} PS · {{place}}",
+        "ENERGY": "En {{pokemon}} · {{place}}"
+      }
     }
   },
   "NAV": {

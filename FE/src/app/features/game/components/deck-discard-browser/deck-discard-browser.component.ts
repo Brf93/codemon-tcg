@@ -19,6 +19,8 @@ export interface BrowserCardPreview {
   subtypes: string[];
   /** True when this card matches the card-specific filter (eligible to pick). */
   eligible: boolean;
+  /** Extra line under the name, to tell apart cards that look the same. */
+  caption?: string;
 }
 
 export interface DeckDiscardBrowserConfig {
@@ -30,13 +32,22 @@ export interface DeckDiscardBrowserConfig {
   confirmLabel: string;
   /** When true, the player can confirm with 0 selections (Skip). */
   allowSkip: boolean;
+  /** Fewest selections that can be confirmed (1 if absent). */
+  minSelectable?: number;
+  /** False when the player has to answer: no close button, Escape or Cancel. */
+  dismissible?: boolean;
+  /** Number the selected cards in the order they were picked. */
+  ordered?: boolean;
+  /** Plain answers: one button each, one click answers. Any card is only shown. */
+  choices?: { id: string; label: string }[];
 }
 
 /**
  * Reusable modal that shows a subset of cards (deck slice / discard pile) and lets
  * the player pick up to {@link DeckDiscardBrowserConfig.maxSelectable} cards.
  *
- * Used by Evosoda / Great Ball / Professor's Letter / Max Revive.
+ * Used by Evosoda / Great Ball / Professor's Letter / Max Revive, deck searches,
+ * reveals and the choices a card asks for.
  */
 @Component({
   selector: 'app-deck-discard-browser',
@@ -47,7 +58,7 @@ export interface DeckDiscardBrowserConfig {
       titleId="deck-browser-title"
       descriptionId="deck-browser-description"
       size="wide"
-      [dismissible]="true"
+      [dismissible]="config().dismissible ?? true"
       [closeLabel]="'COMMON.CLOSE' | translate"
       (closed)="onCancel()"
     >
@@ -59,7 +70,7 @@ export interface DeckDiscardBrowserConfig {
         <p game-modal-description id="deck-browser-description" class="game-modal-description">{{ sub }}</p>
       }
 
-      @if (!isRevealOnly()) {
+      @if (!isRevealOnly() && !config().choices) {
         <div class="browser-toolbar">
           <span>{{ 'GAME.MODAL.SELECTED' | translate }}</span>
           <strong [class.browser-toolbar__ready]="selectedCount() === config().maxSelectable">
@@ -69,7 +80,7 @@ export interface DeckDiscardBrowserConfig {
       }
 
       <section class="browser-scroll">
-        @if (config().cards.length === 0) {
+        @if (config().cards.length === 0 && !config().choices) {
           <p class="browser-empty">{{ 'GAME.MODAL.NO_MATCHING_CARDS' | translate }}</p>
         }
         <div class="browser-grid">
@@ -79,7 +90,7 @@ export interface DeckDiscardBrowserConfig {
               class="browser-card"
               [class.browser-card--selected]="isSelected(card.instanceKey)"
               [class.browser-card--disabled]="!card.eligible"
-              [disabled]="!card.eligible"
+              [disabled]="!card.eligible || !!config().choices"
               [attr.aria-pressed]="isSelected(card.instanceKey)"
               (click)="toggle(card)"
             >
@@ -91,35 +102,51 @@ export interface DeckDiscardBrowserConfig {
                 />
                 @if (isSelected(card.instanceKey)) {
                   <span class="browser-card__check" aria-hidden="true">
-                    ✓
+                    {{ config().ordered ? selectionOrder(card.instanceKey) : '✓' }}
                   </span>
                 }
                 <span class="browser-card__name">
                   {{ card.name }}
                 </span>
+                @if (card.caption) {
+                  <span class="browser-card__name browser-card__name--caption">{{ card.caption }}</span>
+                }
             </button>
           }
         </div>
       </section>
 
       <div game-modal-actions class="game-modal-actions">
-        @if (config().allowSkip) {
-          <button type="button" class="game-modal-button" (click)="onSkip()">
-            {{ 'GAME.BOARD.SKIP' | translate }}
-          </button>
-        } @else if (!isRevealOnly()) {
-          <button type="button" class="game-modal-button" (click)="onCancel()">
-            {{ 'COMMON.CANCEL' | translate }}
+        @if (config().choices; as choices) {
+          @for (choice of choices; track choice.id) {
+            <button
+              type="button"
+              class="game-modal-button"
+              [class.game-modal-button--primary]="choice.id !== 'NO'"
+              (click)="onChoice(choice.id)"
+            >
+              {{ choice.label }}
+            </button>
+          }
+        } @else {
+          @if (config().allowSkip) {
+            <button type="button" class="game-modal-button" (click)="onSkip()">
+              {{ 'GAME.BOARD.SKIP' | translate }}
+            </button>
+          } @else if (!isRevealOnly() && (config().dismissible ?? true)) {
+            <button type="button" class="game-modal-button" (click)="onCancel()">
+              {{ 'COMMON.CANCEL' | translate }}
+            </button>
+          }
+          <button
+            type="button"
+            class="game-modal-button game-modal-button--primary"
+            [disabled]="!canConfirm()"
+            (click)="onConfirm()"
+          >
+            {{ config().confirmLabel }}
           </button>
         }
-        <button
-          type="button"
-          class="game-modal-button game-modal-button--primary"
-          [disabled]="!canConfirm()"
-          (click)="onConfirm()"
-        >
-          {{ config().confirmLabel }}
-        </button>
       </div>
     </app-game-modal>
   `,
@@ -219,6 +246,11 @@ export interface DeckDiscardBrowserConfig {
       text-overflow: ellipsis;
       white-space: nowrap;
     }
+    .browser-card__name--caption {
+      margin-top: .1rem;
+      color: var(--text-secondary);
+      white-space: normal;
+    }
     .browser-empty {
       margin: 0;
       padding: 3rem 1rem;
@@ -253,11 +285,15 @@ export class DeckDiscardBrowserComponent {
     const cfg = this.config();
     const count = this.selectedCount();
     if (cfg.allowSkip || this.isRevealOnly()) return true;
-    return count > 0 && count <= cfg.maxSelectable;
+    return count >= (cfg.minSelectable ?? 1) && count <= cfg.maxSelectable;
   });
 
   isSelected(instanceKey: string): boolean {
     return this.selectedKeys().includes(instanceKey);
+  }
+
+  selectionOrder(instanceKey: string): number {
+    return this.selectedKeys().indexOf(instanceKey) + 1;
   }
 
   toggle(card: BrowserCardPreview): void {
@@ -282,6 +318,10 @@ export class DeckDiscardBrowserComponent {
       (key) => cards.find((c) => c.instanceKey === key)?.cardId ?? ''
     ).filter(Boolean);
     this.confirmed.emit(cardIds);
+  }
+
+  onChoice(id: string): void {
+    this.confirmed.emit([id]);
   }
 
   onSkip(): void {

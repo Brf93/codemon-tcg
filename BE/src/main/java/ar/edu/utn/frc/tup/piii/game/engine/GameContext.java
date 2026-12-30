@@ -134,6 +134,9 @@ public class GameContext {
     private Long awaitingDeckSearchPlayerId;
     private ar.edu.utn.frc.tup.piii.game.engine.model.PendingDeckSearch pendingDeckSearch;
 
+    /** Set while a card waits for a player to choose something; SELECT_CHOICE answers it. */
+    private ar.edu.utn.frc.tup.piii.game.engine.model.PendingChoice pendingChoice;
+
     @Builder.Default
     private Deque<PendingSwitchRequest> pendingSwitches = new ArrayDeque<>();
 

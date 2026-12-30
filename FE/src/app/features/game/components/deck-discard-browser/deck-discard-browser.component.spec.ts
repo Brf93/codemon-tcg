@@ -79,4 +79,77 @@ describe('DeckDiscardBrowserComponent', () => {
     expect(closed).toBe(1);
     expect(confirmed).toBe(0);
   });
+
+  describe('choices a card asks for', () => {
+    const SECOND: BrowserCardPreview = { ...CARD, cardId: 'card:1', instanceKey: 'card:1', caption: '40/60 PS · Banca 1' };
+
+    const show = (config: Partial<DeckDiscardBrowserConfig>) => {
+      ref.setInput('config', { ...CONFIG, ...config });
+      fixture.detectChanges();
+    };
+    const all = (selector: string): HTMLElement[] => Array.from(fixture.nativeElement.querySelectorAll(selector));
+    const actions = () => all('.game-modal-actions button') as HTMLButtonElement[];
+    const emitted = () => {
+      const values: string[][] = [];
+      component.confirmed.subscribe((ids) => values.push(ids));
+      return values;
+    };
+
+    it('answers with one click on a button, without grid or counter', () => {
+      const values = emitted();
+      show({ cards: [], dismissible: false, choices: [{ id: 'YES', label: 'Sí' }, { id: 'NO', label: 'No' }] });
+      expect(actions().map((b) => b.textContent?.trim())).toEqual(['Sí', 'No']);
+      expect(all('.browser-empty, .browser-toolbar').length).toBe(0);
+      actions()[1].click();
+      expect(values).toEqual([['NO']]);
+    });
+
+    it('only shows the card that comes with a plain answer', () => {
+      show({ choices: [{ id: 'YES', label: 'Sí' }] });
+      expect((all('.browser-card')[0] as HTMLButtonElement).disabled).toBe(true);
+      expect(all('.browser-card--disabled').length).toBe(0);
+    });
+
+    it('cannot be dismissed or skipped when an answer is required', () => {
+      let closed = 0;
+      component.cancelled.subscribe(() => closed++);
+      show({ dismissible: false });
+      expect(all('.game-modal-panel__close').length).toBe(0);
+      expect(actions().length).toBe(1);
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      (all('.game-modal-backdrop')[0]).dispatchEvent(new MouseEvent('mousedown'));
+      expect(closed).toBe(0);
+    });
+
+    it('confirms only between the minimum and the maximum', () => {
+      show({ cards: [CARD, SECOND], minSelectable: 2, maxSelectable: 2 });
+      component.toggle(CARD);
+      expect(component.canConfirm()).toBe(false);
+      component.toggle(SECOND);
+      expect(component.canConfirm()).toBe(true);
+    });
+
+    it('skips with an empty list', () => {
+      const values = emitted();
+      show({ allowSkip: true, minSelectable: 0 });
+      actions()[0].click();
+      expect(values).toEqual([[]]);
+    });
+
+    it('numbers an ordered selection and keeps its order', () => {
+      const values = emitted();
+      show({ cards: [CARD, SECOND], maxSelectable: 2, minSelectable: 2, ordered: true });
+      component.toggle(SECOND);
+      component.toggle(CARD);
+      fixture.detectChanges();
+      expect(all('.browser-card__check').map((e) => e.textContent?.trim())).toEqual(['2', '1']);
+      component.onConfirm();
+      expect(values).toEqual([['card:1', 'card-1']]);
+    });
+
+    it('shows the caption that tells which Pokémon it is', () => {
+      show({ cards: [SECOND] });
+      expect(all('.browser-card__name--caption')[0].textContent).toContain('40/60 PS · Banca 1');
+    });
+  });
 });

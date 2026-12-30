@@ -184,6 +184,9 @@ public class AttackEffectParser {
     private List<ParsedAttackEffect> parseAttack(String cardId, String attackName, String text) {
         String normalized = normalize(text);
         List<ParsedAttackEffect> effects = new ArrayList<>();
+        if (normalized.startsWith("choose either ")) {
+            return effects; // the player decides which effect applies: see Xy1ChoiceCards
+        }
 
         // --- v1 patterns (unchanged) ---
 

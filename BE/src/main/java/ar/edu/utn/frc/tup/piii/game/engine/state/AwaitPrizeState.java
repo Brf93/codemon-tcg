@@ -44,13 +44,20 @@ public class AwaitPrizeState extends AbstractEmptyState {
 
     @Override
     public void handleAction(GameContext ctx, GameAction action) {
+        if (collectPrize(ctx, action)) {
+            ctx.transitionTo(new EndPhaseState(statusEffectManager, registry));
+        }
+    }
+
+    /** @return true once every prize owed was taken and the match goes on */
+    boolean collectPrize(GameContext ctx, GameAction action) {
         if (action.type() != ActionType.TAKE_PRIZE) {
             ctx.setLastResult(GameActionResult.failure("Must take your prize first"));
-            return;
+            return false;
         }
         if (!action.playerId().equals(ctx.getAwaitingPrizePlayerId())) {
             ctx.setLastResult(GameActionResult.failure("Only the prize-taking player can take prizes"));
-            return;
+            return false;
         }
 
         PlayerBoard prizeBoard = ctx.getPlayerBoard(action.playerId());
@@ -70,22 +77,21 @@ public class AwaitPrizeState extends AbstractEmptyState {
 
         // Both players may be owed prizes by the same attack: nobody wins until both took theirs.
         if (ctx.activateNextPendingPrize()) {
-            return;
+            return false;
         }
 
         victoryConditionChecker.checkAllConditions(ctx);
         if (ctx.isFinished()) {
             ctx.clearPendingPrizes();
             ctx.clearPendingReplacements();
-            return;
+            return false;
         }
         if (ctx.inSetup()) {
-            return;
+            return false;
         }
 
         resolvePendingReplacement(ctx);
-
-        ctx.transitionTo(new EndPhaseState(statusEffectManager, registry));
+        return true;
     }
 
     /**

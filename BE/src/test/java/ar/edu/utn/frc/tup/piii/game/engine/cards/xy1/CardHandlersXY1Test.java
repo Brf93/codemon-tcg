@@ -418,52 +418,6 @@ class CardHandlersXY1Test {
     }
 
     @Test
-    void greninja_water_shuriken_moves_30_damage_from_source_to_destination() {
-        GreninjaWaterShurikenHandler handler = new GreninjaWaterShurikenHandler();
-        InPlayPokemon greninja = pokemon("xy1-41");
-        greninja.applyDamage(60);
-        InPlayPokemon destination = pokemon("opponent");
-        GameContext ctx = context(greninja, destination);
-
-        handler.onBeforeUseAbility(new UseAbilityContext("Water Shuriken", greninja, java.util.Map.of(
-            "sourceInstanceId", greninja.getInstanceId(),
-            "destinationInstanceId", destination.getInstanceId()
-        )), ctx);
-
-        assertThat(greninja.getDamage()).isEqualTo(30);
-        assertThat(greninja.getCurrentHp()).isEqualTo(130);
-        assertThat(destination.getDamage()).isEqualTo(30);
-        assertThat(destination.getCurrentHp()).isEqualTo(130);
-        assertThat(ctx.getPendingEvents()).anyMatch(e -> "DAMAGE_COUNTERS_MOVED".equals(e.getEventType()));
-    }
-
-    @Test
-    void greninja_water_shuriken_rejects_if_source_has_less_than_30_damage() {
-        GreninjaWaterShurikenHandler handler = new GreninjaWaterShurikenHandler();
-        InPlayPokemon greninja = pokemon("xy1-41");
-        greninja.applyDamage(20);
-        InPlayPokemon destination = pokemon("opponent");
-        GameContext ctx = context(greninja, destination);
-
-        assertThatThrownBy(() -> handler.onBeforeUseAbility(new UseAbilityContext("Water Shuriken", greninja,
-            java.util.Map.of("sourceInstanceId", greninja.getInstanceId(),
-                "destinationInstanceId", destination.getInstanceId())), ctx))
-            .isInstanceOf(GameActionBlockedException.class);
-    }
-
-    @Test
-    void greninja_water_shuriken_rejects_if_instance_ids_missing() {
-        GreninjaWaterShurikenHandler handler = new GreninjaWaterShurikenHandler();
-        InPlayPokemon greninja = pokemon("xy1-41");
-        greninja.applyDamage(60);
-        GameContext ctx = context(greninja, pokemon("opponent"));
-
-        assertThatThrownBy(() -> handler.onBeforeUseAbility(
-            new UseAbilityContext("Water Shuriken", greninja, java.util.Map.of()), ctx))
-            .isInstanceOf(GameActionBlockedException.class);
-    }
-
-    @Test
     void aegislash_stance_change_swaps_sword_to_shield_preserving_state() {
         AegislashStanceChangeHandler handler = new AegislashStanceChangeHandler("xy1-85");
         InPlayPokemon sword = pokemon("xy1-85");

@@ -1,5 +1,7 @@
 package ar.edu.utn.frc.tup.piii.game.engine.cards;
 
+import ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon;
+import ar.edu.utn.frc.tup.piii.game.engine.model.PendingChoice;
 import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.context.ApplyStatusContext;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.context.AttackValidationContext;
@@ -22,6 +24,14 @@ public interface CardHandler {
     default void onBeforeApplyStatus(ApplyStatusContext statusCtx, GameContext ctx) {}
 
     default void onBeforeAttackDeclared(AttackValidationContext attackCtx, GameContext ctx) {}
+
+    /** A question the attacker answers before the attack is declared ("You may ..."), or null. */
+    default PendingChoice choiceBeforeAttack(String attack, InPlayPokemon attacker, InPlayPokemon defender, GameContext ctx) {
+        return null;
+    }
+
+    /** The player answered the choice this card asked for. */
+    default void onChoiceMade(ChoiceMade made) {}
 
     default void onBeforeWeaknessCalculation(AttackRequest request, GameContext ctx) {}
 

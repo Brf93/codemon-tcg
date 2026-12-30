@@ -124,6 +124,7 @@ public final class Xy1AttackEffects {
         board.getHand().remove(hand.get(0));
         board.getDeck().add(hand.get(0));
         SecureShuffle.shuffle(board.getDeck());
+        Xy1ChoiceCards.reveal(ctx, board, "Astonish", "SHUFFLED_FROM_HAND", List.of(hand.get(0)));
     }
 
     /** Puts damage counters until the remaining HP is 10; a Pokémon that already has 10 or less stays the same. */

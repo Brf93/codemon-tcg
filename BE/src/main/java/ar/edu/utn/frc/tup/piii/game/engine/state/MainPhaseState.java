@@ -10,6 +10,7 @@ import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
 import ar.edu.utn.frc.tup.piii.game.engine.GameEvent;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.CardHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.CardHandlerRegistry;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.ChoiceMade;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.context.UseAbilityContext;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.context.AttackValidationContext;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.context.PlayItemContext;
@@ -25,6 +26,7 @@ import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
 import ar.edu.utn.frc.tup.piii.game.engine.model.StatusCondition;
 import ar.edu.utn.frc.tup.piii.game.engine.pipeline.AttackPipeline;
 import ar.edu.utn.frc.tup.piii.game.engine.service.EnergyRequirementValidator;
+import ar.edu.utn.frc.tup.piii.game.engine.service.Evolution;
 import ar.edu.utn.frc.tup.piii.game.engine.service.EvosodaRules;
 import ar.edu.utn.frc.tup.piii.game.engine.service.KnockOutResolver;
 import ar.edu.utn.frc.tup.piii.game.engine.service.StatusEffectManager;
@@ -89,12 +91,22 @@ public class MainPhaseState extends AbstractEmptyState {
             ctx.setLastResult(GameActionResult.failure("Action is not supported in " + getName()));
             return;
         }
-        if (!ctx.getCurrentTurnPlayerId().equals(action.playerId())) {
-            ctx.setLastResult(GameActionResult.failure("Not your turn"));
+        if (ctx.getPendingChoice() != null) {
+            handleSelectChoice(ctx, action);
+            return;
+        }
+        // A knock out in this phase (an Ability) owes a prize and maybe a new Active, possibly to the
+        // opponent. The turn goes on afterwards.
+        if (ctx.isAwaitingPrize()) {
+            new AwaitPrizeState(statusEffectManager, handlerRegistry).collectPrize(ctx, action);
             return;
         }
         if (ctx.isAwaitingReplacement()) {
             handleReplaceActiveAfterCassius(ctx, action);
+            return;
+        }
+        if (!ctx.getCurrentTurnPlayerId().equals(action.playerId())) {
+            ctx.setLastResult(GameActionResult.failure("Not your turn"));
             return;
         }
         try {
@@ -198,55 +210,13 @@ public class MainPhaseState extends AbstractEmptyState {
         }
 
         pb.getHand().remove(cardId);
-        InPlayPokemon evolved = evolve(ctx, pb, target, evolutionCard);
+        InPlayPokemon evolved = Evolution.evolve(ctx, pb, target, evolutionCard);
 
         ctx.setLastResult(GameActionResult.success(List.of()));
 
         if (evolved.isMega()) {
             ctx.transitionTo(new EndPhaseState(statusEffectManager, handlerRegistry));
         }
-    }
-
-    /** Puts the evolution card onto the Pokemon, which keeps its damage, Energy and Tool. */
-    private InPlayPokemon evolve(GameContext ctx, PlayerBoard pb, InPlayPokemon target, Card evolutionCard) {
-        boolean activeEvolution = pb.getActive() != null
-            && pb.getActive().getInstanceId().equals(target.getInstanceId());
-        InPlayPokemon evolved = cardMapper.toInPlay(evolutionCard);
-        evolved.setInstanceId(target.getInstanceId());
-        evolved.setTurnsInPlay(target.getTurnsInPlay());
-        evolved.setAttachedEnergies(new ArrayList<>(target.getAttachedEnergies()));
-        evolved.setAttachedTool(target.getAttachedTool());
-        evolved.setDamage(target.getDamage());
-        evolved.setCurrentHp(Math.max(0, evolved.getMaxHp() - target.getDamage()));
-        evolved.setEvolvedThisTurn(true);
-        evolved.getStatusConditions().clear();
-
-        boolean statusRemoved = !target.getStatusConditions().isEmpty();
-
-        replaceInPlay(pb, target, evolved);
-
-        pb.getDiscardPile().add(target.getCardId());
-
-        ctx.enqueueEvent(GameEvent.builder()
-            .eventType("POKEMON_EVOLVED")
-            .gameId(ctx.getGameId())
-            .payload(Map.of("playerId", pb.getUserId(), "fromCardId", target.getCardId(),
-                "toCardId", evolutionCard.getId(), "pokemonName", evolved.getName()))
-            .build());
-
-        if (statusRemoved) {
-            ctx.enqueueEvent(GameEvent.builder()
-                .eventType("STATUS_REMOVED")
-                .gameId(ctx.getGameId())
-                .payload(Map.of("playerId", pb.getUserId(), "pokemonName", evolved.getName(),
-                    "reason", "EVOLUTION"))
-                .build());
-        }
-        if (activeEvolution) {
-            ctx.enqueueEvent(ActivePokemonEventFactory.entered(
-                ctx.getGameId(), pb.getUserId(), evolved, ActivePokemonEventFactory.SOURCE_EVOLUTION_ACTIVE));
-        }
-        return evolved;
     }
 
     private void handleAttachEnergy(GameContext ctx, GameAction action) {
@@ -596,24 +566,46 @@ public class MainPhaseState extends AbstractEmptyState {
         if (ability.isOncePerTurn() && targetPokemon.getAbilitiesUsedThisTurn().contains(abilityName)) {
             throw new InvalidActionException("Ability already used this turn: " + abilityName);
         }
-        targetPokemon.getAbilitiesUsedThisTurn().add(abilityName);
 
         Map<String, Object> extra = action.extra() != null ? action.extra() : Map.of();
         UseAbilityContext abilityCtx = new UseAbilityContext(abilityName, targetPokemon, extra);
         List<CardHandler> handlers = handlerRegistry.getActiveHandlersOrdered(ctx.getBoard(), action.playerId());
-        for (CardHandler h : handlers) {
-            h.onBeforeUseAbility(abilityCtx, ctx);
+        try {
+            for (CardHandler h : handlers) {
+                h.onBeforeUseAbility(abilityCtx, ctx);
+            }
+        } catch (GameActionBlockedException e) {
+            // Another card forbids the Ability: nothing was used and there is nothing to choose.
+            ctx.setPendingChoice(null);
+            throw e;
         }
+        targetPokemon.getAbilitiesUsedThisTurn().add(abilityName);
 
+        if (ctx.getPendingChoice() == null) {
+            finishAbility(ctx, action.playerId(), abilityName);
+        }
+        ctx.setLastResult(GameActionResult.success(List.of()));
+    }
+
+    /** The answer to a card that asked something during this phase: always an Ability. */
+    private void handleSelectChoice(GameContext ctx, GameAction action) {
+        ChoiceMade made = ChoiceResolver.resolve(ctx, action, handlerRegistry, statusEffectManager);
+        if (made == null) {
+            return;
+        }
+        if (ctx.getPendingChoice() == null && !made.selected().isEmpty()) {
+            finishAbility(ctx, ctx.getCurrentTurnPlayerId(), made.choice().getSourceName());
+        }
+        ctx.setLastResult(GameActionResult.success(List.of()));
+    }
+
+    private void finishAbility(GameContext ctx, Long playerId, String abilityName) {
         checkAbilityKnockOuts(ctx);
-
         ctx.enqueueEvent(GameEvent.builder()
             .eventType("ABILITY_USED")
             .gameId(ctx.getGameId())
-            .payload(Map.of("playerId", action.playerId(), "abilityName", abilityName))
+            .payload(Map.of("playerId", playerId, "abilityName", abilityName))
             .build());
-
-        ctx.setLastResult(GameActionResult.success(List.of()));
     }
 
     private void handleDeclareAttack(GameContext ctx, GameAction action) {
@@ -788,7 +780,7 @@ public class MainPhaseState extends AbstractEmptyState {
             Card evolution = ctx.getCardLookup().get(selectedIds.get(0));
             InPlayPokemon target = evosodaTarget(pb, evolution, targetId);
             pb.getDeck().remove(evolution.getId());
-            evolve(ctx, pb, target, evolution);
+            Evolution.evolve(ctx, pb, target, evolution);
         }
         SecureShuffle.shuffle(pb.getDeck());
     }
@@ -1098,23 +1090,6 @@ public class MainPhaseState extends AbstractEmptyState {
         return pb.getBench().stream()
             .filter(p -> instanceId.equals(p.getInstanceId()))
             .findFirst().orElse(null);
-    }
-
-    private void replaceInPlay(PlayerBoard pb, InPlayPokemon old, InPlayPokemon evolved) {
-        if (pb.getActive() != null && pb.getActive().getInstanceId().equals(old.getInstanceId())) {
-            pb.setActive(evolved);
-        } else {
-            int idx = -1;
-            for (int i = 0; i < pb.getBench().size(); i++) {
-                if (pb.getBench().get(i).getInstanceId().equals(old.getInstanceId())) {
-                    idx = i;
-                    break;
-                }
-            }
-            if (idx >= 0) {
-                pb.getBench().set(idx, evolved);
-            }
-        }
     }
 
     private boolean isBasicPokemon(Card card) {

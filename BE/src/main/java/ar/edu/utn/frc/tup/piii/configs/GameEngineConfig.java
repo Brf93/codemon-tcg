@@ -4,6 +4,7 @@ import ar.edu.utn.frc.tup.piii.game.engine.cards.CardHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.CardHandlerRegistry;
 import ar.edu.utn.frc.tup.piii.game.engine.service.GameSnapshotService;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.Xy1AttackEffects;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.Xy1ChoiceCards;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.AegislashBusterSwingHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.AegislashKingsShieldHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.AegislashStanceChangeHandler;
@@ -19,7 +20,6 @@ import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.HardCharmHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.ShadowCircleHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.FurfrouFurCoatHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.GreninjaMistSlashHandler;
-import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.GreninjaWaterShurikenHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.InkayPunctureHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.KakunaHardenHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.KrookodileBotherHandler;
@@ -54,7 +54,9 @@ public class GameEngineConfig {
 
     @Bean
     public CardHandlerRegistry cardHandlerRegistry() {
-        return new CardHandlerRegistry(Stream.concat(xy1Handlers().stream(), Xy1AttackEffects.all().stream()).toList());
+        return new CardHandlerRegistry(Stream.of(xy1Handlers(), Xy1AttackEffects.all(), Xy1ChoiceCards.all())
+            .flatMap(List::stream)
+            .toList());
     }
 
     @Bean
@@ -65,7 +67,6 @@ public class GameEngineConfig {
     private List<CardHandler> xy1Handlers() {
         return List.of(
             new GreninjaMistSlashHandler(),
-            new GreninjaWaterShurikenHandler(),
             new RhyperiorRockWreckerHandler(),
             new DugtrioRockTumbleHandler(),
             new InkayPunctureHandler(),

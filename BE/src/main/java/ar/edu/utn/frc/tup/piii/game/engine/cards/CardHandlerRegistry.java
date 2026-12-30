@@ -21,6 +21,11 @@ public class CardHandlerRegistry {
             .collect(Collectors.groupingBy(CardHandler::getCardId));
     }
 
+    /** Every handler of one card, whether or not it is in play. */
+    public List<CardHandler> handlersOf(String cardId) {
+        return cardId == null ? List.of() : handlersByCardId.getOrDefault(cardId, List.of());
+    }
+
     public CardHandler getHandler(String cardId) {
         List<CardHandler> handlers = handlersByCardId.get(cardId);
         return handlers == null || handlers.isEmpty() ? NoOpCardHandler.INSTANCE : handlers.get(0);

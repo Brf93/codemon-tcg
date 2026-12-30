@@ -1,5 +1,6 @@
 package ar.edu.utn.frc.tup.piii.game.engine.model;
 
+import ar.edu.utn.frc.tup.piii.game.engine.service.StatusEffectManager;
 import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -61,6 +62,12 @@ public class AttackRequest {
 
     @Builder.Default
     private AttackResult result = new AttackResult();
+
+    /** What the player chose before attacking; empty if the attack asked nothing or the player declined. */
+    @Builder.Default
+    private List<String> chosen = List.of();
+
+    private StatusEffectManager statusEffects;
 
     @Builder.Default
     private Map<String, Object> extra = new HashMap<>();

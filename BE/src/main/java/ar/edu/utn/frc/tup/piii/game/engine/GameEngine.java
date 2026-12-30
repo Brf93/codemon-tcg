@@ -151,7 +151,8 @@ public class GameEngine {
             ),
             (ctx2, action) -> {
                 Long actingId;
-                if (ctx2.isAwaitingBenchSelection()) actingId = ctx2.getAwaitingBenchSelectionPlayerId();
+                if (ctx2.getPendingChoice() != null) actingId = ctx2.getPendingChoice().getPlayerId();
+                else if (ctx2.isAwaitingBenchSelection()) actingId = ctx2.getAwaitingBenchSelectionPlayerId();
                 else if (ctx2.isAwaitingAttachSelection()) actingId = ctx2.getAwaitingAttachSelectionPlayerId();
                 else if (ctx2.isAwaitingEnergyMoveSelection()) actingId = ctx2.getAwaitingEnergyMovePlayerId();
                 else if (ctx2.isAwaitingSwitchSelection()) actingId = ctx2.getAwaitingSwitchPlayerId();
@@ -184,6 +185,12 @@ public class GameEngine {
      *                   Bot-originated actions pass false to avoid stacking async bot turns.
      */
     private GameActionResult processActionInternal(Long gameId, Long playerId, GameAction action, boolean triggerBot) {
+        return processActionInternal(gameId, playerId, action, triggerBot, true);
+    }
+
+    /** @param playerMove false when the engine acts for a player who ran out of time */
+    private GameActionResult processActionInternal(Long gameId, Long playerId, GameAction action,
+                                                   boolean triggerBot, boolean playerMove) {
         Lock lock = lockRegistry.obtain(lockPrefix + gameId);
         lock.lock();
         GameActionResult result;
@@ -213,7 +220,7 @@ public class GameEngine {
             // We exclude END_TURN and CONCEDE: the timeout job calls processAction
             // with END_TURN itself, so resetting on END_TURN would cancel the auto-
             // CONCEDE escalation; CONCEDE retires the game anyway.
-            if (action.type() != ActionType.END_TURN && action.type() != ActionType.CONCEDE) {
+            if (playerMove && action.type() != ActionType.END_TURN && action.type() != ActionType.CONCEDE) {
                 resetConsecutiveTimeoutCounterFor(gameId, playerId);
             }
 
@@ -236,6 +243,18 @@ public class GameEngine {
                 ctx.handleAction(new GameAction(
                     ActionType.CHOOSE_FIRST_PLAYER, ctx.getPlayer2Id(), null, null, null,
                     Map.of("goesFirst", false)));
+                ctx.drainEvents().forEach(eventPublisher::publish);
+                snapshotRepo.save(gameId, ctx);
+            }
+
+            // PVE fast-path: the bot answers whatever a card asks it, step by step. It may be the
+            // human's card (Mental Trash, Drive Off), so waiting for the bot's turn would lock the match.
+            while ("PVE".equals(ctx.getMatchType())
+                && ctx.getPendingChoice() != null
+                && ctx.getPendingChoice().getPlayerId().equals(ctx.getPlayer2Id())) {
+                var asked = ctx.getPendingChoice();
+                ctx.handleAction(suggestedAnswer(asked));
+                if (ctx.getPendingChoice() == asked) break; // rejected: never loop on it
                 ctx.drainEvents().forEach(eventPublisher::publish);
                 snapshotRepo.save(gameId, ctx);
             }
@@ -490,7 +509,15 @@ public class GameEngine {
             }
             return;
         }
-        if (ctx.isAwaitingBenchSelection()) {
+        if (ctx.getPendingChoice() != null) {
+            if (!playerId.equals(ctx.getPendingChoice().getPlayerId())) {
+                throw new NotYourTurnException("Waiting for a choice from player "
+                    + ctx.getPendingChoice().getPlayerId());
+            }
+            if (action.type() != ActionType.SELECT_CHOICE) {
+                throw new InvalidActionException("Must choose what the card asks first");
+            }
+        } else if (ctx.isAwaitingBenchSelection()) {
             if (!playerId.equals(ctx.getAwaitingBenchSelectionPlayerId())) {
                 throw new NotYourTurnException("Waiting for bench targets from player "
                     + ctx.getAwaitingBenchSelectionPlayerId());
@@ -617,7 +644,9 @@ public class GameEngine {
 
         // 2) TURN — only act if it is now the bot's move.
         boolean botToMove;
-        if (ctx.isAwaitingBenchSelection()) {
+        if (ctx.getPendingChoice() != null) {
+            botToMove = botId.equals(ctx.getPendingChoice().getPlayerId());
+        } else if (ctx.isAwaitingBenchSelection()) {
             botToMove = botId.equals(ctx.getAwaitingBenchSelectionPlayerId());
         } else if (ctx.isAwaitingAttachSelection()) {
             botToMove = botId.equals(ctx.getAwaitingAttachSelectionPlayerId());
@@ -640,6 +669,11 @@ public class GameEngine {
 
         rehydrateContext(ctx);
         botTurnService.executeBotTurn(ctx);
+    }
+
+    private static GameAction suggestedAnswer(ar.edu.utn.frc.tup.piii.game.engine.model.PendingChoice choice) {
+        return new GameAction(ActionType.SELECT_CHOICE, choice.getPlayerId(), null, null, null,
+            Map.of("selectedOptionIds", choice.getSuggested()));
     }
 
     /**
@@ -1006,6 +1040,9 @@ public class GameEngine {
         if (dto.getAwaitingDeckSearchPlayerId() == null
             || !dto.getAwaitingDeckSearchPlayerId().equals(viewerId)) {
             dto.setPendingDeckSearch(null);
+        }
+        if (!viewerId.equals(dto.getAwaitingChoicePlayerId())) {
+            dto.setPendingChoice(null);
         }
         if (dto.getAwaitingAttachSelectionPlayerId() == null
             || !dto.getAwaitingAttachSelectionPlayerId().equals(viewerId)) {
@@ -1395,6 +1432,14 @@ public class GameEngine {
         // so the pipeline can finish. END_TURN cannot fire while awaitingBenchSelection
         // is set — the next tick will pick up the (now-resumed) turn and force END_TURN.
         GameContext ctxSnapshot = snapshotRepo.loadLatest(gameId).orElse(null);
+        if (ctxSnapshot != null && ctxSnapshot.getPendingChoice() != null) {
+            var choice = ctxSnapshot.getPendingChoice();
+            log.info("{}: answering a pending choice for game={} player={}",
+                antiStallTimeout ? "Turn timeout" : "Turn deadline", gameId, choice.getPlayerId());
+            processActionInternal(gameId, choice.getPlayerId(), suggestedAnswer(choice), true, false);
+            return;
+        }
+
         if (ctxSnapshot != null
             && ctxSnapshot.isAwaitingBenchSelection()
             && currentPlayerId.equals(ctxSnapshot.getAwaitingBenchSelectionPlayerId())
