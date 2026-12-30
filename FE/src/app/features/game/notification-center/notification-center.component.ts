@@ -13,6 +13,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { WebSocketService } from '../game-board/websocket.service';
 import { EventSequencerService } from '../services/event-sequencer.service';
 import { GameEvent } from '../game-board/game.models';
+import { playedCardPhrase } from '../utils/played-card.utils';
 
 interface Toast {
   id: number;
@@ -455,17 +456,17 @@ export class NotificationCenterComponent implements OnDestroy {
       case 'POKEMON_KO':
         return this.translate.instant('GAME.NOTIFICATION.KNOCKED_OUT');
       case 'POKEMON_PLAYED':
-        return this.translate.instant('GAME.NOTIFICATION.PLAYED_BENCH', { label: this.playerLabel(p['playerId']) });
+        return this.translate.instant(this.sentenceKey('GAME.NOTIFICATION.PLAYED_BENCH', p['playerId']), { label: this.playerLabel(p['playerId']) });
       case 'ENERGY_ATTACHED':
-        return this.translate.instant('GAME.NOTIFICATION.ATTACHED_ENERGY', { label: this.playerLabel(p['playerId']) });
+        return this.translate.instant(this.sentenceKey('GAME.NOTIFICATION.ATTACHED_ENERGY', p['playerId']), { label: this.playerLabel(p['playerId']) });
       case 'TRAINER_PLAYED':
-        return this.translate.instant('GAME.NOTIFICATION.PLAYED_TYPE', { label: this.playerLabel(p['playerId']), type: String(p['trainerType'] ?? 'Trainer').toLowerCase() });
+        return this.translate.instant(this.sentenceKey('GAME.NOTIFICATION.PLAYED_TYPE', p['playerId']), { label: this.playerLabel(p['playerId']), card: playedCardPhrase(this.translate, p['trainerType']) });
       case 'ABILITY_USED':
-        return this.translate.instant('GAME.NOTIFICATION.USED_ABILITY', { label: this.playerLabel(p['playerId']), ability: String(p['abilityName'] ?? this.translate.instant('GAME.NOTIFICATION.AN_ABILITY')) });
+        return this.translate.instant(this.sentenceKey('GAME.NOTIFICATION.USED_ABILITY', p['playerId']), { label: this.playerLabel(p['playerId']), ability: String(p['abilityName'] ?? this.translate.instant('GAME.NOTIFICATION.AN_ABILITY')) });
       case 'RETREAT':
-        return this.translate.instant('GAME.NOTIFICATION.RETREATED', { label: this.playerLabel(p['playerId']) });
+        return this.translate.instant(this.sentenceKey('GAME.NOTIFICATION.RETREATED', p['playerId']), { label: this.playerLabel(p['playerId']) });
       case 'ACTIVE_REPLACED':
-        return this.translate.instant('GAME.NOTIFICATION.PROMOTED', { label: this.playerLabel(p['playerId']) });
+        return this.translate.instant(this.sentenceKey('GAME.NOTIFICATION.PROMOTED', p['playerId']), { label: this.playerLabel(p['playerId']) });
       case 'DAMAGE_DEALT':
         return this.damageMessage(event);
       case 'PRIZE_AVAILABLE':
@@ -599,6 +600,11 @@ export class NotificationCenterComponent implements OnDestroy {
     return actionEvents.has(event.eventType)
       && this.myUserId() !== null
       && playerId !== this.myUserId();
+  }
+
+  /** Sentences about me are in second person and have their own `_OWN` key. */
+  private sentenceKey(key: string, playerId: unknown): string {
+    return Number(playerId) === this.myUserId() ? `${key}_OWN` : key;
   }
 
   private playerLabel(playerId: unknown): string {

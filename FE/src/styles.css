@@ -488,10 +488,10 @@ html, body {
 .game-modal-description {
   max-width: 38rem;
   margin: .65rem auto 0;
-  color: var(--text-secondary);
+  color: var(--text-primary);
   font-family: var(--font-family-base);
   font-size: .85rem;
-  font-weight: 200;
+  font-weight: 400;
   line-height: 1.5;
   text-wrap: pretty;
 }

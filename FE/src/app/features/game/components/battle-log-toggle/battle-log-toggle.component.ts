@@ -15,6 +15,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { GameEvent } from '../../game-board/game.models';
 import { EventSequencerService } from '../../services/event-sequencer.service';
 import { actionErrorMessage } from '../../utils/action-error.utils';
+import { playedCardPhrase } from '../../utils/played-card.utils';
 
 interface BattleLogEntry {
   id: number;
@@ -130,57 +131,57 @@ export class BattleLogToggleComponent implements AfterViewChecked {
 
   private messageFor(event: GameEvent): string {
     const p = event.payload ?? {};
-    const player = this.playerLabel(p['playerId']);
+    const player = this.translate.instant('GAME.NOTIFICATION.OPPONENT_LABEL');
 
     switch (event.eventType) {
       case 'GAME_START':
-        return this.translate.instant('GAME.LOG.GAME_START', {
-          player: this.playerLabel(p['firstPlayerId']),
+        return this.translate.instant(this.sentenceKey('GAME.LOG.GAME_START', p['firstPlayerId']), {
+          player,
         });
       case 'TURN_START':
-        return this.translate.instant('GAME.LOG.TURN_START', {
+        return this.translate.instant(this.sentenceKey('GAME.LOG.TURN_START', p['playerId']), {
           turn: p['turnNumber'] ?? '',
           player,
         });
       case 'CARD_DRAWN':
-        return this.translate.instant('GAME.LOG.CARD_DRAWN', { player });
+        return this.translate.instant(this.sentenceKey('GAME.LOG.CARD_DRAWN', p['playerId']), { player });
       case 'CARDS_DRAWN':
-        return this.translate.instant('GAME.LOG.CARDS_DRAWN', {
+        return this.translate.instant(this.sentenceKey('GAME.LOG.CARDS_DRAWN', p['playerId']), {
           player,
           count: p['count'] ?? p['cardsDrawn'] ?? '',
         });
       case 'MULLIGAN':
-        return this.translate.instant('GAME.LOG.MULLIGAN', {
+        return this.translate.instant(this.sentenceKey('GAME.LOG.MULLIGAN', p['playerId']), {
           player,
           count: p['mulliganCount'] ?? 1,
         });
       case 'POKEMON_PLAYED':
-        return this.translate.instant('GAME.LOG.POKEMON_PLAYED', {
+        return this.translate.instant(this.sentenceKey('GAME.LOG.POKEMON_PLAYED', p['playerId']), {
           player,
           pokemon: p['pokemonName'] ?? this.translate.instant('GAME.LOG.A_POKEMON'),
         });
       case 'POKEMON_EVOLVED':
-        return this.translate.instant('GAME.LOG.POKEMON_EVOLVED', {
+        return this.translate.instant(this.sentenceKey('GAME.LOG.POKEMON_EVOLVED', p['playerId']), {
           player,
           pokemon: p['pokemonName'] ?? this.translate.instant('GAME.LOG.A_POKEMON'),
         });
       case 'ENERGY_ATTACHED':
-        return this.translate.instant('GAME.LOG.ENERGY_ATTACHED', { player });
+        return this.translate.instant(this.sentenceKey('GAME.LOG.ENERGY_ATTACHED', p['playerId']), { player });
       case 'TRAINER_PLAYED':
-        return this.translate.instant('GAME.LOG.TRAINER_PLAYED', {
+        return this.translate.instant(this.sentenceKey('GAME.LOG.TRAINER_PLAYED', p['playerId']), {
           player,
-          type: String(p['trainerType'] ?? 'Trainer').toLowerCase(),
+          card: playedCardPhrase(this.translate, p['trainerType']),
         });
       case 'ABILITY_USED':
-        return this.translate.instant('GAME.LOG.ABILITY_USED', {
+        return this.translate.instant(this.sentenceKey('GAME.LOG.ABILITY_USED', p['playerId']), {
           player,
           ability: p['abilityName'] ?? '',
         });
       case 'RETREAT':
-        return this.translate.instant('GAME.LOG.RETREAT', { player });
+        return this.translate.instant(this.sentenceKey('GAME.LOG.RETREAT', p['playerId']), { player });
       case 'ACTIVE_REPLACED':
       case 'POKEMON_SWITCHED':
-        return this.translate.instant('GAME.LOG.ACTIVE_REPLACED', { player });
+        return this.translate.instant(this.sentenceKey('GAME.LOG.ACTIVE_REPLACED', p['playerId']), { player });
       case 'ATTACK_DECLARED':
         return this.translate.instant('GAME.LOG.ATTACK_DECLARED', {
           attack: p['attackName'] ?? '',
@@ -192,15 +193,15 @@ export class BattleLogToggleComponent implements AfterViewChecked {
       case 'POKEMON_KO':
         return this.translate.instant('GAME.LOG.POKEMON_KO');
       case 'PRIZE_AVAILABLE':
-        return this.translate.instant('GAME.LOG.PRIZE_AVAILABLE', { player });
+        return this.translate.instant(this.sentenceKey('GAME.LOG.PRIZE_AVAILABLE', p['playerId']), { player });
       case 'PRIZE_TAKEN':
-        return this.translate.instant('GAME.LOG.PRIZE_TAKEN', { player });
+        return this.translate.instant(this.sentenceKey('GAME.LOG.PRIZE_TAKEN', p['playerId']), { player });
       case 'ENERGY_DISCARDED':
         return this.translate.instant('GAME.LOG.ENERGY_DISCARDED', {
           count: Array.isArray(p['cardIds']) ? p['cardIds'].length : 1,
         });
       case 'ENERGY_MOVED':
-        return this.translate.instant('GAME.LOG.ENERGY_MOVED', { player });
+        return this.translate.instant(this.sentenceKey('GAME.LOG.ENERGY_MOVED', p['playerId']), { player });
       case 'STATUS_APPLIED':
         return this.translate.instant('GAME.LOG.STATUS_APPLIED', {
           pokemon: p['pokemonName'] ?? this.translate.instant('GAME.LOG.A_POKEMON'),
@@ -231,18 +232,18 @@ export class BattleLogToggleComponent implements AfterViewChecked {
           result: this.translate.instant(`GAME.LOG.${String(p['result'] ?? 'HEADS')}`),
         });
       case 'PLAYER_DISCONNECTED':
-        return this.translate.instant('GAME.LOG.PLAYER_DISCONNECTED', { player });
+        return this.translate.instant(this.sentenceKey('GAME.LOG.PLAYER_DISCONNECTED', p['playerId']), { player });
       case 'PLAYER_RECONNECTED':
-        return this.translate.instant('GAME.LOG.PLAYER_RECONNECTED', { player });
+        return this.translate.instant(this.sentenceKey('GAME.LOG.PLAYER_RECONNECTED', p['playerId']), { player });
       case 'TURN_TIMEOUT':
-        return this.translate.instant('GAME.LOG.TURN_TIMEOUT', { player });
+        return this.translate.instant(this.sentenceKey('GAME.LOG.TURN_TIMEOUT', p['playerId']), { player });
       case 'TURN_DEADLINE_EXPIRED':
-        return this.translate.instant('GAME.LOG.TURN_DEADLINE_EXPIRED', { player });
+        return this.translate.instant(this.sentenceKey('GAME.LOG.TURN_DEADLINE_EXPIRED', p['playerId']), { player });
       case 'SUDDEN_DEATH_START':
         return this.translate.instant('GAME.LOG.SUDDEN_DEATH_START');
       case 'GAME_OVER':
-        return this.translate.instant('GAME.LOG.GAME_OVER', {
-          player: this.playerLabel(p['winnerId']),
+        return this.translate.instant(this.sentenceKey('GAME.LOG.GAME_OVER', p['winnerId']), {
+          player,
         });
       case 'ACTION_REJECTED':
         return this.translate.instant('GAME.LOG.ACTION_REJECTED', {
@@ -253,10 +254,9 @@ export class BattleLogToggleComponent implements AfterViewChecked {
     }
   }
 
-  private playerLabel(playerId: unknown): string {
-    return Number(playerId) === this.myUserId()
-      ? this.translate.instant('GAME.NOTIFICATION.YOU_LABEL')
-      : this.translate.instant('GAME.NOTIFICATION.OPPONENT_LABEL');
+  /** Sentences about me are in second person and have their own `_OWN` key. */
+  private sentenceKey(key: string, playerId: unknown): string {
+    return Number(playerId) === this.myUserId() ? `${key}_OWN` : key;
   }
 
   private conditionLabel(value: unknown): string {

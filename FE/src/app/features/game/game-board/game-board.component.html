@@ -63,6 +63,12 @@
   </div>
 }
 
+@if (rivalChoosingNotice()) {
+  <div class="target-select-banner rival-choosing-banner" role="status">
+    <span class="target-select-prompt">{{ 'GAME.BOARD.OPPONENT_CHOOSING' | translate }}</span>
+  </div>
+}
+
 @if (coinFlipOverlay.currentFlip(); as data) {
   <app-coin-flip-overlay
     [variant]="data.variant"
@@ -242,7 +248,7 @@
       [myBench]="myBoard()?.bench ?? []"
       [activeEnergySummaries]="myBoard()?.activeEnergySummaries ?? []"
       [gameFinished]="gameFinished()"
-      [actionLocked]="isActionLocked()"
+      [actionLocked]="controlsLocked()"
       (actionEmitted)="onAction($event)"
     />
   </div>
@@ -270,7 +276,7 @@
     [suppressHoverLift]="handDragging()"
     [attacksEnabled]="activeAttacksEnabled()"
     [firstTurnAttackBlocked]="firstTurnAttackBlocked()"
-    [actionLocked]="isActionLocked()"
+    [actionLocked]="controlsLocked()"
     (select)="onActivePokemonSelected($event)"
     (attackDeclared)="onActiveAttackDeclared($event)"
     (cardDropped)="onActiveCardDropped($event)"
@@ -333,7 +339,7 @@
     <app-prize-stack
       side="player"
       [count]="myBoard()?.prizesCount ?? 0"
-      [canTake]="amIAwaitingPrize()"
+      [canTake]="amIAwaitingPrize() && !rivalChoosing()"
       (takePrize)="onTakePrize()"
     />
   </div>

@@ -48,6 +48,24 @@ export function choiceWindowSignal(source: ChoiceWindowSource): Signal<DeckDisca
   return shown.asReadonly();
 }
 
+/**
+ * `source`, but true only after it has held for `ms`: a bot answers at once and must not
+ * make a notice flash. Must be called in an injection context.
+ */
+export function lastingSignal(source: () => boolean, ms: number): Signal<boolean> {
+  const lasting = signal(false);
+  const current = computed(source);
+  effect((onCleanup) => {
+    if (!current()) {
+      lasting.set(false);
+      return;
+    }
+    const timer = setTimeout(() => lasting.set(true), ms);
+    onCleanup(() => clearTimeout(timer));
+  });
+  return computed(() => current() && lasting());
+}
+
 /** Every card whose image or name the window needs. */
 export function choiceCardIds(choice: PendingChoiceDTO): string[] {
   const ids = [choice.sourceCardId, choice.shownCardId, ...choice.options.map((o) => o.cardId)];

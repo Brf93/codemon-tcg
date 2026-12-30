@@ -89,7 +89,7 @@ export interface DeckDiscardBrowserConfig {
               type="button"
               class="browser-card"
               [class.browser-card--selected]="isSelected(card.instanceKey)"
-              [class.browser-card--disabled]="!card.eligible"
+              [class.browser-card--disabled]="!card.eligible && !isRevealOnly()"
               [disabled]="!card.eligible || !!config().choices"
               [attr.aria-pressed]="isSelected(card.instanceKey)"
               (click)="toggle(card)"
@@ -207,6 +207,10 @@ export interface DeckDiscardBrowserConfig {
       border-color: #e8c547;
       background: rgba(201, 162, 39, .12);
       box-shadow: 0 0 0 3px rgba(201, 162, 39, .13);
+    }
+    /* Shown but not pickable (revealed cards, a question's card): full colour. */
+    .browser-card:disabled:not(.browser-card--disabled) {
+      cursor: default;
     }
     .browser-card--disabled {
       opacity: .35;

@@ -323,72 +323,6 @@
   0%, 100% { border-color: rgba(201, 162, 39, .2); }
   50%      { border-color: rgba(201, 162, 39, .48); }
 }
-@media (max-width: 640px) {
-  .action-error-toast,
-  .action-feedback-toast,
-  .target-select-banner {
-    left: .75rem;
-    right: .75rem;
-    width: auto;
-    max-width: none;
-    padding: .5rem .7rem;
-    border-radius: 10px;
-    font-size: .72rem;
-    z-index: calc(var(--z-toasts, 60) + 10);
-  }
-
-  .action-error-toast,
-  .action-feedback-toast {
-    top: max(3.4rem, calc(env(safe-area-inset-top) + 3.4rem));
-  }
-
-  .target-select-banner {
-    top: auto;
-    bottom: calc(var(--hand-zone-h, 112px) + 10.25rem + max(.5rem, env(safe-area-inset-bottom)));
-    flex-direction: row;
-    justify-content: space-between;
-    gap: .6rem;
-    text-align: left;
-  }
-
-  .combat-banner {
-    top: auto;
-    left: .75rem;
-    right: .75rem;
-    bottom: calc(var(--hand-zone-h, 112px) + 8.55rem + max(.5rem, env(safe-area-inset-bottom)));
-    width: auto;
-    max-width: none;
-    padding: .48rem .7rem;
-    font-size: .68rem;
-    letter-spacing: .04em;
-  }
-
-  .prize-reminder-banner {
-    top: auto;
-    left: .75rem;
-    right: .75rem;
-    bottom: calc(var(--hand-zone-h, 112px) + 10.25rem + max(.5rem, env(safe-area-inset-bottom)));
-    gap: .45rem;
-    width: auto;
-    padding: .5rem;
-    z-index: calc(var(--z-toasts, 60) + 11);
-  }
-  .prize-reminder-banner__eyebrow {
-    display: none;
-  }
-  .prize-reminder-banner__text {
-    font-size: .8rem;
-  }
-
-  .slow-network-badge {
-    bottom: calc(var(--hand-zone-h, 112px) + .65rem + max(.5rem, env(safe-area-inset-bottom)));
-    width: min(16rem, calc(100vw - 1.5rem));
-    justify-content: center;
-    padding: .46rem .7rem;
-    font-size: .68rem;
-  }
-}
-
 /* ── Target select banner (Plan 09 prompts) ───────────────────────── */
 .target-select-banner {
   position: fixed;
@@ -411,6 +345,9 @@
   text-align: center;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
   animation: slide-in-left .18s ease-out;
+}
+.rival-choosing-banner {
+  pointer-events: none;
 }
 .target-select-banner--opponent {
   border-color: rgba(244, 63, 94, .2);
@@ -1047,6 +984,100 @@
   .combat-banner {
     right: 1rem;
     width: min(300px, calc(100vw - 2rem));
+  }
+}
+
+/* Phone overrides: they must stay after the base and tablet rules they replace. */
+@media (max-width: 640px) {
+  .action-error-toast,
+  .action-feedback-toast,
+  .target-select-banner {
+    left: .75rem;
+    right: .75rem;
+    width: auto;
+    max-width: none;
+    padding: .5rem .7rem;
+    border-radius: 10px;
+    font-size: .72rem;
+    z-index: calc(var(--z-toasts, 60) + 10);
+  }
+
+  .action-error-toast,
+  .action-feedback-toast {
+    top: max(3.4rem, calc(env(safe-area-inset-top) + 3.4rem));
+  }
+
+  /* One-line strips in the gap between the rival's Bench and Active. */
+  .target-select-banner,
+  .prize-reminder-banner {
+    top: 18.5vh;
+  }
+  .target-select-banner {
+    flex-direction: row;
+    justify-content: space-between;
+    gap: .6rem;
+    padding-block: 0;
+    text-align: left;
+  }
+  /* Narrower: it has no button and fits between the rival's Prizes and Stadium. */
+  .rival-choosing-banner {
+    left: 23vw;
+    right: 39vw;
+    width: auto;
+    justify-content: center;
+    padding-block: .2rem;
+    text-align: center;
+  }
+
+  .combat-banner {
+    top: auto;
+    left: .75rem;
+    right: .75rem;
+    bottom: calc(var(--hand-zone-h, 112px) + 8.55rem + max(.5rem, env(safe-area-inset-bottom)));
+    width: auto;
+    max-width: none;
+    padding: .48rem .7rem;
+    font-size: .68rem;
+    letter-spacing: .04em;
+  }
+
+  .prize-reminder-banner {
+    left: .75rem;
+    right: .75rem;
+    gap: .45rem;
+    width: auto;
+    padding: .5rem;
+    z-index: calc(var(--z-toasts, 60) + 11);
+  }
+  .prize-reminder-banner__eyebrow {
+    display: none;
+  }
+  .prize-reminder-banner__text {
+    font-size: .8rem;
+  }
+
+  .slow-network-badge {
+    bottom: calc(var(--hand-zone-h, 112px) + .65rem + max(.5rem, env(safe-area-inset-bottom)));
+    width: min(16rem, calc(100vw - 1.5rem));
+    justify-content: center;
+    padding: .46rem .7rem;
+    font-size: .68rem;
+  }
+}
+
+/* Tablet upright: the same gap. */
+@media (min-width: 641px) and (max-width: 900px) and (orientation: portrait) {
+  .rival-choosing-banner {
+    top: 22.5vh;
+  }
+}
+
+/* Phone on its side: the only free spot is left of my Bench, between both Prize stacks. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .rival-choosing-banner {
+    left: .5rem;
+    top: 39.5vh;
+    width: 7.5rem;
   }
 }
 

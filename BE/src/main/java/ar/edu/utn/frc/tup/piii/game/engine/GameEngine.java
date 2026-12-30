@@ -44,6 +44,7 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledFuture;
@@ -77,6 +78,7 @@ public class GameEngine {
      * expired turn ends the game automatically.
      */
     public static final int CONSECUTIVE_TIMEOUTS_FOR_CONCEDE = 3;
+    private static final int MAX_ACTIONS_PER_TIMEOUT = 8;
 
     /**
      * How long a game stuck in SETUP must remain past its {@code next_timeout_at}
@@ -200,6 +202,8 @@ public class GameEngine {
             if (ctx.isFinished()) {
                 return GameActionResult.failure("Game is already finished");
             }
+            Long awaitedBefore = awaitedPlayerId(ctx);
+            int turnBefore = ctx.getTurnNumber();
 
             try {
                 if (action.type() == ActionType.CONCEDE) {
@@ -343,6 +347,13 @@ public class GameEngine {
                     ctx.getEndReason(),
                     ctx.getKoExperienceByPlayerId());
                 matchResults.values().forEach(matchResult -> publishMatchResult(gameId, matchResult));
+            }
+
+            // Whoever has to act next gets a whole turn clock: nobody is timed out for the other one's time.
+            if (ctx.getTurnNumber() == turnBefore && ctx.getTurnStartedAt() != null
+                && !Objects.equals(awaitedBefore, awaitedPlayerId(ctx))) {
+                ctx.setTurnStartedAt(Instant.now());
+                snapshotRepo.save(gameId, ctx);
             }
 
             persistTurnDeadline(ctx);
@@ -643,32 +654,73 @@ public class GameEngine {
         }
 
         // 2) TURN — only act if it is now the bot's move.
-        boolean botToMove;
-        if (ctx.getPendingChoice() != null) {
-            botToMove = botId.equals(ctx.getPendingChoice().getPlayerId());
-        } else if (ctx.isAwaitingBenchSelection()) {
-            botToMove = botId.equals(ctx.getAwaitingBenchSelectionPlayerId());
-        } else if (ctx.isAwaitingAttachSelection()) {
-            botToMove = botId.equals(ctx.getAwaitingAttachSelectionPlayerId());
-        } else if (ctx.isAwaitingEnergyMoveSelection()) {
-            botToMove = botId.equals(ctx.getAwaitingEnergyMovePlayerId());
-        } else if (ctx.isAwaitingSwitchSelection()) {
-            botToMove = botId.equals(ctx.getAwaitingSwitchPlayerId());
-        } else if (ctx.isAwaitingDeckSearchSelection()) {
-            botToMove = botId.equals(ctx.getAwaitingDeckSearchPlayerId());
-        } else if (ctx.isAwaitingReplacement()) {
-            botToMove = botId.equals(ctx.getAwaitingReplacementPlayerId());
-        } else if (ctx.isAwaitingPrize()) {
-            botToMove = botId.equals(ctx.getAwaitingPrizePlayerId());
-        } else {
-            botToMove = botId.equals(ctx.getCurrentTurnPlayerId());
-        }
+        boolean botToMove = botId.equals(awaitedPlayerId(ctx));
         if (!botToMove || "SETUP".equals(ctx.getCurrentStateName())) {
             return;
         }
 
         rehydrateContext(ctx);
         botTurnService.executeBotTurn(ctx);
+    }
+
+    /** Who the match is waiting for, in the order {@link #validateTurn} enforces. */
+    private static Long awaitedPlayerId(GameContext ctx) {
+        if (ctx.getPendingChoice() != null) return ctx.getPendingChoice().getPlayerId();
+        if (ctx.isAwaitingBenchSelection()) return ctx.getAwaitingBenchSelectionPlayerId();
+        if (ctx.isAwaitingAttachSelection()) return ctx.getAwaitingAttachSelectionPlayerId();
+        if (ctx.isAwaitingEnergyMoveSelection()) return ctx.getAwaitingEnergyMovePlayerId();
+        if (ctx.isAwaitingSwitchSelection()) return ctx.getAwaitingSwitchPlayerId();
+        if (ctx.isAwaitingDeckSearchSelection()) return ctx.getAwaitingDeckSearchPlayerId();
+        if (ctx.isAwaitingReplacement()) return ctx.getAwaitingReplacementPlayerId();
+        if (ctx.isAwaitingPrize()) return ctx.getAwaitingPrizePlayerId();
+        return ctx.getCurrentTurnPlayerId();
+    }
+
+    /** The answer given for a player who owes one and ran out of time; null when nothing is owed. */
+    private GameAction defaultAnswer(GameContext ctx) {
+        if (ctx.getPendingChoice() != null) return suggestedAnswer(ctx.getPendingChoice());
+        if (ctx.isAwaitingBenchSelection()) return buildBotBenchSelection(ctx);
+        if (ctx.isAwaitingAttachSelection()) return buildBotAttachSelection(ctx);
+        if (ctx.isAwaitingEnergyMoveSelection()) return buildDefaultEnergyMove(ctx);
+        if (ctx.isAwaitingSwitchSelection()) return buildBotSwitchSelection(ctx);
+        if (ctx.isAwaitingDeckSearchSelection()) return buildDefaultDeckSearch(ctx);
+        if (ctx.isAwaitingReplacement()) return buildBotReplacement(ctx);
+        if (ctx.isAwaitingPrize()) {
+            return new GameAction(ActionType.TAKE_PRIZE, ctx.getAwaitingPrizePlayerId(), null, null, null, null);
+        }
+        return null;
+    }
+
+    /** First movable Energy, onto the valid Benched Pokemon with the most HP left. */
+    private GameAction buildDefaultEnergyMove(GameContext ctx) {
+        var pending = ctx.getPendingEnergyMove();
+        if (pending == null || pending.getAvailableEnergyIndices().isEmpty()) {
+            return null;
+        }
+        Long playerId = ctx.getAwaitingEnergyMovePlayerId();
+        var board = ctx.getPlayerBoard(playerId);
+        int energyIndex = pending.getAvailableEnergyIndices().get(0);
+        return board.getBench().stream()
+            .filter(p -> pending.getAvailableTargetInstanceIds().contains(p.getInstanceId()))
+            .max(java.util.Comparator.comparingInt(
+                ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon::getCurrentHp))
+            .map(target -> new GameAction(ActionType.SELECT_ENERGY_MOVE, playerId, null,
+                target.getInstanceId(), null, Map.of("energyIndex", energyIndex)))
+            .orElse(null);
+    }
+
+    /** First eligible card still in the deck; without one the search ends empty-handed. */
+    private GameAction buildDefaultDeckSearch(GameContext ctx) {
+        var pending = ctx.getPendingDeckSearch();
+        if (pending == null) {
+            return null;
+        }
+        Long playerId = ctx.getAwaitingDeckSearchPlayerId();
+        String cardId = pending.getEligibleCardIds().stream()
+            .filter(ctx.getPlayerBoard(playerId).getDeck()::contains)
+            .findFirst()
+            .orElse(null);
+        return new GameAction(ActionType.SELECT_DECK_SEARCH_TARGET, playerId, cardId, null, null, null);
     }
 
     private static GameAction suggestedAnswer(ar.edu.utn.frc.tup.piii.game.engine.model.PendingChoice choice) {
@@ -1197,7 +1249,7 @@ public class GameEngine {
         processActionInternal(gameId, ackerId, new GameAction(
             ActionType.MULLIGAN_ACK, ackerId, null, null, null,
             Map.of("revealId", revealId)
-        ), true);
+        ), true, false);
     }
 
     // -------------------------------------------------------------------------
@@ -1410,136 +1462,64 @@ public class GameEngine {
         forceEndTurnAfterExpiredDeadline(game, currentPlayerId, false);
     }
 
+    /**
+     * The player the match is waiting for ran out of time: the engine answers whatever they owe and, if it
+     * was their own turn, ends it. Only an expired turn counts towards the automatic concede.
+     */
     private void forceEndTurnAfterExpiredDeadline(Game game, Long currentPlayerId, boolean antiStallTimeout) {
         Long gameId = game.getId();
+        String clock = antiStallTimeout ? "Turn timeout" : "Turn deadline";
+        GameContext ctx = snapshotRepo.loadLatest(gameId).orElse(null);
+        Long awaited = ctx == null ? null : awaitedPlayerId(ctx);
+        Long absentId = awaited == null ? currentPlayerId : awaited;
 
-        // Reconnection-window expiry: if the timed-out player is the disconnected one
-        // and they haven't come back within the grace window, they lose by CONCEDE.
-        boolean disconnectedExpired = game.getDisconnectedPlayerId() != null
-            && game.getDisconnectedPlayerId().equals(currentPlayerId);
-
-        if (antiStallTimeout && disconnectedExpired) {
-            log.info("Reconnection window expired: CONCEDE game={} player={}", gameId, currentPlayerId);
-            game.setNextTimeoutAt(null);
-            game.setTurnDeadlineAt(null);
-            gameRepository.save(game);
-            processAction(gameId, currentPlayerId,
-                new GameAction(ActionType.CONCEDE, currentPlayerId, null, null, null, null));
+        // Reconnection-window expiry: a disconnected player who did not come back in time
+        // loses by CONCEDE, whether or not it is their turn.
+        Long disconnectedId = game.getDisconnectedPlayerId();
+        if (antiStallTimeout && disconnectedId != null
+            && (disconnectedId.equals(absentId) || reconnectionWindowClosed(game))) {
+            log.info("Reconnection window expired: CONCEDE game={} player={}", gameId, disconnectedId);
+            renewClockWhileResolving(game);
+            processAction(gameId, disconnectedId,
+                new GameAction(ActionType.CONCEDE, disconnectedId, null, null, null, null));
             return;
         }
 
-        // If the timed-out player owes a bench-target selection, auto-pick at random
-        // so the pipeline can finish. END_TURN cannot fire while awaitingBenchSelection
-        // is set — the next tick will pick up the (now-resumed) turn and force END_TURN.
-        GameContext ctxSnapshot = snapshotRepo.loadLatest(gameId).orElse(null);
-        if (ctxSnapshot != null && ctxSnapshot.getPendingChoice() != null) {
-            var choice = ctxSnapshot.getPendingChoice();
-            log.info("{}: answering a pending choice for game={} player={}",
-                antiStallTimeout ? "Turn timeout" : "Turn deadline", gameId, choice.getPlayerId());
-            processActionInternal(gameId, choice.getPlayerId(), suggestedAnswer(choice), true, false);
-            return;
-        }
-
-        if (ctxSnapshot != null
-            && ctxSnapshot.isAwaitingBenchSelection()
-            && currentPlayerId.equals(ctxSnapshot.getAwaitingBenchSelectionPlayerId())
-            && ctxSnapshot.getPendingBenchDamage() != null) {
-            List<ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon> bench =
-                ctxSnapshot.getOpponentBoard(currentPlayerId).getBench();
-            int count = ctxSnapshot.getPendingBenchDamage().getCount();
-            List<ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon> shuffled =
-                new java.util.ArrayList<>(bench);
-            SecureShuffle.shuffle(shuffled);
-            List<String> picks = shuffled.stream()
-                .limit(count)
-                .map(ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon::getInstanceId)
-                .toList();
-            log.info("{}: auto-picking bench targets for game={} player={}",
-                antiStallTimeout ? "Turn timeout" : "Turn deadline", gameId, currentPlayerId);
-            processAction(gameId, currentPlayerId, new GameAction(
-                ActionType.SELECT_BENCH_TARGETS, currentPlayerId, null, null, null,
-                Map.of("selectedInstanceIds", picks)));
-            return;
-        }
-
-        // Symmetric path for a pending Seafaring-style attach: auto-distribute
-        // randomly so the pipeline can finish and the turn can end.
-        if (ctxSnapshot != null
-            && ctxSnapshot.isAwaitingAttachSelection()
-            && currentPlayerId.equals(ctxSnapshot.getAwaitingAttachSelectionPlayerId())
-            && ctxSnapshot.getPendingDiscardEnergyAttach() != null) {
-            var ownBench = ctxSnapshot.getPlayerBoard(currentPlayerId).getBench();
-            int count = ctxSnapshot.getPendingDiscardEnergyAttach().getCount();
-            if (ownBench != null && !ownBench.isEmpty() && count > 0) {
-                List<ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon> shuffled =
-                    new java.util.ArrayList<>(ownBench);
-                SecureShuffle.shuffle(shuffled);
-                List<String> picks = new java.util.ArrayList<>(count);
-                for (int i = 0; i < count; i++) {
-                    picks.add(shuffled.get(i % shuffled.size()).getInstanceId());
-                }
-                log.info("{}: auto-picking attach targets for game={} player={}",
-                    antiStallTimeout ? "Turn timeout" : "Turn deadline", gameId, currentPlayerId);
-                processAction(gameId, currentPlayerId, new GameAction(
-                    ActionType.SELECT_ATTACH_TARGETS, currentPlayerId, null, null, null,
-                    Map.of("selectedInstanceIds", picks)));
-                return;
-            }
-        }
-
-        // Symmetric path for a pending switch (Rapid Spin et al.): auto-pick a
-        // random live bench Pokémon so the queue drains and the turn can end.
-        if (ctxSnapshot != null
-            && ctxSnapshot.isAwaitingSwitchSelection()
-            && currentPlayerId.equals(ctxSnapshot.getAwaitingSwitchPlayerId())) {
-            var ownBench = ctxSnapshot.getPlayerBoard(currentPlayerId).getBench();
-            List<ar.edu.utn.frc.tup.piii.game.engine.model.InPlayPokemon> alive =
-                new java.util.ArrayList<>();
-            for (var p : ownBench) {
-                if (p != null && p.getCurrentHp() > 0) alive.add(p);
-            }
-            if (!alive.isEmpty()) {
-                SecureShuffle.shuffle(alive);
-                String picked = alive.get(0).getInstanceId();
-                log.info("{}: auto-picking switch target for game={} player={}",
-                    antiStallTimeout ? "Turn timeout" : "Turn deadline", gameId, currentPlayerId);
-                processAction(gameId, currentPlayerId, new GameAction(
-                    ActionType.SELECT_SWITCH_TARGET, currentPlayerId, null, picked, null,
-                    Map.of("targetInstanceId", picked)));
-                return;
-            }
-            // Defensive: nothing live to pick. Force the queue to drop the head
-            // (engine's handleSelectSwitchTarget would have done the same) via a
-            // best-effort save; next tick will fall through to force END_TURN.
-            log.warn("Turn timeout with awaitingSwitchSelection but no live bench: clearing queue game={} player={}",
-                gameId, currentPlayerId);
-            ctxSnapshot.getPendingSwitches().poll();
-            if (ctxSnapshot.getPendingSwitches().isEmpty()) {
-                ctxSnapshot.setAwaitingSwitchSelection(false);
-                ctxSnapshot.setAwaitingSwitchPlayerId(null);
+        // A queued switch with no live Benched Pokemon has no answer: drop it.
+        if (ctx != null && ctx.getPendingChoice() == null && ctx.isAwaitingSwitchSelection()
+            && buildBotSwitchSelection(ctx) == null) {
+            log.warn("{} with a switch nobody can make: clearing it game={} player={}", clock, gameId, absentId);
+            ctx.getPendingSwitches().poll();
+            if (ctx.getPendingSwitches().isEmpty()) {
+                ctx.setAwaitingSwitchSelection(false);
+                ctx.setAwaitingSwitchPlayerId(null);
             } else {
-                ctxSnapshot.setAwaitingSwitchPlayerId(ctxSnapshot.getPendingSwitches().peek().getPlayerId());
+                ctx.setAwaitingSwitchPlayerId(ctx.getPendingSwitches().peek().getPlayerId());
             }
-            snapshotRepo.save(gameId, ctxSnapshot);
+            snapshotRepo.save(gameId, ctx);
             return;
         }
 
-        // Bump consecutive-timeout counter on the player who timed out
+        if (absentId.equals(currentPlayerId) && countTimeout(game, absentId, clock)) {
+            return;
+        }
+        renewClockWhileResolving(game);
+        actForAbsentPlayer(gameId, ctx, absentId, currentPlayerId, clock);
+    }
+
+    /** @return true if this was one timeout too many and the player conceded */
+    private boolean countTimeout(Game game, Long playerId, String clock) {
+        Long gameId = game.getId();
         int updatedCount;
-        if (currentPlayerId.equals(game.getPlayer1Id())) {
+        if (playerId.equals(game.getPlayer1Id())) {
             updatedCount = (game.getConsecutiveTimeoutsP1() == null ? 0 : game.getConsecutiveTimeoutsP1()) + 1;
             game.setConsecutiveTimeoutsP1(updatedCount);
-        } else if (currentPlayerId.equals(game.getPlayer2Id())) {
+        } else if (playerId.equals(game.getPlayer2Id())) {
             updatedCount = (game.getConsecutiveTimeoutsP2() == null ? 0 : game.getConsecutiveTimeoutsP2()) + 1;
             game.setConsecutiveTimeoutsP2(updatedCount);
         } else {
             updatedCount = 0;
         }
-        // Clear the deadline before processing so a slow END_TURN doesn't get
-        // re-picked-up by the next tick.
-        game.setNextTimeoutAt(null);
-        game.setTurnDeadlineAt(null);
-        gameRepository.save(game);
 
         // After CONSECUTIVE_TIMEOUTS_FOR_CONCEDE consecutive timeouts, retire
         // the game by CONCEDE. Closes silently-abandoned PVE matches (closing
@@ -1548,29 +1528,66 @@ public class GameEngine {
         // STATE_SYNC events into the user's other sessions — that's the bug
         // reproduced in bugCodemon.mov, with PVE zombies cross-talking).
         if (updatedCount >= CONSECUTIVE_TIMEOUTS_FOR_CONCEDE) {
-            log.info("Turn timeout: {} consecutive — auto-CONCEDE game={} player={}",
-                updatedCount, gameId, currentPlayerId);
-            processAction(gameId, currentPlayerId,
-                new GameAction(ActionType.CONCEDE, currentPlayerId, null, null, null, null));
-            return;
+            log.info("{}: {} consecutive — auto-CONCEDE game={} player={}", clock, updatedCount, gameId, playerId);
+            renewClockWhileResolving(game);
+            processAction(gameId, playerId,
+                new GameAction(ActionType.CONCEDE, playerId, null, null, null, null));
+            return true;
         }
 
-        log.info("Turn timeout: forcing END_TURN for game={} player={} (consecutive={})",
-            gameId, currentPlayerId, updatedCount);
-
+        log.info("{}: acting for game={} player={} (consecutive={})", clock, gameId, playerId, updatedCount);
         eventPublisher.publish(GameEvent.builder()
             .eventType("TURN_TIMEOUT")
             .gameId(gameId)
             .payload(Map.of(
-                "playerId", currentPlayerId,
+                "playerId", playerId,
                 "consecutiveTimeouts", updatedCount,
                 "consecutiveTimeoutLimit", CONSECUTIVE_TIMEOUTS_FOR_CONCEDE
             ))
             .build());
+        return false;
+    }
 
-        GameAction endTurn = new GameAction(
-            ActionType.END_TURN, currentPlayerId, null, null, null, null);
-        processAction(gameId, currentPlayerId, endTurn);
+    /**
+     * Pushes the deadlines away before acting, so a slow action is not picked up again by the next tick and a
+     * rejected one is retried later instead of leaving the match without a clock.
+     */
+    private void renewClockWhileResolving(Game game) {
+        game.setNextTimeoutAt(java.time.LocalDateTime.now().plusSeconds(TURN_LIMIT_SECONDS));
+        game.setTurnDeadlineAt(null);
+        gameRepository.save(game);
+    }
+
+    /** Several things can be owed in a row (a prize, then a replacement): all of one expiry are resolved. */
+    private void actForAbsentPlayer(Long gameId, GameContext ctx, Long absentId, Long currentPlayerId, String clock) {
+        int turn = ctx == null ? 0 : ctx.getTurnNumber();
+        GameContext state = ctx;
+        for (int i = 0; i < MAX_ACTIONS_PER_TIMEOUT; i++) {
+            GameAction action = state == null ? null : defaultAnswer(state);
+            if (action == null) {
+                if (!absentId.equals(currentPlayerId)) {
+                    return;
+                }
+                action = new GameAction(ActionType.END_TURN, absentId, null, null, null, null);
+            }
+            log.info("{}: {} for game={} player={}", clock, action.type(), gameId, absentId);
+            if (!processActionInternal(gameId, absentId, action, true, false).success()) {
+                return;
+            }
+            state = snapshotRepo.loadLatest(gameId).orElse(null);
+            if (state == null || state.isFinished() || state.getTurnNumber() != turn
+                || !absentId.equals(awaitedPlayerId(state))
+                || action.type() == ActionType.END_TURN && defaultAnswer(state) == null) {
+                return;
+            }
+        }
+    }
+
+    private boolean reconnectionWindowClosed(Game game) {
+        return game.getDisconnectStartedAt() != null
+            && !game.getDisconnectStartedAt()
+                .plusSeconds(ar.edu.utn.frc.tup.piii.shared.presence.PresenceConstants.PRESENCE_TTL_SECONDS)
+                .isAfter(java.time.LocalDateTime.now());
     }
 
     // -------------------------------------------------------------------------
@@ -1646,7 +1663,8 @@ public class GameEngine {
             // is still in the future and later than now + TURN_LIMIT_SECONDS we keep
             // the soonest. In practice handleDisconnection always caps at the grace
             // window, so we always extend back to a full turn here.
-            if (playerId.equals(game.getCurrentTurnPlayerId())) {
+            // Also out of turn: the grace window capped the clock of whoever was acting.
+            if (playerId.equals(game.getCurrentTurnPlayerId()) || game.getNextTimeoutAt() != null) {
                 game.setNextTimeoutAt(java.time.LocalDateTime.now().plusSeconds(TURN_LIMIT_SECONDS));
             }
             gameRepository.save(game);

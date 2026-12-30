@@ -162,4 +162,47 @@ describe('DeckDiscardBrowserComponent', () => {
       expect(all('.browser-card__name--caption')[0].textContent).toContain('40/60 PS · Banca 1');
     });
   });
+
+  const cardStyle = () => getComputedStyle(fixture.nativeElement.querySelector('.browser-card'));
+  const button = () => fixture.nativeElement.querySelector('.browser-card') as HTMLButtonElement;
+
+  it('muestra las cartas reveladas a todo color y sin poder elegirlas', () => {
+    button().style.transition = 'none';
+    ref.setInput('config', { ...CONFIG, maxSelectable: 0, cards: [{ ...CARD, eligible: false }] });
+    fixture.detectChanges();
+
+    expect(button().disabled).toBeTrue();
+    expect(cardStyle().filter).toBe('none');
+    expect(cardStyle().opacity).toBe('1');
+    expect(cardStyle().cursor).toBe('default');
+  });
+
+  it('deja en gris las cartas que no se pueden elegir', () => {
+    button().style.transition = 'none';
+    ref.setInput('config', { ...CONFIG, cards: [{ ...CARD, eligible: false }] });
+    fixture.detectChanges();
+
+    expect(button().disabled).toBeTrue();
+    expect(cardStyle().filter).toBe('grayscale(0.7)');
+    expect(cardStyle().opacity).toBe('0.35');
+    expect(cardStyle().cursor).toBe('not-allowed');
+  });
+
+  it('la explicación se lee sobre el panel (contraste de al menos 4.5:1)', () => {
+    ref.setInput('config', { ...CONFIG, subtitle: 'Cartas del rival' });
+    fixture.detectChanges();
+    const luminance = (color: string) => {
+      const [r, g, b] = color.match(/[\d.]+/g)!.slice(0, 3).map((v) => {
+        const c = Number(v) / 255;
+        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const text = getComputedStyle(fixture.nativeElement.querySelector('.game-modal-description'));
+    const panel = getComputedStyle(fixture.nativeElement.querySelector('.game-modal-panel'));
+
+    const ratio = (luminance(text.color) + 0.05) / (luminance(panel.backgroundColor) + 0.05);
+    expect(ratio).toBeGreaterThanOrEqual(4.5);
+    expect(Number(text.fontWeight)).toBeGreaterThanOrEqual(400);
+  });
 });

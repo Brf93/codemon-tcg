@@ -82,7 +82,13 @@ import { StadiumZoneComponent } from '../components/stadium-zone/stadium-zone.co
 import { requiredPromptFor, isEligibleItemTarget, hasSubtype } from '../utils/game.utils';
 import { isEffectOnlyMove } from '../utils/attack-visual-target.utils';
 import { actionErrorMessage } from '../utils/action-error.utils';
-import { buildChoiceWindow, choiceCardIds, choiceWindowSignal, sourceName } from './pending-choice.utils';
+import {
+  buildChoiceWindow,
+  choiceCardIds,
+  choiceWindowSignal,
+  sourceName,
+  lastingSignal,
+} from './pending-choice.utils';
 import { gsap } from 'gsap';
 import {
   buildEnergyMoveAction,
@@ -657,6 +663,16 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     5 - (this.myBoard()?.bench.length ?? 0)
   );
 
+  /** A card is asking the other player something: the server refuses anything else meanwhile. */
+  readonly rivalChoosing = computed<boolean>(() => {
+    const state = this.gameState();
+    const uid = this.myUserId();
+    const chooser = state?.awaitingChoicePlayerId ?? null;
+    return !state?.finished && uid !== null && chooser !== null && chooser !== uid;
+  });
+  readonly rivalChoosingNotice = lastingSignal(() => this.rivalChoosing(), 600);
+  readonly controlsLocked = computed<boolean>(() => this.isActionLocked() || this.rivalChoosing());
+
   readonly handHighlightMode = computed<'BASIC_POKEMON' | 'NONE'>(() => {
     if (!this.isSetup() || this.iConfirmedSetup() || this.dealPending()) return 'NONE';
     if (this.hasActive() && this.benchSlotsRemaining() === 0) return 'NONE';
@@ -668,6 +684,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
    *  the player can't accidentally trigger a second action mid-prompt. */
   readonly handPlayable = computed<boolean>(() => {
     if (this.megaEvolutionEndedTurn()) return false;
+    if (this.rivalChoosing()) return false;
     if (this.benchSelectionPrompt()) return false;
     if (this.attachSelectionPrompt()) return false;
     if (this.energyMovePrompt()) return false;
@@ -1361,12 +1378,13 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
   constructor() {
     // Visible turn countdown: use the 90s hard turn deadline. The separate
     // 120s anti-stall timeout remains server-side and drives 3/3 concession.
+    // The server restarts turnStartedAt on a new turn and whenever another player
+    // has to act within the turn, so that instant identifies the running countdown.
     effect(() => {
       const state = this.gameState();
       this._resetTimer(
-        state ? `${state.currentTurnPlayerId}:${state.turnNumber}` : null,
+        state ? state.turnStartedAt ?? `${state.currentTurnPlayerId}:${state.turnNumber}` : null,
         state?.turnActionDeadlineAt ?? null,
-        state?.turnStartedAt ?? null,
         Number(state?.turnActionLimitSeconds ?? GameBoardComponent.TURN_ACTION_LIMIT_SECONDS),
       );
     });
@@ -2699,8 +2717,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private _resetTimer(
     turnKey: string | null,
-    turnTimeoutAt: string | null,
-    _turnStartedAt: string | null,
+    turnDeadlineAt: string | null,
     turnLimitSeconds: number,
   ): void {
     const fallbackLimit = Number.isFinite(turnLimitSeconds) && turnLimitSeconds > 0
@@ -2718,20 +2735,15 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
 
-    const previousTurnKey = this._turnTimerKey;
     this._turnTimerKey = turnKey;
     this.clearTurnTimer();
 
-    const serverDeadlineMs = turnTimeoutAt ? new Date(turnTimeoutAt).getTime() : Number.NaN;
-    const useServerDeadline = previousTurnKey === null && Number.isFinite(serverDeadlineMs);
-    const deadlineMs = useServerDeadline
-      ? serverDeadlineMs
-      : Date.now() + fallbackLimit * 1000;
-
-    if (!Number.isFinite(deadlineMs)) {
-      this.turnSecondsLeft.set(fallbackLimit);
-      return;
-    }
+    const serverDeadlineMs = turnDeadlineAt ? new Date(turnDeadlineAt).getTime() : Number.NaN;
+    // Never more than a whole turn, whatever this device's clock says.
+    const wholeTurnMs = Date.now() + fallbackLimit * 1000;
+    const deadlineMs = Number.isFinite(serverDeadlineMs)
+      ? Math.min(serverDeadlineMs, wholeTurnMs)
+      : wholeTurnMs;
     const tick = (): void => {
       const left = Math.max(0, Math.ceil((deadlineMs - Date.now()) / 1000));
       this.turnSecondsLeft.set(left);
@@ -3363,17 +3375,19 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
           ? 'GAME.COIN_FLIP.SUB.COINS_TIMES_RESULT'
           : 'GAME.COIN_FLIP.SUB.COINS_TIMES_NONE';
       case 'FLIP_TAILS_SELF_DAMAGE':
-        return result === 'TAILS'
-          ? 'GAME.COIN_FLIP.SUB.TAILS_SELF_HURT'
-          : 'GAME.COIN_FLIP.SUB.TAILS_SELF_SAFE';
+        if (result !== 'TAILS') return 'GAME.COIN_FLIP.SUB.TAILS_SELF_SAFE';
+        return payload['actorPlayerId'] === this.myUserId()
+          ? 'GAME.COIN_FLIP.SUB.TAILS_SELF_HURT_OWN'
+          : 'GAME.COIN_FLIP.SUB.TAILS_SELF_HURT';
       case 'FLIP_TAILS_DISCARD_FROM_HAND':
         return payload['discardCount']
           ? 'GAME.COIN_FLIP.SUB.TAILS_DISCARD_HAND'
           : 'GAME.COIN_FLIP.SUB.TAILS_DISCARD_HAND_NONE';
       case 'DISCARD_ENERGY_DEFENDER':
-        return result === 'HEADS'
-          ? 'GAME.COIN_FLIP.SUB.DISCARD_ENERGY_OK'
-          : 'GAME.COIN_FLIP.SUB.DISCARD_ENERGY_FAIL';
+        if (result !== 'HEADS') return 'GAME.COIN_FLIP.SUB.DISCARD_ENERGY_FAIL';
+        return payload['actorPlayerId'] === this.myUserId()
+          ? 'GAME.COIN_FLIP.SUB.DISCARD_ENERGY_OK_OWN'
+          : 'GAME.COIN_FLIP.SUB.DISCARD_ENERGY_OK';
       case 'ATTACH_DISCARD_ENERGY_ON_FLIP':
         return results && results.length > 0
           ? 'GAME.COIN_FLIP.SUB.ATTACH_DISCARD_ENERGY_RESULT'
