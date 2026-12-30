@@ -8,6 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { InPlayPokemonDTO, StatusCondition } from '../game-board/game.models';
+import { canUseAbility } from '../utils/game.utils';
 
 const STATUS_COLORS: Record<StatusCondition, string> = {
   [StatusCondition.POISONED]: '#a855f7',
@@ -196,9 +197,7 @@ export class PokemonZoneComponent {
   protected readonly hasActivatableAbility = computed(() => {
     const p = this.pokemon();
     if (!p) return false;
-    return (p.abilities ?? []).some(
-      a => a.activated && !(p.abilitiesUsedThisTurn ?? []).includes(a.name)
-    );
+    return (p.abilities ?? []).some(a => canUseAbility(p, a));
   });
 
   cardImageUrl(p: InPlayPokemonDTO): string {

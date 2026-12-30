@@ -1,4 +1,4 @@
-import { requiredPromptFor, isEligibleItemTarget, hasSubtype } from './game.utils';
+import { canUseAbility, requiredPromptFor, isEligibleItemTarget, hasSubtype } from './game.utils';
 import { Card } from '../../../shared/models/card.models';
 import { InPlayPokemonDTO } from '../game-board/game.models';
 
@@ -63,5 +63,22 @@ describe('hasSubtype', () => {
   });
   it('returns false when card has no subtypes', () => {
     expect(hasSubtype(makeCard('X'), 'Basic')).toBe(false);
+  });
+});
+
+describe('canUseAbility', () => {
+  const ability = (oncePerTurn: boolean, activated = true) =>
+    ({ name: 'Fairy Transfer', text: '', activated, oncePerTurn });
+  const used = makePokemon({ abilitiesUsedThisTurn: ['Fairy Transfer'] });
+
+  it('keeps an "as often as you like" Ability available after use', () => {
+    expect(canUseAbility(used, ability(false))).toBe(true);
+  });
+  it('removes a once-per-turn Ability after use', () => {
+    expect(canUseAbility(used, ability(true))).toBe(false);
+    expect(canUseAbility(makePokemon({ abilitiesUsedThisTurn: [] }), ability(true))).toBe(true);
+  });
+  it('never offers a passive Ability', () => {
+    expect(canUseAbility(used, ability(false, false))).toBe(false);
   });
 });

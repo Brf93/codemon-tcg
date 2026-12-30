@@ -195,6 +195,10 @@ class Xy1AttackEffectsTest {
         RealCardMatch match = match("xy1-54");
         match.theirs.getHand().addAll(List.of("xy1-122", "xy1-123"));
         match.attack("Astonish");
+        assertThat(match.ctx.getPendingEvents())
+            .filteredOn(event -> "CARDS_REVEALED".equals(event.getEventType()))
+            .extracting(event -> event.getPayload().get("sourceCardId"))
+            .containsExactly("xy1-54");
         assertThat(match.theirs.getHand()).hasSize(2);
         assertThat(match.theirs.getDeck()).hasSize(20);
     }

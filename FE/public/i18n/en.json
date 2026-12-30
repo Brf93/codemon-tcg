@@ -1408,7 +1408,8 @@
         "ATTACH_DISCARD_ENERGY": "{{attack}}: for each heads, attach an Energy from the discard pile to your Bench",
         "CONFUSION": "Confused Pokémon — does it attack?",
         "BURNED": "Burn — does it heal?",
-        "ASLEEP": "Asleep — does it wake?"
+        "ASLEEP": "Asleep — does it wake?",
+        "TAILS_DISCARD_HAND": "{{attack}}: for each tails, a card is discarded from the hand"
       },
       "SUB": {
         "HEADS_BONUS_OK": "Heads! +{{bonus}} damage.",
@@ -1432,7 +1433,9 @@
         "BURNED_HEAL": "Heads! Burn is healed.",
         "BURNED_DAMAGE": "Tails. Burn damage applies.",
         "ASLEEP_WAKE": "Heads! Pokémon wakes up.",
-        "ASLEEP_STAY": "Tails. Still asleep."
+        "ASLEEP_STAY": "Tails. Still asleep.",
+        "TAILS_DISCARD_HAND": "{{tails}} of {{total}} TAILS: {{count}} card(s) are discarded.",
+        "TAILS_DISCARD_HAND_NONE": "{{tails}} of {{total}} TAILS: no card is discarded."
       }
     },
     "HAND": {

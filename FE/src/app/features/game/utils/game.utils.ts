@@ -1,5 +1,5 @@
 import { Card } from '../../../shared/models/card.models';
-import { ActionType, InPlayPokemonDTO } from '../game-board/game.models';
+import { ActionType, AbilityDef, InPlayPokemonDTO } from '../game-board/game.models';
 
 export type PromptType =
   | 'PICK_OWN_POKEMON'
@@ -23,6 +23,12 @@ export function requiredPromptFor(card: Card): PromptType | null {
   if (DECK_BROWSER_CARDS.includes(name)) return 'BROWSE_DECK';
   if (DISCARD_BROWSER_CARDS.includes(name)) return 'BROWSE_DISCARD';
   return null;
+}
+
+/** An activated Ability stays available after use unless it is once per turn. */
+export function canUseAbility(pokemon: InPlayPokemonDTO, ability: AbilityDef): boolean {
+  return ability.activated
+    && !(ability.oncePerTurn && (pokemon.abilitiesUsedThisTurn ?? []).includes(ability.name));
 }
 
 /**

@@ -339,20 +339,21 @@ public final class Xy1ChoiceCards {
                 results.add(ctx.getRandomizer().flipCoin().name());
             }
             int heads = (int) results.stream().filter(CoinResult.HEADS.name()::equals).count();
+            List<ChoiceOption> hand = cards(ctx, rival(ctx).getHand(), card -> true);
+            int count = Math.min(4 - heads, hand.size());
             ctx.enqueueEvent(GameEvent.builder()
                 .eventType(COIN_FLIP)
                 .gameId(ctx.getGameId())
                 .payload(Map.of(
                     "context", "ATTACK_EFFECT",
-                    "reason", "FLIP_COINS_TIMES_DAMAGE",
+                    "reason", "FLIP_TAILS_DISCARD_FROM_HAND",
                     "actorPlayerId", rival(ctx).getUserId(),
                     "attackName", name,
                     "results", results,
-                    "headsCount", heads,
+                    "tailsCount", 4 - heads,
+                    "discardCount", count,
                     "coins", 4))
                 .build());
-            List<ChoiceOption> hand = cards(ctx, rival(ctx).getHand(), card -> true);
-            int count = Math.min(4 - heads, hand.size());
             if (count > 0) {
                 pause(ctx, ask(ctx, "DISCARD_FROM_HAND", count, count, hand).playerId(rival(ctx).getUserId()));
             }
@@ -688,7 +689,7 @@ public final class Xy1ChoiceCards {
             });
             SecureShuffle.shuffle(made.chooser().getDeck());
             if (!taken.isEmpty()) {
-                reveal(made.ctx(), made.chooser(), name, "TAKEN_FROM_DECK", taken);
+                reveal(made.ctx(), made.chooser(), made.choice().getSourceCardId(), name, "TAKEN_FROM_DECK", taken);
             }
         }
     }
@@ -696,11 +697,13 @@ public final class Xy1ChoiceCards {
     // --- shared by the cards above ---
 
     /** Shows cards of a player to the other one. */
-    static void reveal(GameContext ctx, PlayerBoard owner, String source, String reason, List<String> cardIds) {
+    static void reveal(GameContext ctx, PlayerBoard owner, String sourceCardId, String source, String reason,
+                       List<String> cardIds) {
         ctx.enqueueEvent(GameEvent.builder()
             .eventType("CARDS_REVEALED")
             .gameId(ctx.getGameId())
-            .payload(Map.of("playerId", owner.getUserId(), "attackName", source, "reason", reason, "cardIds", cardIds))
+            .payload(Map.of("playerId", owner.getUserId(), "sourceCardId", sourceCardId, "attackName", source,
+                "reason", reason, "cardIds", cardIds))
             .build());
     }
 

@@ -147,6 +147,16 @@ describe('DeckDiscardBrowserComponent', () => {
       expect(values).toEqual([['card:1', 'card-1']]);
     });
 
+    it('wraps a long card name to a second line instead of cutting it', () => {
+      show({ cards: [{ ...CARD, name: 'Professor Sycamore' }] });
+      const card = all('.browser-card')[0];
+      card.style.width = '6rem';
+      const name = all('.browser-card__name')[0];
+      expect(getComputedStyle(name).whiteSpace).toBe('normal');
+      expect(name.clientHeight).toBeGreaterThan(parseFloat(getComputedStyle(name).lineHeight) * 1.5);
+      expect(name.scrollHeight).toBeLessThanOrEqual(name.clientHeight + 1);
+    });
+
     it('shows the caption that tells which Pokémon it is', () => {
       show({ cards: [SECOND] });
       expect(all('.browser-card__name--caption')[0].textContent).toContain('40/60 PS · Banca 1');

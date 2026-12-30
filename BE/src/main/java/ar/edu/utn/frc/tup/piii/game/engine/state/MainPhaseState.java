@@ -1021,14 +1021,10 @@ public class MainPhaseState extends AbstractEmptyState {
         pb.getBench().remove(replacement);
         pb.setActive(replacement);
         pb.getBench().add(old);
-        old.getStatusConditions().clear();
         ctx.enqueueEvent(ActivePokemonEventFactory.entered(
             ctx.getGameId(), pb.getUserId(), replacement, ActivePokemonEventFactory.SOURCE_SWITCH));
-        ctx.enqueueEvent(GameEvent.builder()
-            .eventType("STATUS_REMOVED")
-            .gameId(ctx.getGameId())
-            .payload(Map.of("pokemonName", old.getName(), "reason", "SWITCH"))
-            .build());
+        StatusEffectManager.publishAllRemoved(ctx, pb.getUserId(), old, "SWITCH");
+        old.getStatusConditions().clear();
     }
 
     private void applySupporterEffect(GameContext ctx, PlayerBoard pb, Card card, GameAction action) {

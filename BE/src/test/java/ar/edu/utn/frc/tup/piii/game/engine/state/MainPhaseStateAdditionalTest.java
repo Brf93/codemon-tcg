@@ -567,6 +567,12 @@ class MainPhaseStateAdditionalTest {
         assertThat(ctx.getLastResult().success()).isTrue();
         assertThat(pb1.getActive().getInstanceId()).isEqualTo(bench.getInstanceId());
         assertThat(active.getStatusConditions()).isEmpty();
+        assertThat(ctx.getPendingEvents())
+            .filteredOn(event -> "STATUS_REMOVED".equals(event.getEventType()))
+            .singleElement()
+            .satisfies(event -> assertThat(event.getPayload())
+                .containsEntry("condition", "POISONED")
+                .containsEntry("pokemonName", "Pikachu"));
     }
 
     @Test

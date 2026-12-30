@@ -32,6 +32,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 class MainPhaseStateTest {
 
@@ -245,6 +246,7 @@ class MainPhaseStateTest {
         benchSquirtle.setDamage(30);
         benchSquirtle.setCurrentHp(40);
         benchSquirtle.getStatusConditions().add(StatusCondition.POISONED);
+        benchSquirtle.getStatusConditions().add(StatusCondition.CONFUSED);
         pb1.getBench().add(benchSquirtle);
         pb1.getHand().add("xy1-2");
 
@@ -255,7 +257,13 @@ class MainPhaseStateTest {
         InPlayPokemon evolved = pb1.getBench().get(0);
         assertThat(evolved.getName()).isEqualTo("Wartortle");
         assertThat(evolved.getDamage()).isEqualTo(30);
-        assertThat(evolved.getStatusConditions()).doesNotContain(StatusCondition.POISONED);
+        assertThat(evolved.getStatusConditions()).isEmpty();
+        assertThat(ctx.getPendingEvents())
+            .filteredOn(event -> "STATUS_REMOVED".equals(event.getEventType()))
+            .extracting(event -> event.getPayload().get("condition"),
+                event -> event.getPayload().get("pokemonName"), event -> event.getPayload().get("reason"))
+            .containsExactlyInAnyOrder(
+                tuple("POISONED", "Wartortle", "EVOLUTION"), tuple("CONFUSED", "Wartortle", "EVOLUTION"));
         assertThat(pb1.getDiscardPile()).contains("xy1-3");
         assertThat(ctx.getPendingEvents())
             .filteredOn(event -> "ACTIVE_POKEMON_ENTERED".equals(event.getEventType()))

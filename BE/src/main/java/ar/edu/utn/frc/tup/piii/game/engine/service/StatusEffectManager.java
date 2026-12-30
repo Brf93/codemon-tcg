@@ -206,7 +206,14 @@ public class StatusEffectManager {
             .build());
     }
 
-    private void publishStatusRemoved(
+    /** One STATUS_REMOVED per condition the Pokemon has, so every message can name what it lost. */
+    public static void publishAllRemoved(GameContext ctx, Long playerId, InPlayPokemon pokemon, String reason) {
+        pokemon.getStatusConditions().stream()
+            .sorted()
+            .forEach(condition -> publishStatusRemoved(ctx, playerId, pokemon, condition, reason));
+    }
+
+    private static void publishStatusRemoved(
         GameContext ctx,
         Long playerId,
         InPlayPokemon pokemon,
@@ -269,7 +276,7 @@ public class StatusEffectManager {
             .build());
     }
 
-    private String safeName(InPlayPokemon pokemon) {
+    private static String safeName(InPlayPokemon pokemon) {
         return pokemon.getName() == null ? "" : pokemon.getName();
     }
 

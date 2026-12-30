@@ -164,7 +164,7 @@ describe('PokemonZoneComponent', () => {
 
   it('hasActivatableAbility() is false when activated ability already used', () => {
     ref.setInput('pokemon', makePokemon({
-      abilities: [{ name: 'Blaze', activated: true, description: '' } as any],
+      abilities: [{ name: 'Blaze', activated: true, oncePerTurn: true, description: '' } as any],
       abilitiesUsedThisTurn: ['Blaze'],
     }));
     fixture.detectChanges();

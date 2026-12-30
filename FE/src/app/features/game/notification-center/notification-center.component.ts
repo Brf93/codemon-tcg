@@ -178,7 +178,7 @@ const TOAST_STACK_GAP_PX = 58;
       gap: .55rem;
       width: 100%;
       max-width: calc(100vw - 2rem);
-      height: 3.25rem;
+      min-height: 3.25rem;
       padding: .65rem .85rem;
       border: 1px solid color-mix(in srgb, var(--toast-accent) 55%, #111827);
       border-left-width: 3px;
@@ -210,7 +210,7 @@ const TOAST_STACK_GAP_PX = 58;
     .toast:active { transform: scale(.985); }
     .toast:focus-visible { outline: 2px solid var(--toast-accent); outline-offset: 2px; }
     .toast__marker { color: color-mix(in srgb, var(--toast-accent) 82%, white); font-size: .95rem; font-weight: 700; text-align: center; }
-    .toast__message { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+    .toast__message { min-width: 0; overflow-wrap: anywhere; }
     .toast__close { color: color-mix(in srgb, var(--toast-accent) 70%, #fff); font-size: 1.05rem; opacity: .7; text-align: right; }
     .toast--attack {
       --toast-accent: #93c5fd;
@@ -250,7 +250,7 @@ const TOAST_STACK_GAP_PX = 58;
         bottom: calc(var(--hand-zone-h, 112px) + 4.75rem + env(safe-area-inset-bottom));
         width: min(280px, calc(100vw - 1.5rem));
       }
-      .toast { height: 3rem; padding: .55rem .65rem; font-size: .7rem; }
+      .toast { min-height: 3rem; padding: .55rem .65rem; font-size: .7rem; }
     }
     @media (prefers-reduced-motion: reduce) {
       .toast { animation-duration: 1ms; }

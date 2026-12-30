@@ -80,10 +80,9 @@ import { LobbyTransitionOverlayComponent } from '../components/lobby-transition-
 import { LobbyTransitionService } from '../services/lobby-transition.service';
 import { StadiumZoneComponent } from '../components/stadium-zone/stadium-zone.component';
 import { requiredPromptFor, isEligibleItemTarget, hasSubtype } from '../utils/game.utils';
-import { canAttachEnergy } from '../utils/energy-attach.utils';
 import { isEffectOnlyMove } from '../utils/attack-visual-target.utils';
 import { actionErrorMessage } from '../utils/action-error.utils';
-import { buildChoiceWindow, choiceCardIds, choiceWindowSignal } from './pending-choice.utils';
+import { buildChoiceWindow, choiceCardIds, choiceWindowSignal, sourceName } from './pending-choice.utils';
 import { gsap } from 'gsap';
 import {
   buildEnergyMoveAction,
@@ -1059,10 +1058,18 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   /** Shows the other player's cards in a window with nothing to pick. */
-  private showRevealedCards(cardIds: string[], title: string, subtitle: string): void {
-    forkJoin(cardIds.map((id) => this.cardService.getCardById(id).pipe(catchError(() => of(null)))))
+  private showRevealedCards(
+    cardIds: string[],
+    title: (source: Card | undefined) => string,
+    subtitle: string,
+    sourceCardId?: string,
+  ): void {
+    const ids = sourceCardId ? [sourceCardId, ...cardIds] : cardIds;
+    forkJoin(ids.map((id) => this.cardService.getCardById(id).pipe(catchError(() => of(null)))))
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((cards) => {
+      .subscribe((loaded) => {
+        const source = sourceCardId ? loaded[0] ?? undefined : undefined;
+        const cards = sourceCardId ? loaded.slice(1) : loaded;
         const previews: BrowserCardPreview[] = cards.filter((c): c is Card => !!c).map((card, i) => ({
           cardId: card.id,
           instanceKey: `${card.id}:reveal:${i}`,
@@ -1074,7 +1081,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
         }));
         if (previews.length === 0) return;
         this.browserConfig.set({
-          title,
+          title: title(source),
           subtitle,
           cards: previews,
           maxSelectable: 0,
@@ -1999,7 +2006,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
         if (took && chosenCardId && searchPlayerId !== this.myUserId()) {
           this.showRevealedCards(
             [chosenCardId],
-            this.translate.instant('GAME.MODAL.DECK_SEARCH_REVEAL_TITLE', { attack: resolvedAttackName }),
+            () => this.translate.instant('GAME.MODAL.DECK_SEARCH_REVEAL_TITLE', { attack: resolvedAttackName }),
             this.translate.instant('GAME.MODAL.DECK_SEARCH_REVEAL_SUBTITLE'),
           );
         }
@@ -2015,8 +2022,11 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
           : `DECK_SEARCH_REVEAL_SUBTITLE${many}`;
         this.showRevealedCards(
           cardIds,
-          this.translate.instant(`GAME.MODAL.DECK_SEARCH_REVEAL_TITLE${many}`, { attack: String(p['attackName'] ?? '') }),
+          (source) => this.translate.instant(`GAME.MODAL.DECK_SEARCH_REVEAL_TITLE${many}`, {
+            attack: sourceName(String(p['attackName'] ?? ''), source, this.translate),
+          }),
           this.translate.instant(`GAME.MODAL.${subtitle}`),
+          p['sourceCardId'] as string | undefined,
         );
         return;
       }
@@ -3312,6 +3322,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       case 'FLIP_TAILS_FAIL':           return 'GAME.COIN_FLIP.HEADER.TAILS_FAIL';
       case 'FLIP_COINS_TIMES_DAMAGE':   return 'GAME.COIN_FLIP.HEADER.COINS_TIMES';
       case 'FLIP_TAILS_SELF_DAMAGE':    return 'GAME.COIN_FLIP.HEADER.TAILS_SELF';
+      case 'FLIP_TAILS_DISCARD_FROM_HAND': return 'GAME.COIN_FLIP.HEADER.TAILS_DISCARD_HAND';
       case 'DISCARD_ENERGY_DEFENDER':   return 'GAME.COIN_FLIP.HEADER.DISCARD_ENERGY';
       case 'ATTACH_DISCARD_ENERGY_ON_FLIP': return 'GAME.COIN_FLIP.HEADER.ATTACH_DISCARD_ENERGY';
       case 'XY1_HANDLER':               return 'GAME.COIN_FLIP.HEADER.GENERIC_ATTACK';
@@ -3355,6 +3366,10 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
         return result === 'TAILS'
           ? 'GAME.COIN_FLIP.SUB.TAILS_SELF_HURT'
           : 'GAME.COIN_FLIP.SUB.TAILS_SELF_SAFE';
+      case 'FLIP_TAILS_DISCARD_FROM_HAND':
+        return payload['discardCount']
+          ? 'GAME.COIN_FLIP.SUB.TAILS_DISCARD_HAND'
+          : 'GAME.COIN_FLIP.SUB.TAILS_DISCARD_HAND_NONE';
       case 'DISCARD_ENERGY_DEFENDER':
         return result === 'HEADS'
           ? 'GAME.COIN_FLIP.SUB.DISCARD_ENERGY_OK'
@@ -3390,6 +3405,9 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       const total = results ? results.length : (payload['coins'] as number | undefined) ?? 0;
       const perHeads = (payload['perHeads'] as number | undefined) ?? 0;
       return { heads, total, perHeads, bonus: heads * perHeads };
+    }
+    if (reason === 'FLIP_TAILS_DISCARD_FROM_HAND') {
+      return { tails: payload['tailsCount'], total: payload['coins'], count: payload['discardCount'] };
     }
     if (reason === 'ATTACH_DISCARD_ENERGY_ON_FLIP') {
       const heads = (payload['headsCount'] as number | undefined)
@@ -4266,7 +4284,10 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
   onHandCardClicked(card: Card): void {
     if (!this.handPlayable()) return;
     const action = this.resolveHandAction(card);
-    if (!action) return;
+    if (!action) {
+      this.showActionFeedback(this.translate.instant('GAME.BOARD.CANNOT_PLAY_THERE'));
+      return;
+    }
 
     if (action.type === ActionType.PLAY_ITEM || action.type === ActionType.PLAY_SUPPORTER) {
       const prompt = requiredPromptFor(card);
@@ -4436,23 +4457,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
   onActivePokemonSelected(pokemon: InPlayPokemonDTO): void {
     const pending = this.pendingTargetAction();
     if (pending) {
-      if (this.isEligibleTarget(pending, pokemon, true)) {
-        if (pending.actionType === ActionType.ATTACH_ENERGY) {
-          this.triggerEnergyAttachFlightFromTap(pending.card, pokemon.instanceId);
-        } else if (pending.actionType === ActionType.EVOLVE_POKEMON) {
-          this.stashEvolveFromTap(pending.card);
-        }
-        this.onAction({
-          type: pending.actionType,
-          cardId: pending.card.id,
-          targetPokemonId: pokemon.instanceId,
-          ...(pending.evolution && { extra: { selectedCardIds: [pending.evolution.id] } }),
-        });
-        if (pending.actionType === ActionType.EVOLVE_POKEMON && pending.card.subtypes?.includes('MEGA')) {
-          this.notifyMegaEvolutionTurnEnd();
-        }
-      }
-      this.pendingTargetAction.set(null);
+      this.playOnTarget(pending, pokemon, true);
       return;
     }
     this.selectedBenchIndex.set(-1);
@@ -4464,23 +4469,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
   onBenchSlotSelected(event: { pokemon: InPlayPokemonDTO; index: number }): void {
     const pending = this.pendingTargetAction();
     if (pending) {
-      if (this.isEligibleTarget(pending, event.pokemon, false)) {
-        if (pending.actionType === ActionType.ATTACH_ENERGY) {
-          this.triggerEnergyAttachFlightFromTap(pending.card, event.pokemon.instanceId);
-        } else if (pending.actionType === ActionType.EVOLVE_POKEMON) {
-          this.stashEvolveFromTap(pending.card);
-        }
-        this.onAction({
-          type: pending.actionType,
-          cardId: pending.card.id,
-          targetPokemonId: event.pokemon.instanceId,
-          ...(pending.evolution && { extra: { selectedCardIds: [pending.evolution.id] } }),
-        });
-        if (pending.actionType === ActionType.EVOLVE_POKEMON && pending.card.subtypes?.includes('MEGA')) {
-          this.notifyMegaEvolutionTurnEnd();
-        }
-      }
-      this.pendingTargetAction.set(null);
+      this.playOnTarget(pending, event.pokemon, false);
       return;
     }
     this.selectedBenchIndex.set(event.index);
@@ -4503,6 +4492,37 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     this.pendingOpponentTarget.set(null);
   }
 
+  /** Plays the card waiting for a target on the tapped Pokémon, or says why it cannot. */
+  private playOnTarget(
+    pending: { card: Card; actionType: ActionType; evolution?: Card },
+    pokemon: InPlayPokemonDTO,
+    isActive: boolean,
+  ): void {
+    this.pendingTargetAction.set(null);
+    if (!this.isEligibleTarget(pending, pokemon, isActive)) {
+      const name = (pending.card.name ?? '').toLowerCase();
+      this.showActionFeedback(this.translate.instant(
+        name === 'potion' || name === 'super potion'
+          ? 'GAME.REJECTED.NOTHING_TO_HEAL'
+          : 'GAME.BOARD.CANNOT_PLAY_THERE'));
+      return;
+    }
+    if (pending.actionType === ActionType.ATTACH_ENERGY) {
+      this.triggerEnergyAttachFlightFromTap(pending.card, pokemon.instanceId);
+    } else if (pending.actionType === ActionType.EVOLVE_POKEMON) {
+      this.stashEvolveFromTap(pending.card);
+    }
+    this.onAction({
+      type: pending.actionType,
+      cardId: pending.card.id,
+      targetPokemonId: pokemon.instanceId,
+      ...(pending.evolution && { extra: { selectedCardIds: [pending.evolution.id] } }),
+    });
+    if (pending.actionType === ActionType.EVOLVE_POKEMON && pending.card.subtypes?.includes('MEGA')) {
+      this.notifyMegaEvolutionTurnEnd();
+    }
+  }
+
   private isEligibleTarget(
     pending: { card: Card; actionType: ActionType; evolution?: Card },
     target: InPlayPokemonDTO,
@@ -4512,12 +4532,10 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
       return this.evolveTargets(pending.evolution).some((p) => p.instanceId === target.instanceId);
     }
     switch (pending.actionType) {
-      case ActionType.ATTACH_ENERGY: {
-        if (this.gameState()?.energyAttachedThisTurn ?? false) return false;
-        const profile = pending.card.energyProfile;
-        if (!profile) return false;
-        return canAttachEnergy(profile, target);
-      }
+      // As when dragging, the server decides about Energy and Tools and says why it refuses.
+      case ActionType.ATTACH_ENERGY:
+      case ActionType.PLAY_TOOL:
+        return true;
       case ActionType.EVOLVE_POKEMON: {
         const isMega = (pending.card.subtypes ?? []).some(s => s.toLowerCase() === 'mega');
         if (isMega && !target.ex) return false;
@@ -4528,8 +4546,6 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
           !target.evolvedThisTurn
         );
       }
-      case ActionType.PLAY_TOOL:
-        return target.attachedTool == null;
       case ActionType.PLAY_ITEM:
       case ActionType.PLAY_SUPPORTER:
         return isEligibleItemTarget(pending.card, target, isActive);

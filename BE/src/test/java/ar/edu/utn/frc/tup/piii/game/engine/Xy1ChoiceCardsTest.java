@@ -107,7 +107,7 @@ class Xy1ChoiceCardsTest {
         choose(match, P1, ids.toArray(String[]::new));
         assertThat(match.mine.getHand()).containsExactlyInAnyOrder(SHAUNA, SYCAMORE);
         assertThat(match.mine.getDeck()).hasSize(22);
-        assertThat(match.events("CARDS_REVEALED")).isEqualTo(1);
+        assertThat(payload(match, "CARDS_REVEALED")).containsEntry("sourceCardId", "xy1-19");
     }
 
     @Test
@@ -186,6 +186,11 @@ class Xy1ChoiceCardsTest {
         match.theirs.getHand().addAll(List.of(POTION, SHAUNA, SYCAMORE));
         match.attack("Mental Trash", HEADS, TAILS, HEADS, TAILS);
         assertThat(match.ctx.getPendingChoice().getPlayerId()).isEqualTo(P2);
+        assertThat(payload(match, "COIN_FLIP"))
+            .containsEntry("reason", "FLIP_TAILS_DISCARD_FROM_HAND")
+            .containsEntry("tailsCount", 2)
+            .containsEntry("discardCount", 2)
+            .containsEntry("coins", 4);
         choose(match, P2, optionFor(match, POTION), optionFor(match, SYCAMORE));
         assertThat(match.theirs.getDiscardPile()).containsExactlyInAnyOrder(POTION, SYCAMORE);
         assertThat(match.theirs.getHand()).contains(SHAUNA);
@@ -413,6 +418,20 @@ class Xy1ChoiceCardsTest {
     private static String optionFor(RealCardMatch match, String cardId) {
         return match.ctx.getPendingChoice().getOptions().stream()
             .filter(o -> cardId.equals(o.getCardId())).findFirst().orElseThrow().getId();
+    }
+
+    @Test
+    void mentalTrashSaysHowManyCardsAreReallyDiscarded() {
+        RealCardMatch match = match("xy1-76");
+        match.theirs.getHand().add(POTION);
+        match.attack("Mental Trash", TAILS, TAILS, TAILS, HEADS);
+        assertThat(payload(match, "COIN_FLIP")).containsEntry("tailsCount", 3).containsEntry("discardCount", 1);
+    }
+
+    private static Map<String, Object> payload(RealCardMatch match, String eventType) {
+        return match.ctx.getPendingEvents().stream()
+            .filter(e -> eventType.equals(e.getEventType()))
+            .findFirst().orElseThrow().getPayload();
     }
 
     private static String cardNamed(String name) {

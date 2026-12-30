@@ -29,10 +29,6 @@ public final class Evolution {
         evolved.setDamage(target.getDamage());
         evolved.setCurrentHp(Math.max(0, evolved.getMaxHp() - target.getDamage()));
         evolved.setEvolvedThisTurn(true);
-        evolved.getStatusConditions().clear();
-
-        boolean statusRemoved = !target.getStatusConditions().isEmpty();
-
         replaceInPlay(pb, target, evolved);
 
         pb.getDiscardPile().add(target.getCardId());
@@ -44,14 +40,11 @@ public final class Evolution {
                 "toCardId", evolutionCard.getId(), "pokemonName", evolved.getName()))
             .build());
 
-        if (statusRemoved) {
-            ctx.enqueueEvent(GameEvent.builder()
-                .eventType("STATUS_REMOVED")
-                .gameId(ctx.getGameId())
-                .payload(Map.of("playerId", pb.getUserId(), "pokemonName", evolved.getName(),
-                    "reason", "EVOLUTION"))
-                .build());
-        }
+        // The evolution is the one that lost them, so it is the one the messages name.
+        evolved.getStatusConditions().addAll(target.getStatusConditions());
+        StatusEffectManager.publishAllRemoved(ctx, pb.getUserId(), evolved, "EVOLUTION");
+        evolved.getStatusConditions().clear();
+
         if (activeEvolution) {
             ctx.enqueueEvent(ActivePokemonEventFactory.entered(
                 ctx.getGameId(), pb.getUserId(), evolved, ActivePokemonEventFactory.SOURCE_EVOLUTION_ACTIVE));

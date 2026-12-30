@@ -1,4 +1,6 @@
 import { signal } from '@angular/core';
+import en from '../../../../../public/i18n/en.json';
+import es from '../../../../../public/i18n/es.json';
 import { of } from 'rxjs';
 import { Card } from '../../../shared/models/card.models';
 import { DeckDiscardBrowserConfig } from '../components/deck-discard-browser/deck-discard-browser.component';
@@ -78,9 +80,11 @@ describe('GameBoardComponent: elecciones y cartas reveladas', () => {
   function tablero() {
     return Object.assign(Object.create(metodos), {
       myUserId: signal(1),
-      cardService: { getCardById: (id: string) => of(carta(id)) },
+      cardService: { getCardById: (id: string) => of(
+        id === 'xy1-19' ? { ...carta(id), attacks: [{ name: 'Lead' }] } as Card : carta(id)) },
       destroyRef: { onDestroy: () => () => {} },
-      translate: { instant: (key: string) => key },
+      translate: { instant: (key: string, params?: { attack?: string }) =>
+        key === 'CARD_TEXT.XY1_19.ATTACKS.0.NAME' ? 'Dirigir' : params?.attack ? `${params.attack}|${key}` : key },
       browserConfig: signal<DeckDiscardBrowserConfig | null>(null),
       onAction: jasmine.createSpy('onAction'),
     });
@@ -117,5 +121,106 @@ describe('GameBoardComponent: elecciones y cartas reveladas', () => {
 
   it('bloquea todo mientras viaja la respuesta', () => {
     expect(tablero().scopeForAction(ActionType.SELECT_CHOICE)).toBe('global');
+  });
+});
+
+describe('GameBoardComponent: título de las cartas reveladas', () => {
+  it('usa el nombre del ataque en el idioma del jugador y no muestra la carta que ataca', () => {
+    const t = Object.assign(Object.create(metodos), {
+      myUserId: signal(1),
+      cardService: { getCardById: (id: string) => of({ id, name: id, attacks: [{ name: 'Lead' }] } as Card) },
+      destroyRef: { onDestroy: () => () => {} },
+      translate: { instant: (key: string, params?: { attack: string }) =>
+        key === 'CARD_TEXT.XY1_19.ATTACKS.0.NAME' ? 'Dirigir' : params ? params.attack : key },
+      browserConfig: signal<DeckDiscardBrowserConfig | null>(null),
+    });
+    t.handleGameEvent({ eventType: 'CARDS_REVEALED', payload: {
+      playerId: 2, sourceCardId: 'xy1-19', attackName: 'Lead', reason: 'TAKEN_FROM_DECK', cardIds: ['a'],
+    } });
+    expect(t.browserConfig().title).toBe('Dirigir');
+    expect(t.browserConfig().cards.map((c: { name: string }) => c.name)).toEqual(['a']);
+  });
+});
+
+describe('GameBoardComponent: tocar un destino avisa igual que arrastrar', () => {
+  const carta = (name: string, supertype = 'Trainer') => ({ id: 'c', name, supertype }) as Card;
+  const pokemon = (extra: Partial<InPlayPokemonDTO> = {}) =>
+    ({ instanceId: 'a', name: 'Pikachu', damage: 0, types: [], attacks: [], ...extra }) as InPlayPokemonDTO;
+
+  function tocar(card: Card, actionType: ActionType, donde: 'activo' | 'banca', objetivo = pokemon()) {
+    const t = Object.assign(Object.create(metodos), {
+      pendingTargetAction: signal<unknown>({ card, actionType }),
+      gameState: signal({ energyAttachedThisTurn: true }),
+      translate: { instant: (key: string) => key },
+      onAction: jasmine.createSpy('onAction'),
+      showActionFeedback: jasmine.createSpy('showActionFeedback'),
+      triggerEnergyAttachFlightFromTap: () => {},
+    });
+    if (donde === 'activo') t.onActivePokemonSelected(objetivo);
+    else t.onBenchSlotSelected({ pokemon: objetivo, index: 0 });
+    expect(t.pendingTargetAction()).toBeNull();
+    return t;
+  }
+
+  for (const donde of ['activo', 'banca'] as const) {
+    it(`manda la segunda Energía para que el servidor diga por qué no (${donde})`, () => {
+      const t = tocar(carta('Fire Energy', 'Energy'), ActionType.ATTACH_ENERGY, donde);
+      expect(t.onAction).toHaveBeenCalledOnceWith(
+        jasmine.objectContaining({ type: ActionType.ATTACH_ENERGY, targetPokemonId: 'a' }));
+    });
+
+    it(`hace lo mismo con una segunda Herramienta (${donde})`, () => {
+      const t = tocar(carta('Muscle Band'), ActionType.PLAY_TOOL, donde, pokemon({ attachedTool: 'x' }));
+      expect(t.onAction).toHaveBeenCalled();
+    });
+
+    it(`avisa que no hay daño para curar (${donde})`, () => {
+      const t = tocar(carta('Potion'), ActionType.PLAY_ITEM, donde);
+      expect(t.showActionFeedback).toHaveBeenCalledOnceWith('GAME.REJECTED.NOTHING_TO_HEAL');
+      expect(t.onAction).not.toHaveBeenCalled();
+    });
+  }
+
+  it('avisa que Switch no va sobre el Activo', () => {
+    const t = tocar(carta('Switch'), ActionType.PLAY_ITEM, 'activo');
+    expect(t.showActionFeedback).toHaveBeenCalledOnceWith('GAME.BOARD.CANNOT_PLAY_THERE');
+    expect(t.onAction).not.toHaveBeenCalled();
+  });
+
+  it('avisa cuando la carta de la mano no tiene dónde jugarse', () => {
+    const t = Object.assign(Object.create(metodos), {
+      handPlayable: signal(true),
+      resolveHandAction: () => null,
+      translate: { instant: (key: string) => key },
+      showActionFeedback: jasmine.createSpy('showActionFeedback'),
+    });
+    t.onHandCardClicked(carta('Raichu', 'Pokémon'));
+    expect(t.showActionFeedback).toHaveBeenCalledOnceWith('GAME.BOARD.CANNOT_PLAY_THERE');
+  });
+});
+
+describe('GameBoardComponent: moneda de Mental Trash', () => {
+  const pedir = (metodo: string, ...args: unknown[]) => metodos[metodo].call(metodos, ...args);
+  const reason = 'FLIP_TAILS_DISCARD_FROM_HAND';
+  const payload = { tailsCount: 3, discardCount: 1, coins: 4 };
+
+  it('habla de las cruces y de las cartas que se descartan', () => {
+    expect(pedir('attackFlipHeaderKey', reason)).toBe('GAME.COIN_FLIP.HEADER.TAILS_DISCARD_HAND');
+    expect(pedir('attackFlipSubtitleKey', reason, undefined, [], payload))
+      .toBe('GAME.COIN_FLIP.SUB.TAILS_DISCARD_HAND');
+    expect(pedir('attackFlipSubtitleKey', reason, undefined, [], { ...payload, discardCount: 0 }))
+      .toBe('GAME.COIN_FLIP.SUB.TAILS_DISCARD_HAND_NONE');
+    expect(pedir('attackFlipSubtitleParams', reason, undefined, [], payload) as unknown)
+      .toEqual({ tails: 3, total: 4, count: 1 });
+  });
+
+  it('tiene los textos en los dos idiomas', () => {
+    for (const lang of [es, en]) {
+      const textos = lang.GAME.COIN_FLIP;
+      expect(textos.HEADER.TAILS_DISCARD_HAND).toContain('{{attack}}');
+      expect(textos.SUB.TAILS_DISCARD_HAND).toContain('{{tails}}');
+      expect(textos.SUB.TAILS_DISCARD_HAND).toContain('{{count}}');
+      expect(textos.SUB.TAILS_DISCARD_HAND_NONE).toContain('{{tails}}');
+    }
   });
 });

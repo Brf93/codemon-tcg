@@ -61,7 +61,7 @@ export function buildChoiceWindow(
   translate: TranslateService,
 ): DeckDiscardBrowserConfig {
   const base = {
-    title: sourceTitle(choice, cards.get(choice.sourceCardId), translate),
+    title: sourceName(choice.sourceName, cards.get(choice.sourceCardId), translate),
     subtitle: translate.instant(`GAME.CHOICE.${choice.prompt}`),
     confirmLabel: translate.instant('GAME.MODAL.CONFIRM_SELECTION'),
     minSelectable: choice.min,
@@ -125,16 +125,16 @@ function pokemonCaption(
   return undefined;
 }
 
-/** Name of the attack or Ability that asks, in the player's language when there is a text for it. */
-function sourceTitle(choice: PendingChoiceDTO, card: Card | undefined, translate: TranslateService): string {
-  if (!card) return choice.sourceName;
+/** Name of a card's attack or Ability, in the player's language when there is a text for it. */
+export function sourceName(name: string, card: Card | undefined, translate: TranslateService): string {
+  if (!card) return name;
   const textId = (card.cardId || card.id).toUpperCase().replace(/-/g, '_');
   for (const [kind, list] of [['ATTACKS', card.attacks], ['ABILITIES', card.abilities]] as const) {
-    const index = (list ?? []).findIndex((entry) => entry.name === choice.sourceName);
+    const index = (list ?? []).findIndex((entry) => entry.name === name);
     if (index < 0) continue;
     const key = `CARD_TEXT.${textId}.${kind}.${index}.NAME`;
     const translated = translate.instant(key);
-    return translated && translated !== key ? translated : choice.sourceName;
+    return translated && translated !== key ? translated : name;
   }
-  return choice.sourceName;
+  return name;
 }

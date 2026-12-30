@@ -107,7 +107,7 @@ function formatCondition(translate: TranslateService, condition: string): string
       font-size: 0.875rem;
     }
     .bts-label { color: var(--text-secondary, #8a8090); }
-    .bts-detail { color: var(--gold, #c9a227); font-weight: 400; white-space: nowrap; }
+    .bts-detail { color: var(--gold, #c9a227); font-weight: 400; }
     @media (max-width: 900px) {
       .bts-panel {
         top: auto;

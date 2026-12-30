@@ -88,4 +88,16 @@ describe('ActionButtonsComponent', () => {
     expect(emitted[0].type).toBe(ActionType.USE_ABILITY);
     expect(emitted[0].targetPokemonId).toBe('mon-inst');
   });
+
+  it('keeps the button of an Ability that can be used as often as wanted', () => {
+    const ability = (name: string, oncePerTurn: boolean) => ({ name, text: '', activated: true, oncePerTurn });
+    ref.setInput('myActive', {
+      instanceId: 'a',
+      abilities: [ability('Fairy Transfer', false), ability('Drive Off', true)],
+      abilitiesUsedThisTurn: ['Fairy Transfer', 'Drive Off'],
+    });
+    fixture.detectChanges();
+    const labels = Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('.btn--ability .btn__label'));
+    expect(labels.map((l) => l.textContent)).toEqual(['Fairy Transfer']);
+  });
 });

@@ -1408,7 +1408,8 @@
         "ATTACH_DISCARD_ENERGY": "{{attack}}: por cada CARA, una Energía del descarte a la Banca",
         "CONFUSION": "Pokémon Confundido — ¿logra atacar?",
         "BURNED": "Quemadura — ¿se cura?",
-        "ASLEEP": "Dormido — ¿despierta?"
+        "ASLEEP": "Dormido — ¿despierta?",
+        "TAILS_DISCARD_HAND": "{{attack}}: por cada CRUZ se descarta una carta de la mano"
       },
       "SUB": {
         "HEADS_BONUS_OK": "¡CARA! +{{bonus}} de daño.",
@@ -1432,7 +1433,9 @@
         "BURNED_HEAL": "¡Cara! La quemadura se cura.",
         "BURNED_DAMAGE": "Cruz. Recibe daño por quemadura.",
         "ASLEEP_WAKE": "¡Cara! El Pokémon despierta.",
-        "ASLEEP_STAY": "Cruz. Sigue dormido."
+        "ASLEEP_STAY": "Cruz. Sigue dormido.",
+        "TAILS_DISCARD_HAND": "{{tails}} CRUZ de {{total}}: se descartan {{count}} carta(s).",
+        "TAILS_DISCARD_HAND_NONE": "{{tails}} CRUZ de {{total}}: no se descarta ninguna carta."
       }
     },
     "HAND": {

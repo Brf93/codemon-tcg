@@ -238,18 +238,20 @@ export interface DeckDiscardBrowserConfig {
     .browser-card__name {
       display: block;
       margin-top: .4rem;
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
       overflow: hidden;
+      overflow-wrap: anywhere;
       color: #eeeaf2;
       font-size: .66rem;
       font-weight: 500;
       line-height: 1.25;
-      text-overflow: ellipsis;
-      white-space: nowrap;
     }
     .browser-card__name--caption {
       margin-top: .1rem;
       color: var(--text-secondary);
-      white-space: normal;
+      -webkit-line-clamp: none;
     }
     .browser-empty {
       margin: 0;

@@ -9,6 +9,7 @@ import {
 import { ActionType, AttachedEnergySummary, GameAction, InPlayPokemonDTO } from '../game-board/game.models';
 import { RetreatDialogComponent } from '../components/retreat-dialog/retreat-dialog.component';
 import { TranslatePipe } from '@ngx-translate/core';
+import { canUseAbility } from '../utils/game.utils';
 
 /**
  * Action rail — hexagonal END TURN as the primary CTA, secondary buttons stacked.
@@ -39,7 +40,7 @@ import { TranslatePipe } from '@ngx-translate/core';
       @if (canShowSecondaryActions()) {
         @if (myActive(); as pokemon) {
           @for (ab of pokemon.abilities; track ab.name) {
-            @if (ab.activated && !pokemon.abilitiesUsedThisTurn.includes(ab.name)) {
+            @if (canUseAbility(pokemon, ab)) {
               <button
                 class="btn btn--ability"
                 type="button"
@@ -660,6 +661,8 @@ export class ActionButtonsComponent {
   takePrize(): void {
     this.actionEmitted.emit({ type: ActionType.TAKE_PRIZE });
   }
+
+  protected readonly canUseAbility = canUseAbility;
 
   chooseFirst(goesFirst: boolean): void {
     this.actionEmitted.emit({ type: ActionType.CHOOSE_FIRST_PLAYER, extra: { goesFirst } });

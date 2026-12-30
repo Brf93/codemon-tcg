@@ -3,6 +3,7 @@ import { NotificationCenterComponent } from './notification-center.component';
 import { WebSocketService } from '../game-board/websocket.service';
 import { EventSequencerService } from '../services/event-sequencer.service';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
+import en from '../../../../../public/i18n/en.json';
 import es from '../../../../../public/i18n/es.json';
 import { signal, computed } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
@@ -583,4 +584,59 @@ describe('NotificationCenterComponent', () => {
     expect((component as any).pendingAttack).toBeNull();
     jasmine.clock().uninstall();
   });
+
+  for (const [lang, texts] of [['es', es], ['en', en]] as const) {
+    it(`shows every rejection and notice whole on a phone-width lane (${lang})`, () => {
+      const host = fixture.nativeElement as HTMLElement;
+      host.style.setProperty('--message-lane-width', '175px');
+      const all = [...Object.values(texts.GAME.REJECTED), ...Object.values(texts.GAME.NOTIFICATION)]
+        .map((text) => text.replace(/\{\{\w+\}\}/g, 'Aegislash-EX'));
+      for (const text of all) {
+        fixture.componentRef.setInput('errorMessage', text);
+        fixture.detectChanges();
+        const message = host.querySelector('.toast--ko .toast__message') as HTMLElement;
+        const toast = message.closest('.toast') as HTMLElement;
+        expect(message.scrollHeight).withContext(text).toBeLessThanOrEqual(message.clientHeight);
+        expect(toast.scrollHeight).withContext(text).toBeLessThanOrEqual(toast.clientHeight);
+      }
+    });
+  }
+
+  // Its own frame, so that the media queries see the width under test.
+  for (const width of [1600, 390]) {
+    it(`never overlaps a long notice with the next ones of its lane at ${width}px`, () => {
+      const frame = document.createElement('iframe');
+      frame.style.cssText = `width:${width}px;height:844px;border:0`;
+      document.body.appendChild(frame);
+      try {
+        const long = es.GAME.REJECTED.PARALYZED_ATTACK.repeat(3);
+        fixture.componentRef.setInput('attackMessage', long);
+        fixture.componentRef.setInput('errorMessage', long);
+        fixture.componentRef.setInput('feedbackMessage', 'Listo.');
+        const toast = (id: number, lane: string, message: string) => ({ id, lane, message, type: 'info', offsetPx: 0 });
+        (component as any)._toasts.set([
+          toast(1, 'battle', 'Uno.'), toast(2, 'battle', 'Dos.'),
+          toast(3, 'turn', long), toast(4, 'turn', 'Uno.'), toast(5, 'turn', 'Dos.'),
+          toast(6, 'action', 'Tres.'),
+        ]);
+        fixture.detectChanges();
+        const inner = frame.contentDocument!;
+        document.querySelectorAll('style, link[rel="stylesheet"]')
+          .forEach((style) => inner.head.appendChild(style.cloneNode(true)));
+        inner.body.appendChild(fixture.nativeElement);
+
+        const lanes = Array.from(inner.querySelectorAll('.notification-lane'));
+        expect(lanes.length).toBe(3);
+        for (const lane of lanes) {
+          const boxes = Array.from(lane.querySelectorAll('.toast'), (el) => el.getBoundingClientRect());
+          expect(boxes.length).toBeGreaterThanOrEqual(3);
+          expect(boxes[0].height).withContext('the long notice takes several lines').toBeGreaterThan(boxes.at(-1)!.height);
+          boxes.slice(1).forEach((box, i) => expect(box.top - boxes[i].bottom).toBeCloseTo(8, 0));
+        }
+      } finally {
+        frame.remove();
+      }
+    });
+  }
 });
+
