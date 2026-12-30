@@ -1019,15 +1019,6 @@
     padding-block: 0;
     text-align: left;
   }
-  /* Narrower: it has no button and fits between the rival's Prizes and Stadium. */
-  .rival-choosing-banner {
-    left: 23vw;
-    right: 39vw;
-    width: auto;
-    justify-content: center;
-    padding-block: .2rem;
-    text-align: center;
-  }
 
   .combat-banner {
     top: auto;
@@ -1065,19 +1056,36 @@
   }
 }
 
-/* Tablet upright: the same gap. */
+/* The wait label stays clear of the notices, which grow downwards from the left hub. */
+.rival-choosing-banner {
+  top: var(--message-lane-top, calc(50% - 4.5rem));
+  left: auto;
+  right: calc(var(--message-lane-right, 20rem) - .5rem);
+  justify-content: center;
+}
+@media (max-width: 640px) {
+  /* Above the notices, between the screen edge and the rival's hand count. */
+  .rival-choosing-banner {
+    top: .5rem;
+    left: .5rem;
+    right: auto;
+    width: calc(31vw - .75rem);
+    padding: .2rem .35rem;
+  }
+}
 @media (min-width: 641px) and (max-width: 900px) and (orientation: portrait) {
   .rival-choosing-banner {
     top: 22.5vh;
+    left: 19rem;
+    right: auto;
+    width: 15.5rem;
   }
 }
-
-/* Phone on its side: the only free spot is left of my Bench, between both Prize stacks. */
 @media (max-height: 500px) and (orientation: landscape) {
   .rival-choosing-banner {
+    top: .5rem;
     left: .5rem;
-    top: 39.5vh;
-    width: 7.5rem;
+    right: auto;
   }
 }
 

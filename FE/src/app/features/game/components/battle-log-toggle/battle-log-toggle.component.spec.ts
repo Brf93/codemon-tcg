@@ -117,7 +117,7 @@ describe('BattleLogToggleComponent', () => {
   it('messageFor GAME_OVER', () => { expect(typeof msg('GAME_OVER', { winnerId: 7 })).toBe('string'); });
   it('messageFor ACTION_REJECTED con message', () => { expect(typeof msg('ACTION_REJECTED', { message: 'Not valid' })).toBe('string'); });
   it('messageFor ACTION_REJECTED con reason', () => { expect(typeof msg('ACTION_REJECTED', { reason: 'timeout' })).toBe('string'); });
-  it('messageFor unknown event usa humanize', () => { expect(typeof msg('UNKNOWN_CUSTOM_EVENT', {})).toBe('string'); });
+  it('messageFor unknown event no se anota', () => { expect(typeof msg('UNKNOWN_CUSTOM_EVENT', {})).toBe('string'); });
 
   // ── toneFor ───────────────────────────────────────────────────────────────
 

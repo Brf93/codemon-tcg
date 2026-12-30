@@ -5,7 +5,9 @@ import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { OptimisticGameStore } from '../services/optimistic-game-store.service';
 import { GameBoardComponent } from './game-board.component';
+import { EventSequencerService } from '../services/event-sequencer.service';
 import { GameStateDTO } from './game.models';
+import { WebSocketService } from './websocket.service';
 
 describe('GameBoardComponent: cuenta regresiva del turno', () => {
   const START = new Date('2026-05-01T12:00:00Z').getTime();
@@ -52,6 +54,25 @@ describe('GameBoardComponent: cuenta regresiva del turno', () => {
     jasmine.clock().tick(20_000);
     sync(70, { awaitingChoicePlayerId: null });
     expect(board.turnSecondsLeft()).toBe(90);
+  });
+
+  it('sigue al servidor apenas llega el estado, sin esperar a la animación', () => {
+    sync(0);
+    jasmine.clock().tick(18_000);
+    // As during an attack: the queue is busy animating, so nothing else gets applied.
+    TestBed.inject(EventSequencerService).setDispatcher(() => new Promise<void>(() => {}));
+    (TestBed.inject(WebSocketService) as unknown as { handleEvent(e: unknown): void }).handleEvent({
+      eventType: 'STATE_SYNC',
+      payload: { state: { turnStartedAt: at(18), turnActionDeadlineAt: at(108), turnActionLimitSeconds: 90 } },
+    });
+    TestBed.tick();
+    expect(board.turnSecondsLeft()).toBe(90);
+    // The board has not applied it yet: it is still waiting behind the animation.
+    expect(board.gameState()!.turnStartedAt).toBe(at(0));
+
+    jasmine.clock().tick(10_000);
+    sync(18);
+    expect(board.turnSecondsLeft()).toBe(80);
   });
 
   it('muestra lo que queda según el servidor si el cambio llega tarde', () => {

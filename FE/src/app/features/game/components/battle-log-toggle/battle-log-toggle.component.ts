@@ -25,9 +25,19 @@ interface BattleLogEntry {
   tone: 'action' | 'battle' | 'system';
 }
 
-const HIDDEN_EVENTS = new Set([
+/** Server events that tell the player nothing: plumbing, setup steps and prompts for one player. */
+export const SILENT_EVENTS: ReadonlySet<string> = new Set([
   'STATE_SYNC',
   'MATCH_RESULT',
+  'ACTIVE_POKEMON_ENTERED',
+  'INITIAL_HAND_DEALT',
+  'PRIZES_SET',
+  'MULLIGAN_REVEAL', // MULLIGAN already says it
+  'ATTACH_ENERGY_TARGETS_REQUESTED',
+  'BENCH_TARGETS_REQUESTED',
+  'DECK_SEARCH_REQUESTED',
+  'ENERGY_MOVE_REQUESTED',
+  'SWITCH_REQUESTED',
 ]);
 
 const BATTLE_EVENTS = new Set([
@@ -81,13 +91,19 @@ export class BattleLogToggleComponent implements AfterViewChecked {
 
   readonly isOpen = this._open.asReadonly();
   readonly entries = computed<BattleLogEntry[]>(() =>
-    this._events().map((event, index) => ({
-      id: index,
-      eventType: event.eventType,
-      message: this.messageFor(event),
-      time: this.formatTime(event.timestamp),
-      tone: this.toneFor(event.eventType),
-    }))
+    this._events()
+      .map((event, index) => ({
+        id: index,
+        eventType: event.eventType,
+        message: this.messageFor(event),
+        time: this.formatTime(event.timestamp),
+        tone: this.toneFor(event.eventType),
+      }))
+      // The server may ask twice for the same replacement: say it once.
+      .filter((entry, index, all) => entry.message !== '' && !(
+        entry.eventType === 'ACTIVE_REPLACEMENT_REQUIRED'
+        && all[index - 1]?.message === entry.message
+      ))
   );
 
   constructor() {
@@ -100,7 +116,7 @@ export class BattleLogToggleComponent implements AfterViewChecked {
 
       const incoming = events
         .slice(this.processedEventCount)
-        .filter((event) => !HIDDEN_EVENTS.has(event.eventType));
+        .filter((event) => !SILENT_EVENTS.has(event.eventType));
       this.processedEventCount = events.length;
 
       if (incoming.length > 0) {
@@ -249,8 +265,36 @@ export class BattleLogToggleComponent implements AfterViewChecked {
         return this.translate.instant('GAME.LOG.ACTION_REJECTED', {
           reason: actionErrorMessage(this.translate, String(p['message'] ?? p['reason'] ?? '')),
         });
+      case 'ACTIVE_REPLACEMENT_REQUIRED':
+        return this.translate.instant(this.sentenceKey('GAME.LOG.REPLACEMENT_REQUIRED', p['playerId']), { player });
+      // Only how many: card names could tell more than the log should.
+      case 'CARDS_REVEALED':
+        return this.translate.instant(this.sentenceKey('GAME.LOG.CARDS_REVEALED', p['playerId']), {
+          player,
+          count: Array.isArray(p['cardIds']) ? p['cardIds'].length : 1,
+        });
+      case 'CARD_SEARCHED':
+        return this.translate.instant(this.sentenceKey('GAME.LOG.CARD_TAKEN', p['playerId']), { player });
+      case 'DECK_SEARCH_RESOLVED':
+        return this.translate.instant(
+          this.sentenceKey(p['took'] ? 'GAME.LOG.CARD_TAKEN' : 'GAME.LOG.NO_CARD_TAKEN', p['playerId']),
+          { player },
+        );
+      case 'DECK_SEARCH_NOOP':
+        return this.translate.instant(this.sentenceKey('GAME.LOG.NO_CARD_TAKEN', p['playerId']), { player });
+      case 'ATTACH_FROM_DISCARD_RESOLVED':
+        return this.translate.instant(this.sentenceKey('GAME.LOG.ENERGIES_ATTACHED', p['playerId']), {
+          player,
+          count: Array.isArray(p['attaches']) ? p['attaches'].length : 1,
+        });
+      case 'ATTACH_FROM_DISCARD_NOOP':
+      case 'GEOMANCY_SKIPPED':
+        return this.translate.instant(this.sentenceKey('GAME.LOG.NO_ENERGY_ATTACHED', p['playerId']), { player });
+      case 'ENERGY_MOVE_SKIPPED':
+        return this.translate.instant(this.sentenceKey('GAME.LOG.NO_ENERGY_MOVED', p['playerId']), { player });
       default:
-        return this.humanize(event.eventType);
+        // Never an internal name: an event without a sentence is not logged.
+        return '';
     }
   }
 

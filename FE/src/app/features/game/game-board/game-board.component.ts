@@ -1382,10 +1382,15 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
     // has to act within the turn, so that instant identifies the running countdown.
     effect(() => {
       const state = this.gameState();
+      // A sync still waiting behind an animation already carries the newer clock.
+      const arrived = this.wsService.arrivedClock();
+      const newer = !!arrived?.turnStartedAt
+        && !(Date.parse(state?.turnStartedAt ?? '') >= Date.parse(arrived.turnStartedAt));
+      const clock = newer ? arrived : state;
       this._resetTimer(
-        state ? state.turnStartedAt ?? `${state.currentTurnPlayerId}:${state.turnNumber}` : null,
-        state?.turnActionDeadlineAt ?? null,
-        Number(state?.turnActionLimitSeconds ?? GameBoardComponent.TURN_ACTION_LIMIT_SECONDS),
+        state ? clock?.turnStartedAt ?? `${state.currentTurnPlayerId}:${state.turnNumber}` : null,
+        clock?.turnActionDeadlineAt ?? null,
+        Number(clock?.turnActionLimitSeconds ?? GameBoardComponent.TURN_ACTION_LIMIT_SECONDS),
       );
     });
 

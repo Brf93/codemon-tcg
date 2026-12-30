@@ -237,7 +237,10 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
         gap: 4px;
       }
 
+      /* The prize zone is narrow and at the screen edge: grow inwards, on two lines. */
       :host(.side--player) .prize-controls {
+        left: 0;
+        transform: none;
         bottom: calc(100% + 2px);
       }
 
@@ -254,8 +257,9 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
       }
 
       .take-prize {
-        min-width: 68px;
+        width: 6rem;
         height: 36px;
+        line-height: 1.15;
         padding-inline: 8px;
         border-radius: 8px;
         font-size: .58rem;

@@ -10,6 +10,8 @@ import { OptimisticGameStore } from '../services/optimistic-game-store.service';
 import { AudioService } from '../../../shared/services/audio.service';
 import { EMPTY, Subscription, catchError, exhaustMap, timer } from 'rxjs';
 
+export type TurnClock = Pick<GameStateDTO, 'turnStartedAt' | 'turnActionDeadlineAt' | 'turnActionLimitSeconds'>;
+
 export interface DamageEventVM {
   tick: number;
   attackerId: string;
@@ -84,6 +86,10 @@ export class WebSocketService {
    */
   readonly state = this.optimisticStore.state;
 
+  private readonly _arrivedClock = signal<TurnClock | null>(null);
+  /** Countdown of the last STATE_SYNC received, before the board gets to apply it. */
+  readonly arrivedClock = this._arrivedClock.asReadonly();
+
   private readonly _lastEvent = signal<GameEvent | null>(null);
   readonly lastEvent = this._lastEvent.asReadonly();
 
@@ -147,6 +153,7 @@ export class WebSocketService {
     this.optimisticStore.clearAllOverlays();
     this._lastEvent.set(null);
     this._events.set([]);
+    this._arrivedClock.set(null);
     this.activeGameId = gameId;
     this.startFallbackResync(gameId);
     const token = localStorage.getItem(ACCESS_TOKEN_KEY) ?? '';
@@ -285,6 +292,14 @@ export class WebSocketService {
           { payloadGameId: next.gameId, active: this.activeGameId }
         );
         return;
+      }
+      // The countdown does not wait for the animations: it is the server's time.
+      if (next) {
+        this._arrivedClock.set({
+          turnStartedAt: next.turnStartedAt,
+          turnActionDeadlineAt: next.turnActionDeadlineAt,
+          turnActionLimitSeconds: next.turnActionLimitSeconds,
+        });
       }
     }
 

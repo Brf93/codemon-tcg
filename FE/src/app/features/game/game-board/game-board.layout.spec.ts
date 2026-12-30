@@ -2,12 +2,15 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { By } from '@angular/platform-browser';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
+import en from '../../../../../public/i18n/en.json';
 import es from '../../../../../public/i18n/es.json';
 import { AuthService } from '../../auth/shared/auth.service';
 import { Card } from '../../../shared/models/card.models';
 import { CardService } from '../../../shared/services/card.service';
+import { NotificationCenterComponent } from '../notification-center/notification-center.component';
 import { OptimisticGameStore } from '../services/optimistic-game-store.service';
 import { GameBoardComponent } from './game-board.component';
 import { GameService } from './game.service';
@@ -160,22 +163,53 @@ describe('GameBoardComponent: avisos sobre el tablero', () => {
 
   }
 
-  // Also a phone on its side and a tablet.
-  for (const size of [...SIZES, { width: 844, height: 390 }, { width: 768, height: 1024 }]) {
-    it(`el aviso de que el rival elige no tapa cartas ni botones (${size.width}px)`, async () => {
-      sync({ awaitingChoicePlayerId: 2 });
-      await new Promise((resolve) => setTimeout(resolve, 700));
-      fixture.detectChanges();
-      const page = resize(size);
+  // Also a phone on its side, a tablet and a small desktop.
+  const EVERY = [...SIZES, { width: 844, height: 390 }, { width: 768, height: 1024 }, { width: 1366, height: 768 }];
 
-      const banner = page.querySelector('.rival-choosing-banner')!;
-      expect(banner.getAttribute('role')).toBe('status');
-      expect(banner.textContent!.trim()).toBe('Tu rival está eligiendo…');
-      expectClear(page, banner, [
-        ...CARDS, 'app-prize-stack', 'app-deck-discard', 'app-stadium-zone', '.btn-hex', '.btn--retreat',
-        'app-hand-zone',
-      ]);
-    });
+  for (const size of EVERY) {
+    for (const turn of [1, 2]) {
+      it(`el aviso de que el rival elige se lee junto a los demás (${size.width}px, turno ${turn})`, async () => {
+        sync({ awaitingChoicePlayerId: 2, currentTurnPlayerId: turn });
+        await new Promise((resolve) => setTimeout(resolve, 700));
+        const notices = fixture.debugElement.query(By.directive(NotificationCenterComponent)).componentInstance;
+        for (const lane of ['turn', 'action', 'action']) {
+          notices.pushMessage('El rival se desconectó. Tiene 90 s para volver.', 'status', lane);
+        }
+        fixture.detectChanges();
+        const page = resize(size);
+
+        const banner = page.querySelector('.rival-choosing-banner')!;
+        expect(banner.getAttribute('role')).toBe('status');
+        expect(banner.textContent!.trim()).toBe('Tu rival está eligiendo…');
+        const own = banner.getBoundingClientRect();
+        expect(own.left >= 0 && own.right <= size.width && own.top >= 0).withContext('entero').toBeTrue();
+        expect(banner.scrollWidth).toBeLessThanOrEqual(banner.clientWidth);
+        expectClear(page, banner, [
+          ...CARDS, '.toast', 'app-prize-stack', '.prize-controls', 'app-deck-discard', 'app-stadium-zone', 'app-hand-zone',
+          ...(turn === 1 ? ['.btn-hex', '.btn--retreat'] : ['.opp-turn-pill']),
+        ]);
+      });
+    }
+  }
+
+  for (const size of SIZES.filter((s) => s.width < 640)) {
+    for (const [lang, label] of [['es', es], ['en', en]] as const) {
+      it(`el botón de tomar Premio entra entero en la pantalla (${size.width}px, ${lang})`, () => {
+        const translate = TestBed.inject(TranslateService);
+        translate.setTranslation(lang, label);
+        translate.use(lang);
+        sync({ currentStateName: 'AWAIT_PRIZE', awaitingPrize: true, awaitingPrizePlayerId: 1 });
+        const page = resize(size);
+
+        const button = page.querySelector('.take-prize:not(:disabled)')!;
+        const own = button.getBoundingClientRect();
+        expect(own.left).toBeGreaterThanOrEqual(0);
+        expect(own.right).toBeLessThanOrEqual(size.width);
+        expect(button.scrollHeight).toBeLessThanOrEqual(button.clientHeight);
+        expectClear(page, button, CARDS);
+        expectTappable(page, button);
+      });
+    }
   }
 
   it('mientras el rival elige, no deja terminar el turno ni jugar, y al responder vuelve', async () => {
