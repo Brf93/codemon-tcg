@@ -80,6 +80,7 @@ import { StadiumZoneComponent } from '../components/stadium-zone/stadium-zone.co
 import { requiredPromptFor, isEligibleItemTarget, hasSubtype } from '../utils/game.utils';
 import { canAttachEnergy } from '../utils/energy-attach.utils';
 import { isEffectOnlyMove } from '../utils/attack-visual-target.utils';
+import { actionErrorMessage } from '../utils/action-error.utils';
 import { gsap } from 'gsap';
 import {
   buildEnergyMoveAction,
@@ -2063,6 +2064,9 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
         });
       }
 
+      case 'SUDDEN_DEATH_START':
+        return this.matchStartOverlay.showSuddenDeath();
+
       case 'GAME_START': {
         const firstPlayerId = p['firstPlayerId'] as number | undefined;
         const isMe = firstPlayerId != null && firstPlayerId === this.myUserId();
@@ -2902,7 +2906,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
         if (result && result.success === false) {
           this.megaEvolutionEndedTurn.set(false);
           if (action.type === ActionType.TAKE_PRIZE) this._nextAddFromPrize = false;
-          this.actionError.set(result.error ?? this.translate.instant('GAME.BOARD.ACTION_ERROR'));
+          this.actionError.set(actionErrorMessage(this.translate, result.error));
           setTimeout(() => this.actionError.set(null), 4000);
           // Action rejected → roll back any optimistic overlay + release lock.
           this.optimisticStore.rollback(txId);
@@ -2951,7 +2955,7 @@ export class GameBoardComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private showActionError(err: unknown): void {
     const body = (err as { error?: { message?: string; error?: string } } | null)?.error;
-    const message = body?.message ?? body?.error ?? this.translate.instant('GAME.BOARD.ACTION_ERROR');
+    const message = actionErrorMessage(this.translate, body?.message ?? body?.error);
     this.actionError.set(message);
     setTimeout(() => this.actionError.set(null), 4000);
   }

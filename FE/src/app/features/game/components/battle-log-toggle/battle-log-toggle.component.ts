@@ -14,6 +14,7 @@ import {
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { GameEvent } from '../../game-board/game.models';
 import { EventSequencerService } from '../../services/event-sequencer.service';
+import { actionErrorMessage } from '../../utils/action-error.utils';
 
 interface BattleLogEntry {
   id: number;
@@ -245,7 +246,7 @@ export class BattleLogToggleComponent implements AfterViewChecked {
         });
       case 'ACTION_REJECTED':
         return this.translate.instant('GAME.LOG.ACTION_REJECTED', {
-          reason: p['message'] ?? p['reason'] ?? '',
+          reason: actionErrorMessage(this.translate, String(p['message'] ?? p['reason'] ?? '')),
         });
       default:
         return this.humanize(event.eventType);

@@ -509,23 +509,26 @@ export class NotificationCenterComponent implements OnDestroy {
         const isMe = Number(p['playerId']) === this.myUserId();
         const seconds = Number(p['graceSeconds'] ?? 90);
         return isMe
-          ? `You disconnected. Reconnecting (${seconds}s grace)…`
-          : `Opponent disconnected. ${seconds}s to reconnect.`;
+          ? this.translate.instant('GAME.NOTIFICATION.YOU_DISCONNECTED', { seconds })
+          : this.translate.instant('GAME.NOTIFICATION.OPPONENT_DISCONNECTED', { seconds });
       }
       case 'PLAYER_RECONNECTED': {
         const isMe = Number(p['playerId']) === this.myUserId();
-        return isMe ? `You're back online.` : `Opponent reconnected.`;
+        return this.translate.instant(isMe ? 'GAME.NOTIFICATION.YOU_RECONNECTED' : 'GAME.NOTIFICATION.OPPONENT_RECONNECTED');
       }
       case 'TURN_TIMEOUT': {
         const isMe = Number(p['playerId']) === this.myUserId();
         const count = Number(p['consecutiveTimeouts'] ?? 0);
         const limit = Number(p['consecutiveTimeoutLimit'] ?? 3);
         const suffix = count > 0 ? ` (${count}/${limit})` : '';
-        return isMe ? `Your turn timed out${suffix}.` : `Opponent's turn timed out${suffix}.`;
+        return this.translate.instant(
+          isMe ? 'GAME.NOTIFICATION.YOUR_TURN_TIMED_OUT' : 'GAME.NOTIFICATION.OPPONENT_TURN_TIMED_OUT',
+          { count: suffix },
+        );
       }
       case 'TURN_DEADLINE_EXPIRED': {
         const isMe = Number(p['playerId']) === this.myUserId();
-        return isMe ? `Your turn ended.` : `Opponent's turn ended.`;
+        return this.translate.instant(isMe ? 'GAME.NOTIFICATION.YOUR_TURN_ENDED' : 'GAME.NOTIFICATION.OPPONENT_TURN_ENDED');
       }
       case 'CARD_SEARCHED': {
         const cardName = String(p['cardName'] ?? '');

@@ -2,7 +2,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NotificationCenterComponent } from './notification-center.component';
 import { WebSocketService } from '../game-board/websocket.service';
 import { EventSequencerService } from '../services/event-sequencer.service';
-import { provideTranslateService } from '@ngx-translate/core';
+import { provideTranslateService, TranslateService } from '@ngx-translate/core';
+import es from '../../../../../public/i18n/es.json';
 import { signal, computed } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
@@ -54,6 +55,12 @@ describe('NotificationCenterComponent', () => {
   });
 
   // ── handleToastEvent ramas ─────────────────────────────────────────────────
+
+  function useSpanish(): void {
+    const translate = TestBed.inject(TranslateService);
+    translate.setTranslation('es', es);
+    translate.use('es');
+  }
 
   function makeEvent(type: string, payload: Record<string, unknown> = {}): any {
     return { eventType: type, payload };
@@ -219,12 +226,14 @@ describe('NotificationCenterComponent', () => {
   });
 
   it('messageFor() PLAYER_DISCONNECTED yo', () => {
+    useSpanish();
     (component as any).myUserId = () => 42;
     const msg = (component as any).messageFor(makeEvent('PLAYER_DISCONNECTED', { playerId: 42, graceSeconds: 90 }));
     expect(msg).toContain('90');
   });
 
   it('messageFor() PLAYER_DISCONNECTED oponente', () => {
+    useSpanish();
     (component as any).myUserId = () => 42;
     const msg = (component as any).messageFor(makeEvent('PLAYER_DISCONNECTED', { playerId: 99, graceSeconds: 60 }));
     expect(msg).toContain('60');
@@ -233,16 +242,17 @@ describe('NotificationCenterComponent', () => {
   it('messageFor() PLAYER_RECONNECTED yo', () => {
     (component as any).myUserId = () => 42;
     const msg = (component as any).messageFor(makeEvent('PLAYER_RECONNECTED', { playerId: 42 }));
-    expect(msg).toContain('back online');
+    expect(msg).toBe('GAME.NOTIFICATION.YOU_RECONNECTED');
   });
 
   it('messageFor() PLAYER_RECONNECTED oponente', () => {
     (component as any).myUserId = () => 42;
     const msg = (component as any).messageFor(makeEvent('PLAYER_RECONNECTED', { playerId: 99 }));
-    expect(msg).toContain('reconnected');
+    expect(msg).toBe('GAME.NOTIFICATION.OPPONENT_RECONNECTED');
   });
 
   it('messageFor() TURN_TIMEOUT yo con count y limit', () => {
+    useSpanish();
     (component as any).myUserId = () => 42;
     const msg = (component as any).messageFor(makeEvent('TURN_TIMEOUT', { playerId: 42, consecutiveTimeouts: 2, consecutiveTimeoutLimit: 3 }));
     expect(msg).toContain('(2/3)');
@@ -251,19 +261,19 @@ describe('NotificationCenterComponent', () => {
   it('messageFor() TURN_TIMEOUT oponente sin count', () => {
     (component as any).myUserId = () => 42;
     const msg = (component as any).messageFor(makeEvent('TURN_TIMEOUT', { playerId: 99, consecutiveTimeouts: 0 }));
-    expect(msg).toContain("Opponent's turn timed out");
+    expect(msg).toBe('GAME.NOTIFICATION.OPPONENT_TURN_TIMED_OUT');
   });
 
   it('messageFor() TURN_DEADLINE_EXPIRED yo', () => {
     (component as any).myUserId = () => 42;
     const msg = (component as any).messageFor(makeEvent('TURN_DEADLINE_EXPIRED', { playerId: 42 }));
-    expect(msg).toContain('Your turn ended');
+    expect(msg).toBe('GAME.NOTIFICATION.YOUR_TURN_ENDED');
   });
 
   it('messageFor() TURN_DEADLINE_EXPIRED oponente', () => {
     (component as any).myUserId = () => 42;
     const msg = (component as any).messageFor(makeEvent('TURN_DEADLINE_EXPIRED', { playerId: 99 }));
-    expect(msg).toContain("Opponent's turn ended");
+    expect(msg).toBe('GAME.NOTIFICATION.OPPONENT_TURN_ENDED');
   });
 
   it('messageFor() CARD_SEARCHED', () => {

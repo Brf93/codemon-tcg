@@ -110,6 +110,7 @@
   <app-match-start-banner
     [firstSide]="ms.firstSide"
     [turnNumber]="ms.turnNumber"
+    [kind]="ms.kind ?? 'duel'"
     (done)="onMatchStartBannerDone()"
   />
 }

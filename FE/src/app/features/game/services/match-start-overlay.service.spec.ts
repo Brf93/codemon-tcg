@@ -35,6 +35,22 @@ describe('MatchStartOverlayService', () => {
     expect(service.currentBanner()).toBeNull();
   }));
 
+  it('announces sudden death and lets the new duel banner play after it', fakeAsync(() => {
+    service.show({ firstSide: 'me', turnNumber: 1 });
+    service.acknowledge();
+
+    let done = false;
+    service.showSuddenDeath().then(() => done = true);
+    expect(service.currentBanner()?.kind).toBe('sudden-death');
+    service.acknowledge();
+    tick();
+    expect(done).toBeTrue();
+
+    service.show({ firstSide: 'opponent', turnNumber: 1 });
+    expect(service.currentBanner()?.firstSide).toBe('opponent');
+    service.acknowledge();
+  }));
+
   it('acknowledge() clears banner and resolves showAndWait promise', fakeAsync(() => {
     let resolved = false;
     service.showAndWait({ firstSide: 'me', turnNumber: 1 }).then(() => resolved = true);

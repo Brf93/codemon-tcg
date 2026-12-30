@@ -28,10 +28,18 @@ const PARTICLE_COLORS = ['#f5c84a', '#ff6b6b', '#5eead4', '#a78bfa', '#fbbf24', 
     <div #backdrop class="msb-backdrop">
       <div #particles class="msb-particles"></div>
       <div #box class="msb-box">
-        <div class="msb-eyebrow">{{ 'GAME.DUEL.TURN' | translate: { turn: turnNumber() } }}</div>
-        <div #title class="msb-title">{{ 'GAME.DUEL.TITLE' | translate }}</div>
+        <div class="msb-eyebrow">
+          {{ (kind() === 'sudden-death' ? 'GAME.DUEL.SUDDEN_DEATH_EYEBROW' : 'GAME.DUEL.TURN') | translate: { turn: turnNumber() } }}
+        </div>
+        <div #title class="msb-title">
+          {{ (kind() === 'sudden-death' ? 'GAME.DUEL.SUDDEN_DEATH_TITLE' : 'GAME.DUEL.TITLE') | translate }}
+        </div>
         <div #sub class="msb-sub" [class.msb-sub--me]="firstSide() === 'me'">
-          {{ (firstSide() === 'me' ? 'GAME.DUEL.YOU_FIRST' : 'GAME.DUEL.OPPONENT_FIRST') | translate }}
+          @if (kind() === 'sudden-death') {
+            {{ 'GAME.DUEL.SUDDEN_DEATH_SUB' | translate }}
+          } @else {
+            {{ (firstSide() === 'me' ? 'GAME.DUEL.YOU_FIRST' : 'GAME.DUEL.OPPONENT_FIRST') | translate }}
+          }
         </div>
       </div>
     </div>
@@ -125,6 +133,7 @@ const PARTICLE_COLORS = ['#f5c84a', '#ff6b6b', '#5eead4', '#a78bfa', '#fbbf24', 
 export class MatchStartBannerComponent implements OnInit, OnDestroy {
   readonly firstSide = input.required<'me' | 'opponent'>();
   readonly turnNumber = input<number>(1);
+  readonly kind = input<'duel' | 'sudden-death'>('duel');
   readonly done = output<void>();
 
   @ViewChild('backdrop', { static: true }) backdrop!: ElementRef<HTMLElement>;

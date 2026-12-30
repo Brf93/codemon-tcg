@@ -1,6 +1,7 @@
 import { Injectable, OnDestroy, signal } from '@angular/core';
 
 export interface MatchStartBannerState {
+  kind?: 'duel' | 'sudden-death';
   firstSide: 'me' | 'opponent';
   turnNumber: number;
 }
@@ -40,6 +41,13 @@ export class MatchStartOverlayService implements OnDestroy {
       this.resolver = resolve;
       this.show(state);
     });
+  }
+
+  /** Announces the tie-break. The match starts over, so its "DUEL!" banner may play again after it. */
+  async showSuddenDeath(): Promise<void> {
+    this.reset();
+    await this.showAndWait({ kind: 'sudden-death', firstSide: 'me', turnNumber: 0 });
+    this.reset();
   }
 
   acknowledge(): void {
