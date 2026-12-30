@@ -3,7 +3,7 @@ package ar.edu.utn.frc.tup.piii.game.engine.cards.xy1;
 import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.context.EndTurnContext;
 import ar.edu.utn.frc.tup.piii.game.engine.model.AttackRequest;
-import ar.edu.utn.frc.tup.piii.game.engine.model.CoinResult;
+import ar.edu.utn.frc.tup.piii.game.engine.service.strategy.FlipCoinsTimesDamageStrategy;
 import ar.edu.utn.frc.tup.piii.game.engine.model.PlayerBoard;
 
 public class BeedrillFlashNeedleHandler extends Xy1CardHandler {
@@ -21,14 +21,7 @@ public class BeedrillFlashNeedleHandler extends Xy1CardHandler {
         if (!isThisAttack(request, "Flash Needle")) {
             return;
         }
-        int heads = 0;
-        for (int i = 0; i < 3; i++) {
-            if (flipCoin(ctx, "Flash Needle") == CoinResult.HEADS) {
-                heads++;
-            }
-        }
-        request.setBonusDamage(heads);
-        if (heads == 3) {
+        if (Integer.valueOf(3).equals(request.getExtra().get(FlipCoinsTimesDamageStrategy.HEADS_COUNT))) {
             PlayerBoard owner = findOwnerOfPokemon(ctx, request.getAttacker());
             addNextOpponentTurnMarker(ctx, owner, request.getAttacker(), EFFECT, CLEAR);
         }

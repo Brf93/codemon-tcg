@@ -3,6 +3,7 @@ package ar.edu.utn.frc.tup.piii.configs;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.CardHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.CardHandlerRegistry;
 import ar.edu.utn.frc.tup.piii.game.engine.service.GameSnapshotService;
+import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.Xy1AttackEffects;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.AegislashBusterSwingHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.AegislashKingsShieldHandler;
 import ar.edu.utn.frc.tup.piii.game.engine.cards.xy1.AegislashStanceChangeHandler;
@@ -46,13 +47,14 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import java.util.List;
+import java.util.stream.Stream;
 
 @Configuration
 public class GameEngineConfig {
 
     @Bean
     public CardHandlerRegistry cardHandlerRegistry() {
-        return new CardHandlerRegistry(xy1Handlers());
+        return new CardHandlerRegistry(Stream.concat(xy1Handlers().stream(), Xy1AttackEffects.all().stream()).toList());
     }
 
     @Bean

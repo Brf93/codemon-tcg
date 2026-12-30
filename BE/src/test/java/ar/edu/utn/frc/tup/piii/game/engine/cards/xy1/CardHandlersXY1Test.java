@@ -289,17 +289,16 @@ class CardHandlersXY1Test {
     }
 
     @Test
-    void beedrill_flash_needle_sets_times_damage_and_protection_on_three_heads() {
+    void beedrill_flash_needle_protects_on_three_heads() {
         BeedrillFlashNeedleHandler handler = new BeedrillFlashNeedleHandler();
         InPlayPokemon beedrill = pokemon("xy1-5");
         InPlayPokemon opponent = pokemon("opponent");
-        GameContext ctx = context(beedrill, opponent, CoinResult.HEADS, CoinResult.HEADS, CoinResult.HEADS);
+        GameContext ctx = context(beedrill, opponent);
         AttackRequest request = request(ctx, beedrill, opponent, attack("Flash Needle", 40, DamageType.TIMES));
 
+        request.getExtra().put("HEADS_COUNT", 3);
         handler.onBeforeWeaknessCalculation(request, ctx);
-        request.setCurrentDamage(request.damageBeforeWeaknessAndResistance());
 
-        assertThat(request.getCurrentDamage()).isEqualTo(120);
         assertThat(beedrill.getMarker().hasMarker("BEEDRILL_FLASH_NEEDLE", "xy1-5")).isTrue();
     }
 

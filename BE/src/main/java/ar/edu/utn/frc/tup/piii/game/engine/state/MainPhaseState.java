@@ -302,6 +302,9 @@ public class MainPhaseState extends AbstractEmptyState {
             .payload(Map.of("playerId", action.playerId(), "cardId", cardId,
                 "targetInstanceId", target.getInstanceId()))
             .build());
+        if (target.getCurrentHp() <= 0) {
+            checkAbilityKnockOuts(ctx);
+        }
 
         ctx.setLastResult(GameActionResult.success(List.of()));
     }

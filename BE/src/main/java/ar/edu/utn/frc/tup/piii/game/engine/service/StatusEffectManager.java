@@ -19,6 +19,8 @@ import java.util.Set;
 
 public class StatusEffectManager {
 
+    private static final int DEFAULT_POISON_DAMAGE = 10;
+    private static final int DEFAULT_BURN_DAMAGE = 20;
     private static final String STATUS_APPLIED = "STATUS_APPLIED";
     private static final String STATUS_BLOCKED = "STATUS_BLOCKED";
     private static final String STATUS_REMOVED = "STATUS_REMOVED";
@@ -70,10 +72,11 @@ public class StatusEffectManager {
             return;
         }
 
-        if (condition == StatusCondition.POISONED && target.getStatusConditions().contains(condition)) {
-            target.setPoisonDamage(target.getPoisonDamage() + 10);
-        } else if (condition == StatusCondition.BURNED && target.getStatusConditions().contains(condition)) {
-            target.setBurnDamage(target.getBurnDamage() + 20);
+        // A new condition replaces the previous one of the same kind: it never adds up.
+        if (condition == StatusCondition.POISONED) {
+            target.setPoisonDamage(DEFAULT_POISON_DAMAGE);
+        } else if (condition == StatusCondition.BURNED) {
+            target.setBurnDamage(DEFAULT_BURN_DAMAGE);
         } else if (MUTUALLY_EXCLUSIVE.contains(condition)) {
             target.getStatusConditions().removeAll(MUTUALLY_EXCLUSIVE);
         }

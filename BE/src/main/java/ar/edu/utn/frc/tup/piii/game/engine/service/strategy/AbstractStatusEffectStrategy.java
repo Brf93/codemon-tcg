@@ -29,5 +29,8 @@ abstract class AbstractStatusEffectStrategy implements AttackEffectStrategy {
             return;
         }
         ctx.statusManager().applyStatus(ctx.defender(), condition, ctx.game());
+        if (ctx.params().path("bothActive").asBoolean(false) && ctx.attacker() != null) {
+            ctx.statusManager().applyStatus(ctx.attacker(), condition, ctx.game());
+        }
     }
 }

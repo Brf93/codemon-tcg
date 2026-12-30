@@ -40,7 +40,7 @@ public class SearchDeckPokemonStrategy implements AttackEffectStrategy {
         GameContext game = ctx.game();
         PlayerBoard board = ctx.attackerBoard();
         InPlayPokemon attacker = ctx.attacker();
-        if (game == null || board == null || attacker == null) return;
+        if (game == null || board == null || attacker == null || !ctx.coinAllows(type())) return;
 
         String requiredType = ctx.params().path("type").asText(null);
         String supertypeParam = ctx.params().path("supertype").asText("Pokémon");
@@ -51,6 +51,11 @@ public class SearchDeckPokemonStrategy implements AttackEffectStrategy {
 
         List<String> eligible = filterDeck(board.getDeck(), game.getCardLookup(),
             requiredSupertype, requiredType);
+        String requiredSubtype = ctx.params().path("subtype").asText("");
+        if (!requiredSubtype.isBlank()) {
+            eligible.removeIf(id -> game.getCardLookup().get(id).getSubtypes() == null
+                || !game.getCardLookup().get(id).getSubtypes().contains(requiredSubtype));
+        }
         if (eligible.isEmpty()) {
             Map<String, Object> noopPayload = new HashMap<>();
             noopPayload.put("playerId", ctx.attackerPlayerId());

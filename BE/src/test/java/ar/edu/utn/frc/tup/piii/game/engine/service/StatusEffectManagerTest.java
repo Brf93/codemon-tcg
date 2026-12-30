@@ -53,7 +53,7 @@ class StatusEffectManagerTest {
     }
 
     @Test
-    void reapplied_poisoned_accumulates_poison_damage() {
+    void reapplied_poisoned_does_not_accumulate() {
         InPlayPokemon target = pokemon("target");
         StatusEffectManager manager = manager();
         GameContext ctx = context(target);
@@ -61,11 +61,11 @@ class StatusEffectManagerTest {
         manager.applyStatus(target, StatusCondition.POISONED, ctx);
         manager.applyStatus(target, StatusCondition.POISONED, ctx);
 
-        assertThat(target.getPoisonDamage()).isEqualTo(20);
+        assertThat(target.getPoisonDamage()).isEqualTo(10);
     }
 
     @Test
-    void reapplied_burned_accumulates_burn_damage() {
+    void reapplied_burned_does_not_accumulate() {
         InPlayPokemon target = pokemon("target");
         StatusEffectManager manager = manager();
         GameContext ctx = context(target);
@@ -73,7 +73,7 @@ class StatusEffectManagerTest {
         manager.applyStatus(target, StatusCondition.BURNED, ctx);
         manager.applyStatus(target, StatusCondition.BURNED, ctx);
 
-        assertThat(target.getBurnDamage()).isEqualTo(40);
+        assertThat(target.getBurnDamage()).isEqualTo(20);
     }
 
     @Test

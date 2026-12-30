@@ -67,7 +67,10 @@ public class BenchDamageHandler extends AttackHandler {
             return false;
         }
 
-        List<InPlayPokemon> bench = ctx.getOpponentBoard(request.getAttackerPlayerId()).getBench();
+        boolean ownBench = params.path("target").asText("").equals("OWN_BENCH");
+        List<InPlayPokemon> bench = (ownBench
+            ? ctx.getPlayerBoard(request.getAttackerPlayerId())
+            : ctx.getOpponentBoard(request.getAttackerPlayerId())).getBench();
         if (bench.isEmpty()) {
             return false;
         }

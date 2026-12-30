@@ -1,5 +1,6 @@
 package ar.edu.utn.frc.tup.piii.game.engine.service.strategy;
 
+import java.util.List;
 import ar.edu.utn.frc.tup.piii.game.engine.GameEvent;
 import ar.edu.utn.frc.tup.piii.game.engine.model.AttackRequest;
 import ar.edu.utn.frc.tup.piii.game.engine.service.DamageNarration;
@@ -18,10 +19,16 @@ public class DirectDamageCountersStrategy implements AttackEffectStrategy {
 
     @Override
     public void apply(EffectContext ctx) {
-        InPlayPokemon defender = ctx.defender();
-        if (defender == null) return;
         int amount = ctx.params().path("amount").asInt(0);
         if (amount <= 0) return;
+        if (ctx.params().path("eachOpponent").asBoolean(false) && ctx.defenderBoard() != null) {
+            List.copyOf(ctx.defenderBoard().getAllPokemonInPlay()).forEach(target -> put(ctx, target, amount));
+        } else if (ctx.defender() != null) {
+            put(ctx, ctx.defender(), amount);
+        }
+    }
+
+    private void put(EffectContext ctx, InPlayPokemon defender, int amount) {
         defender.applyDamage(amount);
         AttackRequest req = ctx.request();
         req.markDamaged(defender);

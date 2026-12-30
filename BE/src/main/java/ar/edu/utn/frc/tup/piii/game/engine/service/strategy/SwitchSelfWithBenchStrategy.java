@@ -87,7 +87,8 @@ public class SwitchSelfWithBenchStrategy implements AttackEffectStrategy {
 
     private boolean canSwitch(PlayerBoard board) {
         if (board == null) return false;
-        if (board.getActive() == null) return false;             // KO'd before this point
+        // A Knocked Out Active is replaced by its owner when the knock out resolves.
+        if (board.getActive() == null || board.getActive().getCurrentHp() <= 0) return false;
         if (board.getBench() == null) return false;
         // At least one bench Pokémon with HP > 0.
         for (InPlayPokemon b : board.getBench()) {

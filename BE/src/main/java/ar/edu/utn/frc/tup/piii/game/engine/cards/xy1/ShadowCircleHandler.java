@@ -1,5 +1,6 @@
 package ar.edu.utn.frc.tup.piii.game.engine.cards.xy1;
 
+import ar.edu.utn.frc.tup.piii.game.engine.service.AttachedEnergies;
 import ar.edu.utn.frc.tup.piii.cards.entity.Card;
 import ar.edu.utn.frc.tup.piii.game.engine.GameContext;
 import ar.edu.utn.frc.tup.piii.game.engine.model.AttackRequest;
@@ -34,6 +35,6 @@ public class ShadowCircleHandler extends Xy1CardHandler {
                 return true;
             }
         }
-        return false;
+        return AttachedEnergies.has(pokemon, "Darkness", ctx);
     }
 }

@@ -219,6 +219,9 @@ class AttachEnergyTest {
         active.setCurrentHp(5);
         active.setDamage(5);
         pb1.setActive(active);
+        pb1.setPrizesCount(6);
+        ctx.getPlayerBoard(ctx.getOpponentId(pb1.getUserId())).setPrizesCount(6);
+        ctx.getPlayerBoard(ctx.getOpponentId(pb1.getUserId())).setActive(pokemonWithAttack("p2", "Rival", List.of("Water"), List.of("Water")));
 
         state.handleAction(ctx, attachAction("xy1-131", active.getInstanceId()));
 

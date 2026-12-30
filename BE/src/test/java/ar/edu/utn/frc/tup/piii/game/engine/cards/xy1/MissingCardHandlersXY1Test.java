@@ -592,11 +592,11 @@ class MissingCardHandlersXY1Test {
     void beedrill_flash_needle_fewer_than_three_heads() {
         BeedrillFlashNeedleHandler handler = new BeedrillFlashNeedleHandler();
         InPlayPokemon attacker = pkmn("xy1-5");
-        GameContext ctx = ctx(attacker, pkmn("d"), CoinResult.HEADS, CoinResult.TAILS, CoinResult.TAILS); // 1 heads
+        GameContext ctx = ctx(attacker, pkmn("d"));
         AttackRequest req = request(ctx, attacker, pkmn("d"), attack("Flash Needle", 40, DamageType.FIXED));
 
+        req.getExtra().put("HEADS_COUNT", 1);
         handler.onBeforeWeaknessCalculation(req, ctx);
-        assertThat(req.getBonusDamage()).isEqualTo(1);
         assertThat(attacker.getMarker().getMarkers()).isEmpty();
     }
 

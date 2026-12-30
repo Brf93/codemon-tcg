@@ -16,7 +16,7 @@ import java.util.regex.Pattern;
  *
  *   Existing (v1):
  *     BENCH_DAMAGE                  { amount, target, applyWeaknessResistance }
- *     DIRECT_DAMAGE_COUNTERS        { counters, amount, direct }
+ *     DIRECT_DAMAGE_COUNTERS        { counters, amount, direct, eachOpponent }
  *     APPLY_POISONED/BURNED/...     { status }
  *     IGNORE_WEAKNESS/RESISTANCE    {}
  *     IGNORE_DEFENDER_EFFECTS       {}
@@ -24,7 +24,8 @@ import java.util.regex.Pattern;
  *   Added (v2) — engine-rebuild Phase A:
  *     FLIP_HEADS_BONUS_DAMAGE       { bonus }
  *     FLIP_TAILS_FAIL               {}
- *     FLIP_COINS_TIMES_DAMAGE       { coins, perHeads, untilTails }
+ *     FLIP_COINS_TIMES_DAMAGE       { coins | perOwnEnergy | perOwnDamageCounter, perHeads, untilTails }
+ *     ATTACH_DECK_ENERGY            { energyType, thenSwitch }
  *     RECOIL_DAMAGE                 { amount }
  *     FLIP_TAILS_SELF_DAMAGE        { amount }
  *     HEAL_SELF                     { amount, removeStatus }
@@ -112,6 +113,13 @@ public class AttackEffectParser {
         Pattern.compile("flip a coin\\. if heads, your opponent'?s? active pokemon [^.]*?discard (an?|\\d+) energy attached to that pokemon");
 
     // "Search your deck for a card and put it into your hand" (Zorua, Nasty Plot): any card, never revealed
+    private static final Pattern SEARCH_DECK_SUPPORTER =
+        Pattern.compile("search your deck for a supporter card");
+    private static final Pattern ATTACH_DECK_ENERGY =
+        Pattern.compile("search your deck for a ([a-z]+) energy card and attach it to this pokemon");
+    private static final Pattern FLIP_PER_COUNTER_OR_ENERGY = Pattern.compile(
+        "flip a coin for each (?:damage counter on|([a-z]+) energy attached to) this pokemon\\."
+            + " this attack does (\\d+) damage times the number of heads");
     private static final Pattern SEARCH_DECK_ANY_CARD =
         Pattern.compile("search your deck for a card and put it into your hand");
 
@@ -187,7 +195,7 @@ public class AttackEffectParser {
             int amount = firstNumber(DAMAGE_AMOUNT, normalized, 0);
             ObjectNode params = objectMapper.createObjectNode()
                 .put("amount", amount)
-                .put("target", "OPPONENT_BENCH")
+                .put("target", normalized.contains("of your benched") ? "OWN_BENCH" : "OPPONENT_BENCH")
                 .put("applyWeaknessResistance", false);
             Matcher countMatcher = BENCH_DAMAGE_COUNT.matcher(normalized);
             if (countMatcher.find()) {
@@ -199,12 +207,15 @@ public class AttackEffectParser {
             effects.add(new ParsedAttackEffect(cardId, attackName, "BENCH_DAMAGE", params));
         }
 
-        if (normalized.contains("damage counter")) {
-            int counters = firstNumber(DAMAGE_COUNTERS, normalized, 0);
+        int counters = firstNumber(DAMAGE_COUNTERS, normalized, 0);
+        if (counters > 0) {
             ObjectNode params = objectMapper.createObjectNode()
                 .put("counters", counters)
                 .put("amount", counters * 10)
                 .put("direct", true);
+            if (normalized.contains("each of your opponent's pokemon")) {
+                params.put("eachOpponent", true);
+            }
             effects.add(new ParsedAttackEffect(cardId, attackName, "DIRECT_DAMAGE_COUNTERS", params));
         }
 
@@ -266,9 +277,9 @@ public class AttackEffectParser {
             ObjectNode p = objectMapper.createObjectNode().put("amount", Integer.parseInt(m.group(1)));
             effects.add(new ParsedAttackEffect(cardId, attackName, "FLIP_TAILS_SELF_DAMAGE", p));
         } else {
-            // Plain recoil (not behind a flip)
+            // Plain recoil (not behind a flip nor the price of an optional bonus)
             m = RECOIL_SELF.matcher(normalized);
-            if (m.find()) {
+            if (m.find() && !isOptional(normalized)) {
                 ObjectNode p = objectMapper.createObjectNode().put("amount", Integer.parseInt(m.group(1)));
                 effects.add(new ParsedAttackEffect(cardId, attackName, "RECOIL_DAMAGE", p));
             }
@@ -308,7 +319,7 @@ public class AttackEffectParser {
         }
 
         m = DISCARD_SELF_ENERGY.matcher(normalized);
-        if (m.find()) {
+        if (m.find() && !isOptional(normalized)) {
             String qty = m.group(1);
             String energyType = m.group(2) == null ? "ANY" : capitalize(m.group(2));
             ObjectNode p = objectMapper.createObjectNode().put("energyType", energyType);
@@ -328,6 +339,9 @@ public class AttackEffectParser {
             ObjectNode p = objectMapper.createObjectNode()
                 .put("count", parseCount(qty))
                 .put("requireFlip", requireFlip);
+            if (m.group(3) != null) {
+                p.put("energyType", capitalize(m.group(3)));
+            }
             effects.add(new ParsedAttackEffect(cardId, attackName, "DISCARD_ENERGY_DEFENDER", p));
         }
 
@@ -337,6 +351,35 @@ public class AttackEffectParser {
                 .put("count", parseCount(m.group(1)))
                 .put("requireFlip", true);
             effects.add(new ParsedAttackEffect(cardId, attackName, "DISCARD_ENERGY_DEFENDER", p));
+        }
+
+        if (SEARCH_DECK_SUPPORTER.matcher(normalized).find()) {
+            ObjectNode p = objectMapper.createObjectNode()
+                .put("supertype", "ANY")
+                .put("subtype", "Supporter")
+                .put("shuffleAfter", true);
+            putCoinFace(p, normalized, "supporter card");
+            effects.add(new ParsedAttackEffect(cardId, attackName, "SEARCH_DECK_POKEMON", p));
+        }
+
+        m = ATTACH_DECK_ENERGY.matcher(normalized);
+        boolean attachesFromDeck = m.find();
+        if (attachesFromDeck) {
+            ObjectNode p = objectMapper.createObjectNode()
+                .put("energyType", capitalize(m.group(1)))
+                .put("thenSwitch", SWITCH_SELF_BENCH.matcher(normalized).find());
+            effects.add(new ParsedAttackEffect(cardId, attackName, "ATTACH_DECK_ENERGY", p));
+        }
+
+        m = FLIP_PER_COUNTER_OR_ENERGY.matcher(normalized);
+        if (m.find()) {
+            ObjectNode p = objectMapper.createObjectNode().put("perHeads", Integer.parseInt(m.group(2)));
+            if (m.group(1) == null) {
+                p.put("perOwnDamageCounter", true);
+            } else {
+                p.put("perOwnEnergy", capitalize(m.group(1)));
+            }
+            effects.add(new ParsedAttackEffect(cardId, attackName, "FLIP_COINS_TIMES_DAMAGE", p));
         }
 
         if (SEARCH_DECK_ANY_CARD.matcher(normalized).find()) {
@@ -386,7 +429,12 @@ public class AttackEffectParser {
             effects.add(new ParsedAttackEffect(cardId, attackName, "DRAW_CARDS", p));
         }
 
-        if (SWITCH_SELF_BENCH.matcher(normalized).find()) {
+        if (normalized.startsWith("your opponent switches his or her active pokemon")) {
+            ObjectNode p = objectMapper.createObjectNode().put("skipSelf", true).put("forceOpponentSwitch", true);
+            effects.add(new ParsedAttackEffect(cardId, attackName, "SWITCH_SELF_WITH_BENCH", p));
+        }
+
+        if (!attachesFromDeck && SWITCH_SELF_BENCH.matcher(normalized).find()) {
             boolean forceOpponent = OPPONENT_FORCED_SWITCH_FOLLOWUP.matcher(normalized).find();
             ObjectNode p = objectMapper.createObjectNode().put("forceOpponentSwitch", forceOpponent);
             effects.add(new ParsedAttackEffect(cardId, attackName, "SWITCH_SELF_WITH_BENCH", p));
@@ -419,12 +467,20 @@ public class AttackEffectParser {
 
     private void addStatusEffect(List<ParsedAttackEffect> effects, String cardId, String attackName,
                                  String normalized, String statusText, String effectType) {
-        if (normalized.contains(statusText)) {
+        if (normalized.contains(statusText) && !isOptional(normalized)) {
             ObjectNode params = objectMapper.createObjectNode()
                 .put("status", effectType.replace("APPLY_", ""));
             putCoinFace(params, normalized, statusText);
+            if (normalized.contains("both active pokemon")) {
+                params.put("bothActive", true);
+            }
             effects.add(new ParsedAttackEffect(cardId, attackName, effectType, params));
         }
+    }
+
+    /** "You may ... If you do, ...": the cost only applies when the player accepts the bonus. */
+    private boolean isOptional(String normalized) {
+        return normalized.startsWith("you may ") && normalized.contains("if you do,");
     }
 
     /**

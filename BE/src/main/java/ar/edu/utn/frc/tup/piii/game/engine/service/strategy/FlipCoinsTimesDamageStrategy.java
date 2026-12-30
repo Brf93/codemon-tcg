@@ -1,5 +1,6 @@
 package ar.edu.utn.frc.tup.piii.game.engine.service.strategy;
 
+import ar.edu.utn.frc.tup.piii.game.engine.service.AttachedEnergies;
 import ar.edu.utn.frc.tup.piii.game.engine.GameEvent;
 import ar.edu.utn.frc.tup.piii.game.engine.model.CoinResult;
 
@@ -15,13 +16,15 @@ import java.util.Map;
  * if PLUS or FIXED, bonusDamage = heads * perHeads.
  */
 public class FlipCoinsTimesDamageStrategy implements AttackEffectStrategy {
+    /** Extra of the request with the heads obtained, for cards that also look at the result (Flash Needle). */
+    public static final String HEADS_COUNT = "HEADS_COUNT";
     private static final String COIN_FLIP = "COIN_FLIP";
 
     @Override public EffectType type() { return EffectType.FLIP_COINS_TIMES_DAMAGE; }
 
     @Override
     public void apply(EffectContext ctx) {
-        int coins = ctx.params().path("coins").asInt(0);
+        int coins = coinsToFlip(ctx);
         int perHeads = ctx.params().path("perHeads").asInt(0);
         boolean untilTails = ctx.params().path("untilTails").asBoolean(false);
 
@@ -40,7 +43,8 @@ public class FlipCoinsTimesDamageStrategy implements AttackEffectStrategy {
                 if (r == CoinResult.HEADS) heads++;
             }
         }
-        publishFlips(ctx, results, heads, coins, perHeads, untilTails);
+        ctx.request().getExtra().put(HEADS_COUNT, heads);
+        if (!results.isEmpty()) publishFlips(ctx, results, heads, coins, perHeads, untilTails);
 
         // Pre-damage formula uses bonusDamage. For TIMES attacks the bonus IS the multiplier.
         // For PLUS / FIXED attacks the bonus is the heads*perHeads bonus.
@@ -51,6 +55,18 @@ public class FlipCoinsTimesDamageStrategy implements AttackEffectStrategy {
         ctx.request().getExtra().put("narrationSourceKey", "COIN_HEADS_DAMAGE");
         ctx.request().getExtra().put("narrationCount", heads);
         ctx.request().getExtra().put("narrationUnitAmount", perHeads);
+    }
+
+    /** A fixed number, or one per damage counter / Energy of a type on the attacker. */
+    private int coinsToFlip(EffectContext ctx) {
+        String perEnergy = ctx.params().path("perOwnEnergy").asText("");
+        if (!perEnergy.isBlank()) {
+            return AttachedEnergies.count(ctx.attacker(), perEnergy, ctx.game());
+        }
+        if (ctx.params().path("perOwnDamageCounter").asBoolean(false)) {
+            return ctx.attacker() == null ? 0 : ctx.attacker().getDamage() / 10;
+        }
+        return ctx.params().path("coins").asInt(0);
     }
 
     private void publishFlips(EffectContext ctx, List<String> results, int heads,

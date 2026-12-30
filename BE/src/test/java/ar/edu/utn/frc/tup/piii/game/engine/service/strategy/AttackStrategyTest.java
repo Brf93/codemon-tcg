@@ -1669,6 +1669,11 @@ class AttackStrategyTest {
             assertThat(ec.request().getBonusDamage()).isEqualTo(30); // 3 * 10
         }
 
+        private ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyProfile basic(String type) {
+            return new ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyProfile(
+                ar.edu.utn.frc.tup.piii.game.engine.model.energy.EnergyKind.BASIC, List.of(type), 1, false, false, 0);
+        }
+
         @Test
         void specific_type_filter_counts_matching_only() {
             InPlayPokemon attacker = pkmn("charizard");
@@ -1677,6 +1682,8 @@ class AttackStrategyTest {
             PlayerBoard b1 = PlayerBoard.builder().userId(P1).active(attacker).build();
             PlayerBoard b2 = PlayerBoard.builder().userId(P2).active(pkmn("defender")).build();
             GameContext game = gameCtx(b1, b2);
+            game.setEnergyProfileLookup(java.util.Map.of("fire-1", basic("Fire"), "fire-2", basic("Fire"),
+                "FIRE-1", basic("Fire"), "Fire-2", basic("Fire"), "water-1", basic("Water")));
 
             ObjectNode params = mapper.createObjectNode().put("perEnergy", 20).put("energyType", "fire");
             EffectContext ec = effectCtx(game, attacker, pkmn("defender"), params,
@@ -1841,6 +1848,8 @@ class AttackStrategyTest {
             PlayerBoard b1 = PlayerBoard.builder().userId(P1).active(attacker).build();
             PlayerBoard b2 = PlayerBoard.builder().userId(P2).active(pkmn("defender")).build();
             GameContext game = gameCtx(b1, b2);
+            game.setEnergyProfileLookup(java.util.Map.of("fire-1", basic("Fire"), "fire-2", basic("Fire"),
+                "FIRE-1", basic("Fire"), "Fire-2", basic("Fire"), "water-1", basic("Water")));
 
             ObjectNode params = mapper.createObjectNode().put("perEnergy", 10).put("energyType", "fire");
             EffectContext ec = effectCtx(game, attacker, pkmn("defender"), params,
@@ -1863,6 +1872,8 @@ class AttackStrategyTest {
             PlayerBoard b1 = PlayerBoard.builder().userId(P1).active(attacker).build();
             PlayerBoard b2 = PlayerBoard.builder().userId(P2).active(pkmn("defender")).build();
             GameContext game = gameCtx(b1, b2);
+            game.setEnergyProfileLookup(java.util.Map.of("fire-1", basic("Fire"), "fire-2", basic("Fire"),
+                "FIRE-1", basic("Fire"), "Fire-2", basic("Fire"), "water-1", basic("Water")));
 
             ObjectNode params = mapper.createObjectNode().put("perEnergy", 10).put("energyType", "fire");
             EffectContext ec = effectCtx(game, attacker, pkmn("defender"), params,

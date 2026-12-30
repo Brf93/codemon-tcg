@@ -72,6 +72,7 @@ public class EffectStrategyRegistry {
             new AttachDiscardEnergyStrategy(),
             new AttachDiscardEnergyOnFlipStrategy(),
             new SearchDeckPokemonStrategy(),
+            new AttachDeckEnergyStrategy(),
             // pre-damage flags
             new IgnoreWeaknessStrategy(),
             new IgnoreResistanceStrategy(),
