@@ -1132,6 +1132,39 @@
   }
 }
 
+/* Portrait phone: the target prompt starts past the rival's Prize count, which would show through it. */
+@media (max-width: 640px) and (orientation: portrait) {
+  .target-select-banner:not(.rival-choosing-banner) {
+    left: 4.25rem;
+  }
+}
+
+/* Tablets and phones on their side: a narrow box left of the hand, name over buttons. */
+@media (min-width: 641px) and (max-width: 1200px), (max-height: 500px) and (orientation: landscape) {
+  .bottom-left-wrap {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    width: 7.5rem;
+    transform: none;
+  }
+  .bottom-left-wrap app-player-frame {
+    width: 100%;
+    max-width: 100%;
+  }
+  .bottom-left-wrap ::ng-deep .nick {
+    max-width: 3.75rem;
+  }
+  .bottom-left-buttons {
+    display: flex;
+    gap: 4px;
+  }
+  .bottom-left-buttons ::ng-deep .toggle {
+    width: 38px;
+    height: 38px;
+  }
+}
+
 /* Portrait phone: the row ends before «Fin turno»; if the name and the buttons
    do not fit side by side, the buttons go under the name. */
 @media (max-width: 640px) and (orientation: portrait) {
@@ -1209,13 +1242,13 @@
   .prize-reminder-banner__eyebrow {
     display: none;
   }
-  /* The notices use that strip: the wait label takes the corner beside the hand. */
+  /* The notices use that strip: the wait label takes the line above the rival's prizes. */
   .target-select-banner.rival-choosing-banner {
-    top: auto;
-    bottom: .5rem;
-    right: .25rem;
-    width: 4.75rem;
-    padding-inline: .2rem;
+    top: 1px;
+    left: .5rem;
+    right: auto;
+    width: 10rem;
+    padding-block: 0;
   }
 }
 

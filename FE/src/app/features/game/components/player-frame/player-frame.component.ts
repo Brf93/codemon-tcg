@@ -43,7 +43,7 @@ const AVATARS = [
     .frame--top    .nametag { color: #fecaca; }
     .frame--bottom .nametag { color: #bfdbfe; }
 
-    @media (max-width: 640px) {
+    @media (max-width: 1200px), (max-height: 500px) and (orientation: landscape) {
       .frame {
         gap: .35rem;
         max-width: 100%;

@@ -860,6 +860,39 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       }
     }
 
+    /* Tablets and phones on their side: the player box takes the corner and the
+       hand everything to its right. */
+    @media (min-width: 641px) and (max-width: 1200px), (max-height: 500px) and (orientation: landscape) {
+      /* Over the Actives: a card in hand is never drawn under one. */
+      .zone--hand {
+        left: 8.5rem;
+        right: 1.75rem;
+        width: auto;
+        z-index: 7;
+      }
+
+      .zone--bottom-left {
+        left: .25rem;
+        bottom: .25rem;
+      }
+
+      /* An open card menu goes over everything on the board, «Fin turno» too. */
+      :host ::ng-deep .zone--hand:has(.hand-actions) {
+        z-index: calc(var(--z-overlays, 30) + 2);
+      }
+
+      /* «Tomar una carta de Premio» goes over the empty end of the Bench row. */
+      .zone--my-prizes {
+        z-index: 4;
+      }
+      .zone--my-prizes ::ng-deep * {
+        pointer-events: none;
+      }
+      .zone--my-prizes ::ng-deep .take-prize {
+        pointer-events: auto;
+      }
+    }
+
     @media (max-width: 640px) {
       :host {
         --bench-card-w: clamp(43px, 11.6vw, 56px);

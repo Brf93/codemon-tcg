@@ -78,6 +78,7 @@ interface HandCardGroup {
       (cdkDropListDropped)="onDrop($event)"
       class="hand-zone"
       [class.hand-zone--dragging]="draggingCardId() !== null"
+      [style.--hand-count]="visibleHand().length"
     >
       @for (group of visibleHand(); track group.card.id; let i = $index) {
         <div
@@ -483,6 +484,28 @@ interface HandCardGroup {
         min-height: 32px;
         padding-inline: 9px;
         font-size: .58rem;
+      }
+    }
+
+    /* Tablets and phones on their side: the cards overlap as much as it takes for
+       the whole hand to stay on screen, however many there are. */
+    @media (min-width: 641px) and (max-width: 1200px), (max-height: 500px) and (orientation: landscape) {
+      /* Only as tall as what shows of the cards, so it takes no taps above them. */
+      .hand-zone {
+        height: calc(var(--hand-card-w, 94px) * .66);
+        margin-top: calc(var(--hand-zone-h, 130px) - var(--hand-card-w, 94px) * .66);
+      }
+
+      /* The last card is at the screen edge: its menu grows inwards. */
+      .hand-card:last-of-type .hand-actions {
+        left: auto;
+        right: 0;
+        transform: none;
+      }
+
+      .hand-card {
+        margin-inline: min(-8px, calc(
+          (100% - var(--hand-count) * var(--hand-card-w, 94px)) / (2 * max(var(--hand-count) - 1, 1))));
       }
     }
 

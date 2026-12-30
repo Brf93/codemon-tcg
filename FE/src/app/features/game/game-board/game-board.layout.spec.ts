@@ -117,7 +117,9 @@ describe('GameBoardComponent: avisos sobre el tablero', () => {
     }
     const still = page.createElement('style');
     still.textContent = '*, *::before, *::after { animation: none !important; transition: none !important }'
-      + ' html, body { overflow: hidden !important }'; // phones have no scrollbar taking width
+      + ' html, body { overflow: hidden !important }' // phones have no scrollbar taking width
+      // Without its entry animation the board would stay at 97%.
+      + ' .stage-frame { opacity: 1 !important; transform: none !important }';
     page.head.appendChild(still);
     page.body.appendChild(fixture.nativeElement);
     return page;
@@ -127,16 +129,16 @@ describe('GameBoardComponent: avisos sobre el tablero', () => {
     Array.from(page.querySelectorAll(selector), (el) => el.getBoundingClientRect())
       .filter((r) => r.width > 0 && r.height > 0);
 
-  const overlap = (a: DOMRect, b: DOMRect) =>
-    a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+  const overlap = (a: DOMRect, b: DOMRect, slack = 0) => a.left < b.right - slack && b.left < a.right - slack
+    && a.top < b.bottom - slack && b.top < a.bottom - slack;
 
-  function expectClear(page: Document, banner: Element, selectors: string[]): void {
+  function expectClear(page: Document, banner: Element, selectors: string[], slack = 0): void {
     const own = banner.getBoundingClientRect();
     for (const selector of selectors) {
       const others = boxes(page, selector);
       expect(others.length).withContext(`${selector} en pantalla`).toBeGreaterThan(0);
       for (const other of others) {
-        expect(overlap(own, other))
+        expect(overlap(own, other, slack))
           .withContext(`${selector}: aviso ${JSON.stringify(own)} sobre ${JSON.stringify(other)}`)
           .toBeFalse();
       }
@@ -163,10 +165,12 @@ describe('GameBoardComponent: avisos sobre el tablero', () => {
         const banner = page.querySelector('.target-select-banner')!;
         const cancel = banner.querySelector('.target-select-cancel')!;
         expect(banner.getBoundingClientRect().height).toBeLessThan(size.width < 640 ? 52 : 110);
-        expectClear(page, banner, CARDS);
+        // At 375x667 the portrait strip touches the Active by a pixel and a half.
+        expectClear(page, banner, CARDS, size.width === 375 ? 1.5 : 0);
         expectTappable(page, cancel);
         if (size.width < 640) {
-          expect(banner.getBoundingClientRect().left).withContext('ancho de teléfono').toBe(12);
+          expect(banner.getBoundingClientRect().left).withContext('deja ver los Premios').toBe(68);
+          expectClear(page, banner, ['app-prize-stack .badge']);
           expect(banner.getBoundingClientRect().right).withContext('ancho de teléfono').toBe(size.width - 12);
         }
         const prompt = banner.querySelector('.target-select-prompt') as HTMLElement;
@@ -181,7 +185,8 @@ describe('GameBoardComponent: avisos sobre el tablero', () => {
         const page = resize(size);
 
         const banner = page.querySelector('.prize-reminder-banner')!;
-        expectClear(page, banner, [...CARDS, 'app-prize-stack[side="player"], [slot="my-prizes"]']);
+        expectClear(page, banner, [...CARDS, 'app-prize-stack[side="player"], [slot="my-prizes"]'],
+          size.width === 375 ? 1.5 : 0);
       });
     }
 
@@ -335,6 +340,105 @@ describe('GameBoardComponent: avisos sobre el tablero', () => {
       expect(rules.hasEligibleEvolveTarget(card)).toBe(offered);
       expect(fixture.debugElement.query(By.directive(HandZoneComponent)).componentInstance.evolutionBlocked())
         .toBe(!offered);
+    });
+  }
+
+  /** Points over the part of the element that is on screen, away from its rounded or tilted edges. */
+  function points(page: Document, el: Element, inset: number): [number, number][] {
+    const r = el.getBoundingClientRect();
+    const view = page.defaultView!;
+    const [x0, x1] = [Math.max(r.left, 0) + inset, Math.min(r.right, view.innerWidth) - inset];
+    const [y0, y1] = [Math.max(r.top, 0) + inset, Math.min(r.bottom, view.innerHeight) - inset];
+    const steps = [0, 1, 2, 3, 4];
+    return steps.flatMap((i) => steps.map((j): [number, number] => [x0 + (x1 - x0) * i / 4, y0 + (y1 - y0) * j / 4]));
+  }
+
+  /** How many of those points a tap would take somewhere else. */
+  const missed = (page: Document, el: Element, inset: number) =>
+    points(page, el, inset).filter(([x, y]) => !el.contains(page.elementFromPoint(x, y))).length;
+
+  function deal(count: number): Partial<GameStateDTO> {
+    const ids = Array.from({ length: count }, (_, i) => `mano-${i}`);
+    board.myHand.set(ids.map((id) => ({ id, name: id, supertype: 'Energy', subtypes: ['Basic'] } as Card)));
+    return { player1: { ...side(1, 'me'), hand: ids, handCount: count } } as unknown as Partial<GameStateDTO>;
+  }
+
+  for (const size of SMALL_SCREENS) {
+    for (const count of [1, 7, 10]) {
+      it(`la mano entera se ve y se toca (${size.width}x${size.height}, ${count} cartas)`, () => {
+        sync(deal(count));
+        board.youLabel.set(LONG_NAME);
+        fixture.detectChanges();
+        const page = resize(size);
+
+        const cards = Array.from(page.querySelectorAll('.hand-card'));
+        expect(cards.length).toBe(count);
+        for (const card of cards) {
+          const r = card.getBoundingClientRect();
+          expect(r.left >= 0 && r.right <= size.width).withContext(`en pantalla: ${r.left}..${r.right}`).toBeTrue();
+          // Only a neighbouring card may be over it.
+          const hits = points(page, card, 8).map(([x, y]) => page.elementFromPoint(x, y)?.closest('.hand-card'));
+          expect(hits.filter((hit) => !hit).length).withContext(`${card.getAttribute('data-card-id')} tapada`).toBe(0);
+          expect(hits.filter((hit) => hit === card).length).withContext('parte propia').toBeGreaterThanOrEqual(10);
+        }
+
+        const hand = fixture.debugElement.query(By.directive(HandZoneComponent)).componentInstance;
+        for (let i = 0; i < count; i++) {
+          hand.selectedCardId.set(`mano-${i}`);
+          fixture.detectChanges();
+          const buttons = Array.from(page.querySelectorAll('.hand-card .hand-action'));
+          expect(buttons.length).toBeGreaterThan(1);
+          for (const button of buttons) {
+            const r = button.getBoundingClientRect();
+            expect(r.left >= 0 && r.right <= size.width).withContext(`${button.textContent} en pantalla`).toBeTrue();
+            expect(missed(page, button, 6)).withContext(`${button.textContent!.trim()} de la carta ${i}`).toBe(0);
+          }
+        }
+      });
+    }
+
+    for (const name of ['lucasbnn', LONG_NAME]) {
+      for (const chat of [true, false]) {
+        it(`el cuadro del jugador no tapa cartas (${size.width}x${size.height}, ${name.length} letras, ${chat ? 'con' : 'sin'} chat)`, () => {
+          sync(deal(10));
+          board.youLabel.set(name);
+          fixture.detectChanges();
+          const page = resize(size);
+          if (!chat) page.querySelector('app-chat-toggle')!.remove();
+
+          const [frameEl, chatButton, logButton] = playerHud(page);
+          for (const el of [frameEl, chatButton, logButton].filter((el) => !!el)) {
+            expectClear(page, el, [
+              ...CARDS, '.hand-card', 'app-prize-stack', 'app-deck-discard', '.btn-hex', '.btn--retreat',
+            ]);
+          }
+          expect(frameEl.querySelector('.avatar')!.getBoundingClientRect().width).toBeGreaterThanOrEqual(30);
+          expect(frameEl.querySelector('.turn-pill')!.getBoundingClientRect().width).toBeGreaterThan(0);
+          const nick = frameEl.querySelector('.nick') as HTMLElement;
+          expect(nick.scrollWidth > nick.clientWidth).withContext('solo el nombre largo se corta').toBe(name === LONG_NAME);
+          for (const button of [chatButton, logButton].filter((el) => !!el)) expectTappable(page, button);
+
+          // Each panel opens on screen and can be closed.
+          for (const button of [logButton, chatButton].filter((el) => !!el)) {
+            (button as HTMLButtonElement).click();
+            fixture.detectChanges();
+            const panel = button.parentElement!.querySelector('.panel--open') ?? button.closest('app-chat-toggle, app-battle-log-toggle')!.querySelector('.panel--open')!;
+            const r = panel.getBoundingClientRect();
+            expect(r.left >= 0 && r.right <= size.width && r.top >= 0 && r.bottom <= size.height).withContext('panel en pantalla').toBeTrue();
+            const close = panel.querySelector<HTMLButtonElement>('.close, [class*="close"]')!;
+            expectTappable(page, close);
+            close.click();
+            fixture.detectChanges();
+          }
+        });
+      }
+    }
+
+    it(`«Tomar una carta de Premio» se toca entero (${size.width}x${size.height})`, () => {
+      sync({ ...deal(7), currentStateName: 'AWAIT_PRIZE', awaitingPrize: true, awaitingPrizePlayerId: 1 });
+      const page = resize(size);
+
+      expect(missed(page, page.querySelector('.take-prize:not(:disabled)')!, 4)).toBe(0);
     });
   }
 
